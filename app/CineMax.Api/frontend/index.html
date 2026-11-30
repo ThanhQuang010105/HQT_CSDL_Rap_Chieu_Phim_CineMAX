@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Đăng nhập - CineMax</title>
+  <link rel="stylesheet" href="/css/output.css">
+</head>
+<body class="min-h-screen flex items-center justify-center bg-gray-50">
+  <form id="f" class="bg-white p-6 rounded shadow w-80 space-y-3">
+    <h1 class="text-xl font-bold">CineMax</h1>
+    <input id="u" class="w-full border p-2 rounded" placeholder="Mã người dùng">
+    <input id="p" type="password" class="w-full border p-2 rounded" placeholder="Mật khẩu">
+    <button class="w-full bg-blue-600 text-white p-2 rounded">Đăng nhập</button>
+    <p id="err" class="text-red-600 text-sm"></p>
+  </form>
+  <script src="/shared/api.js"></script><script src="/shared/auth.js"></script>
+  <script>
+    document.getElementById('f').onsubmit = async e => {
+      e.preventDefault();
+      try { await auth.login(u.value, p.value); location.href = '/home.html'; }
+      catch (x) { err.textContent = x.message; }
+    };
+  </script>
+</body>
+</html>
