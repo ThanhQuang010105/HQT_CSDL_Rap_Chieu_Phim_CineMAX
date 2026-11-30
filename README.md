@@ -31,6 +31,6 @@ Môn: CSC12003 – Hệ quản trị CSDL | Mã đồ án: 2627.HQT.01
 
 ## Hướng dẫn chạy
 1. Chạy script `/sql/00_contracts/00_create_database.sql`
-2. Chạy lần lượt: `rap → datve → quay → dv` (01_schema → 02_seed → 03_sp)
+2. Chạy lần lượt: `rap → datve → quay → dv` (01_tables → 02_seed → 03_sp → 04_reset_demo)
 3. Mở `/app/CineMax.sln` → cập nhật chuỗi kết nối trong `app/CineMax.Api/appsettings.json`
 4. `dotnet run --project app/CineMax.Api` rồi mở địa chỉ hiển thị (frontend và API chung một server)
