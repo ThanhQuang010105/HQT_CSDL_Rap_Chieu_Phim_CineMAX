@@ -1,20 +1,18 @@
-# CineMAX – Hệ thống quản lý bán vé rạp chiếu phim
-Môn: CSC12003 – Hệ quản trị CSDL | Mã đồ án: 2627.HQT.01
+# CineMax
 
-## Công nghệ
-- SQL Server 2019/2022 + SSMS
-- ASP.NET Core Web API (C#, .NET 8) – ADO.NET thuần
-- Frontend: HTML, JavaScript, Tailwind CSS (thư mục `frontend/`), SignalR cho log demo
-- Mọi thao tác CSDL thực hiện qua Stored Procedure, **không viết SQL inline trong C#**
+Hai frontend ReactJS + Tailwind dùng chung một API ASP.NET Core 8 và SQL Server. Backend có một project, chia theo bảy module. C# gọi stored procedure bằng ADO.NET.
 
-## Cấu trúc thư mục
-| Thư mục | Nội dung |
-|---------|----------|
-| /docs   | Usecase, ERD, Báo cáo, Biên bản họp |
-| /sql    | Script SQL theo 4 schema (rap/datve/quay/dv) |
-| /app/CineMax.Api | Web API (Controllers, Services, Repositories) + `frontend/` (giao diện web) |
-| /app/_legacy-winforms | Code WinForms cũ, giữ để port sang web, không build |
-| /demo   | Video demo dự phòng, ảnh chụp kịch bản |
+| Đường dẫn | Nội dung |
+|---|---|
+| app/customer-web | Web khách hàng |
+| app/staff-web | Web nhân viên, quản lý, quản trị, kỹ thuật và demo T1/T2 |
+| app/backend/CineMax.sln | Solution của backend |
+| app/backend/CineMax.Api/Modules | TaiKhoan, Rap, DatVe, Quay, NhanSu, BaoCao, DichVu |
+| app/backend/Tests | Vị trí cho kiểm thử tích hợp |
+| app/_legacy-winforms | Mã phiên WinForms lưu tham khảo |
+| sql | Script chung và bốn thư mục schema theo phân công |
+| docs | Đề bài, phân công và thiết kế |
+| demo | Video và ảnh trình bày |
 
 ## Thành viên & Schema
 | Thành viên | Schema | Kịch bản tranh chấp |
@@ -27,10 +25,43 @@ Môn: CSC12003 – Hệ quản trị CSDL | Mã đồ án: 2627.HQT.01
 ## Quy ước Git
 - Nhánh: `feature/<tv>-<mô-tả>`  (vd: `feature/tv1-sp-giu-ghe`)
 - Nhánh `main` luôn chạy được
-- Sửa `/app/CineMax.Api/Core` hoặc `/sql/00_contracts`: phải tạo Pull Request và có chủ sở hữu duyệt
+- Sửa `/app/backend/CineMax.Api/Core` hoặc `/sql/00_contracts`: phải tạo Pull Request và có chủ sở hữu duyệt
 
-## Hướng dẫn chạy
-1. Chạy script `/sql/00_contracts/00_create_database.sql`
-2. Chạy lần lượt: `rap → datve → quay → dv` (01_tables → 02_seed → 03_sp → 04_reset_demo)
-3. Mở `/app/CineMax.sln` → cập nhật chuỗi kết nối trong `app/CineMax.Api/appsettings.json`
-4. `dotnet run --project app/CineMax.Api` rồi mở địa chỉ hiển thị (frontend và API chung một server)
+## Chạy trên máy phát triển
+
+Cần .NET 8 SDK/ASP.NET Core Runtime 8, Node.js 22.12 trở lên và npm. Chạy các lệnh từ gốc repo.
+
+1. Trên SQL Server dùng SSMS chạy `sql/00_contracts/00_create_database.sql` để tạo CineMaxDB và bốn schema. Khung repo hiện chưa có bảng, seed và SP nghiệp vụ.
+2. Kiểm tra connection string trong `app/backend/CineMax.Api/appsettings.json`. Chạy backend ở terminal riêng:
+
+~~~powershell
+dotnet run --project app/backend/CineMax.Api --urls http://127.0.0.1:5090
+~~~
+
+3. Chạy web khách hàng ở terminal thứ hai:
+
+~~~powershell
+npm --prefix app/customer-web ci
+npm --prefix app/customer-web run dev
+~~~
+
+4. Chạy web nhân viên ở terminal thứ ba:
+
+~~~powershell
+npm --prefix app/staff-web ci
+npm --prefix app/staff-web run dev
+~~~
+
+Mở http://localhost:5173 cho khách hàng hoặc http://localhost:5174 cho nhân viên. Vite chuyển các yêu cầu /api và /hubs về backend. Kiểm tra kết nối tại /api/dichvu/ping trên một trong hai địa chỉ web.
+
+## Build
+
+~~~powershell
+dotnet build app/backend/CineMax.sln
+npm --prefix app/customer-web run build
+npm --prefix app/staff-web run build
+~~~
+
+Mỗi web tạo thư mục dist riêng. Khi triển khai, cấu hình web server chuyển tiếp /api và /hubs đến cùng backend. Các màn nghiệp vụ và đăng nhập là khung phát triển. Các endpoint ping và DemoHub có thể chạy khi chưa có dữ liệu nghiệp vụ.
+
+[Xem thiết kế chi tiết](docs/kien-truc-backend.md)
