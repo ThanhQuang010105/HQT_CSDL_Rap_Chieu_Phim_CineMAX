@@ -54,6 +54,22 @@ npm --prefix app/staff-web run dev
 
 Mở http://localhost:5173 cho khách hàng hoặc http://localhost:5174 cho nhân viên. Vite chuyển các yêu cầu /api và /hubs về backend. Kiểm tra kết nối tại /api/dichvu/ping trên một trong hai địa chỉ web.
 
+## Đăng nhập nhân viên (dữ liệu mẫu)
+
+Sau khi có bảng (`sql/00_contracts/CineMax_TaoCSDL_v2.sql`), chạy `sql/dv/01_nhan_vien_mau_va_dang_nhap.sql` trong SSMS (kiểm tra dòng `USE` khớp database trong `appsettings.json`). Script thêm nhân viên mẫu, ca làm, phân ca, đơn nghỉ phép và SP `dv.sp_LayTaiKhoanNhanVien`. Mật khẩu dev của mọi tài khoản: `CineMax@123`.
+
+| Tên đăng nhập | Vai trò | Ghi chú |
+|---|---|---|
+| admin | Quản trị viên | |
+| ql.nam01 | Quản lý | |
+| nv.dichvu01, nv.dichvu02 | Nhân viên dịch vụ | |
+| nv.banve01, nv.banve02 | Nhân viên bán vé | |
+| nv.kythuat01 | Nhân viên kỹ thuật | |
+| nv.kythuat02 | Nhân viên kỹ thuật | Tài khoản bị khóa (thử báo lỗi) |
+| nv.banve03 | Nhân viên bán vé | Đã nghỉ việc (thử báo lỗi) |
+
+API: `POST /api/auth/nhan-vien/login`, `POST /api/auth/logout`, `GET /api/auth/me` (cookie `cinemax.nv`). Sidebar và header của từng vai trò cấu hình ở `app/staff-web/src/layout/roles.js` và `src/pages/*/routes.js`.
+
 ## Build
 
 ~~~powershell

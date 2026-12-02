@@ -13,6 +13,7 @@ function App() {
     return () => window.removeEventListener('hashchange', navigate);
   }, []);
   const page = pages.find(item => item.id === route);
+  const Page = page?.component;
   const heading = route === 'login' ? 'Đăng nhập' : (page?.title || (route ? 'Không tìm thấy trang' : 'Khách hàng'));
   return <>
     <header className="flex justify-between bg-slate-900 px-6 py-4 text-white"><a className="font-bold" href="#">CineMax</a><a href="#login">Đăng nhập</a></header>
@@ -21,7 +22,8 @@ function App() {
       {route === 'login' ? <LoginForm /> : !route ?
         <nav className="grid gap-3 sm:grid-cols-2">{pages.map(item =>
           <a key={item.id} className="rounded border p-3 hover:bg-slate-50" href={'#' + item.id}>{item.title}</a>)}</nav>
-        :  page && <p className="text-slate-600">Chức năng đang được phát triển.</p>}
+        : Page ? <Page key={route} />
+        : page && <p className="text-slate-600">Chức năng đang được phát triển.</p>}
       {route && <a href="#" className="mt-6 inline-block text-blue-700">Về trang chủ</a>}
     </main>
   </>;
