@@ -1,16 +1,57 @@
+using System.Security.Claims;
+using Microsoft.AspNetCore.Authentication;
 using CineMax.Api.Core.Database;
 using CineMax.Api.Hubs;
+using CineMax.Api.Modules.TaiKhoan.Controllers;
+using CineMax.Api.Modules.TaiKhoan.Repositories;
+using CineMax.Api.Modules.TaiKhoan.Services;
+using Microsoft.AspNetCore.Authentication.Cookies;
 
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddControllers();
 builder.Services.AddSignalR();
 
+// Đăng nhập nhân viên: cookie + claims (vai trò). API trả 401/403 thay vì chuyển hướng trang.
+builder.Services.AddScoped<TaiKhoanRepository>();
+builder.Services.AddScoped<AuthService>();
+builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
+    .AddCookie(options =>
+    {
+        options.Cookie.Name = "cinemax.nv";
+        options.Cookie.HttpOnly = true;
+        options.Cookie.SameSite = SameSiteMode.Lax;
+        options.Cookie.SecurePolicy = CookieSecurePolicy.SameAsRequest;
+        options.ExpireTimeSpan = TimeSpan.FromHours(8);
+        options.SlidingExpiration = true;
+        options.Events.OnValidatePrincipal = async ctx =>
+        {
+            var repository = ctx.HttpContext.RequestServices.GetRequiredService<TaiKhoanRepository>();
+            var principal = ctx.Principal;
+            if (principal != null && int.TryParse(principal.FindFirstValue(ClaimTypes.NameIdentifier), out var id))
+            {
+                int? maCumRap = int.TryParse(principal.FindFirstValue(AuthController.ClaimMaCumRap), out var rap) ? rap : null;
+                var loaiNV = await repository.LayLoaiNhanVienTrongPhienAsync(id, maCumRap, ctx.HttpContext.RequestAborted);
+                if (loaiNV != null && AuthService.LayVaiTro(loaiNV) is { } vaiTro && principal.IsInRole(vaiTro.ToString()))
+                    return;
+            }
+
+            ctx.RejectPrincipal();
+            await ctx.HttpContext.SignOutAsync(ctx.Scheme.Name);
+        };
+        options.Events.OnRedirectToLogin = ctx => { ctx.Response.StatusCode = StatusCodes.Status401Unauthorized; return Task.CompletedTask; };
+        options.Events.OnRedirectToAccessDenied = ctx => { ctx.Response.StatusCode = StatusCodes.Status403Forbidden; return Task.CompletedTask; };
+    });
+builder.Services.AddAuthorization();
+
 var app = builder.Build();
 
 var connectionString = app.Configuration.GetConnectionString("CineMaxDB")
     ?? "Server=.;Database=CineMaxDB;Integrated Security=True;TrustServerCertificate=True;";
 DbHelper.Initialize(connectionString);
+
+app.UseAuthentication();
+app.UseAuthorization();
 
 app.MapControllers();
 app.MapHub<DemoHub>("/hubs/demo");

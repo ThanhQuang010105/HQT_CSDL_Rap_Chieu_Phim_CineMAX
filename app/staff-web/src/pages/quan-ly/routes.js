@@ -1,26 +1,13 @@
+// Menu "Quản lý rạp" theo BaoCaoMau_2. menu: false = có trang nhưng không hiện trên sidebar
+// (Hủy suất nằm trong màn hình Lịch chiếu: xử lý sự cố suất chiếu).
+import DoanhThu from './DoanhThu';
+
 export default [
-  {
-    "id": "quan-ly/lich-chieu",
-    "title": "Lịch chiếu"
-  },
-  {
-    "id": "quan-ly/huy-suat",
-    "title": "Hủy suất"
-  },
-  {
-    "id": "quan-ly/ton-kho",
-    "title": "Tồn kho"
-  },
-  {
-    "id": "quan-ly/quan-ly-dich-vu",
-    "title": "Quản lý dịch vụ"
-  },
-  {
-    "id": "quan-ly/nhan-vien",
-    "title": "Nhân viên"
-  },
-  {
-    "id": "quan-ly/doanh-thu",
-    "title": "Doanh thu"
-  }
+  { id: 'quan-ly/lich-chieu', title: 'Lịch chiếu', icon: 'doc' },
+  { id: 'quan-ly/uu-dai', title: 'Ưu đãi', icon: 'doc' },
+  { id: 'quan-ly/quan-ly-dich-vu', title: 'Danh mục', icon: 'grid' },
+  { id: 'quan-ly/ton-kho', title: 'Kho', icon: 'doc' },
+  { id: 'quan-ly/nhan-vien', title: 'Nhân sự', icon: 'doc' },
+  { id: 'quan-ly/doanh-thu', title: 'Doanh thu', icon: 'bars', component: DoanhThu },
+  { id: 'quan-ly/huy-suat', title: 'Hủy suất', menu: false },
 ];

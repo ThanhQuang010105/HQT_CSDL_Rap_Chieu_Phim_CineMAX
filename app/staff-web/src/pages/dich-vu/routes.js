@@ -1,10 +1,5 @@
+// Menu "Quầy dịch vụ" theo BaoCaoMau_2. menu: false = có trang nhưng không hiện trên sidebar.
 export default [
-  {
-    "id": "dich-vu/ban-dich-vu",
-    "title": "Bán dịch vụ"
-  },
-  {
-    "id": "dich-vu/giao-mon",
-    "title": "Giao món"
-  }
+  { id: 'dich-vu/ban-dich-vu', title: 'Bán tại quầy', icon: 'doc' },
+  { id: 'dich-vu/giao-mon', title: 'Giao hàng', icon: 'doc' },
 ];

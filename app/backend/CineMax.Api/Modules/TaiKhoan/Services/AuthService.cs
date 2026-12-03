@@ -1,0 +1,87 @@
+using Microsoft.AspNetCore.Identity;
+using System.Text;
+using System.Text.RegularExpressions;
+using CineMax.Api.Modules.TaiKhoan.Repositories;
+
+namespace CineMax.Api.Modules.TaiKhoan.Services;
+
+public enum KetQuaDangNhap { ThanhCong, SaiThongTin, TaiKhoanBiKhoa, DaNghiViec, NgoaiCa }
+
+// Thông tin đưa vào cookie đăng nhập và trả cho giao diện (GET /api/auth/me).
+public record NguoiDungDto(int MaNhanVien, string HoTen, VaiTro VaiTro, int? MaCumRap, string? TenCumRap);
+
+public partial class AuthService(TaiKhoanRepository repository)
+{
+    // Tên đăng nhập hợp lệ: chữ, số, . _ @ - (khớp VARCHAR(50) của NHAN_VIEN.TenDangNhap).
+    [GeneratedRegex(@"^[A-Za-z0-9._@-]{1,50}$")]
+    private static partial Regex TenDangNhapHopLe();
+
+    // Chuỗi băm giả để tốn thời gian như khi có tài khoản thật (tránh dò tên đăng nhập qua độ trễ).
+    private static readonly PasswordHasher<string> Hasher = new();
+    private static readonly string BamGia = Hasher.HashPassword("", Guid.NewGuid().ToString());
+
+    public (KetQuaDangNhap KetQua, NguoiDungDto? NguoiDung, string? ThongBao) DangNhap(string? tenDangNhap, string? matKhau)
+    {
+        if (string.IsNullOrWhiteSpace(tenDangNhap) || string.IsNullOrEmpty(matKhau)
+            || matKhau.Length > 100 || !TenDangNhapHopLe().IsMatch(tenDangNhap))
+            return (KetQuaDangNhap.SaiThongTin, null, null);
+
+        var tk = repository.LayNhanVienTheoTenDangNhap(tenDangNhap);
+        var matKhauDung = KiemTraMatKhau(matKhau, tk?.MatKhauMaHoa ?? BamGia);
+        if (tk is null || !matKhauDung) return (KetQuaDangNhap.SaiThongTin, null, null);
+
+        // Chỉ báo lý do cụ thể sau khi mật khẩu đã đúng.
+        if (Chuan(tk.TrangThaiTaiKhoan) == "Khóa") return (KetQuaDangNhap.TaiKhoanBiKhoa, null, null);
+        if (Chuan(tk.TrangThai) == "Nghỉ việc") return (KetQuaDangNhap.DaNghiViec, null, null);
+
+        var vaiTro = LayVaiTro(tk.LoaiNV);
+        if (vaiTro is null) return (KetQuaDangNhap.SaiThongTin, null, null);
+
+        if (vaiTro != VaiTro.QuanTri && tk.MaCumRap is null)
+        {
+            var message = tk.BatDauSapToi is DateTime start && tk.KetThucSapToi is DateTime end
+                ? FormattableString.Invariant($"Chưa tới ca. Lịch trực sắp tới của bạn: {start:HH:mm}–{end:HH:mm} ngày {start:dd/MM/yyyy} tại {tk.RapSapToi}.")
+                : "Bạn chưa có ca trực sắp tới. Vui lòng liên hệ quản lý.";
+            return (KetQuaDangNhap.NgoaiCa, null, message);
+        }
+
+        return (KetQuaDangNhap.ThanhCong,
+            new NguoiDungDto(tk.MaNhanVien, tk.HoTen, vaiTro.Value, tk.MaCumRap, tk.TenCumRap), null);
+    }
+
+    // NHAN_VIEN.LoaiNV -> vai trò. Thu ngân là nhân viên Bán vé (ChucVu), không phải loại riêng.
+    public static VaiTro? LayVaiTro(string loaiNV) => Chuan(loaiNV) switch
+    {
+        "Quản lý" => VaiTro.QuanLy,
+        "Bán vé" => VaiTro.BanVe,
+        "Dịch vụ" => VaiTro.DichVu,
+        "Kỹ thuật" => VaiTro.KyThuat,
+        "Quản trị hệ thống" => VaiTro.QuanTri,
+        _ => null
+    };
+
+    // Tên vai trò hiển thị ở chân sidebar.
+    public static string TenVaiTro(VaiTro vaiTro) => vaiTro switch
+    {
+        VaiTro.QuanLy => "Quản lý",
+        VaiTro.BanVe or VaiTro.ThuNgan => "Nhân viên bán vé",
+        VaiTro.DichVu => "Nhân viên dịch vụ",
+        VaiTro.KyThuat => "Nhân viên kỹ thuật",
+        VaiTro.QuanTri => "Quản trị viên",
+        _ => vaiTro.ToString()
+    };
+
+    private static bool KiemTraMatKhau(string matKhau, string daLuu)
+    {
+        try
+        {
+            return Hasher.VerifyHashedPassword("", daLuu, matKhau) != PasswordVerificationResult.Failed;
+        }
+        catch (FormatException)
+        {
+            return false;
+        }
+    }
+
+    private static string Chuan(string s) => s.Trim().Normalize(NormalizationForm.FormC);
+}
