@@ -59,8 +59,8 @@ jobs:
 
       - name: Check API readiness
         run: |
-          curl --fail-with-body --silent --show-error --max-time 5 \
-            --retry 12 --retry-connrefused --retry-delay 2 \
+          curl --fail --silent --show-error --max-time 5 \
+            --retry 12 --retry-all-errors --retry-delay 2 \
             http://127.0.0.1:5090/api/dichvu/ping | jq -e '.ok == true'
 
       - name: Verify sign-in with seeded admin
