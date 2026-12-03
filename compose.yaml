@@ -1,0 +1,55 @@
+services:
+  db:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    environment:
+      ACCEPT_EULA: "Y"
+      MSSQL_PID: Developer
+      MSSQL_SA_PASSWORD: ${CINEMAX_SQL_PASSWORD:?Set CINEMAX_SQL_PASSWORD in .env}
+      TZ: Asia/Ho_Chi_Minh
+    ports:
+      - "127.0.0.1:14333:1433"
+    volumes:
+      - sql-data:/var/opt/mssql
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - SQLCMDPASSWORD="$$MSSQL_SA_PASSWORD" /opt/mssql-tools18/bin/sqlcmd -S 127.0.0.1 -U sa -C -b -Q "SET NOCOUNT ON; SELECT 1" > /dev/null
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 20s
+
+  db-init:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      SQLCMDPASSWORD: ${CINEMAX_SQL_PASSWORD:?Set CINEMAX_SQL_PASSWORD in .env}
+    volumes:
+      - ./sql:/sql:ro
+    entrypoint: ["/bin/bash", "-ec"]
+    command:
+      - |
+        sqlcmd=/opt/mssql-tools18/bin/sqlcmd
+        ddl_status=$$("$$sqlcmd" -S db -U sa -d master -C -b -h -1 -W -Q "SET NOCOUNT ON; SELECT CASE WHEN OBJECT_ID(N'CineMaxDB.dv.sp_KiemTraPhienNhanVien', N'P') IS NULL THEN 0 ELSE 1 END;")
+        if [ "$$ddl_status" = "1" ]; then
+          echo "CineMaxDB is already initialized."
+          exit 0
+        fi
+        "$$sqlcmd" -S db -U sa -d master -C -b -f 65001 -i /sql/00_contracts/00_create_database.sql
+        "$$sqlcmd" -S db -U sa -d CineMaxDB -C -b -f 65001 -i /sql/docker-init.sql
+
+  api:
+    build:
+      context: ./app/backend
+    depends_on:
+      db-init:
+        condition: service_completed_successfully
+    environment:
+      ConnectionStrings__CineMaxDB: 'Server=db,1433;Database=CineMaxDB;User ID=sa;Password="${CINEMAX_SQL_PASSWORD:?Set CINEMAX_SQL_PASSWORD in .env}";Encrypt=True;TrustServerCertificate=True;'
+    ports:
+      - "127.0.0.1:5090:8080"
+
+volumes:
+  sql-data:

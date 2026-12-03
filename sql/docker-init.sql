@@ -1,0 +1,10 @@
+SET QUOTED_IDENTIFIER ON;
+SET XACT_ABORT ON;
+BEGIN TRANSACTION;
+GO
+
+:r /sql/00_contracts/01_taoCSDL.sql
+:r /sql/dv/01_nhan_vien_mau_va_dang_nhap.sql
+
+COMMIT TRANSACTION;
+GO
