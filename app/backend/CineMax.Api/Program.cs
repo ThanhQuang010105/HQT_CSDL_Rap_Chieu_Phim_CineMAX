@@ -2,6 +2,7 @@ using System.Security.Claims;
 using Microsoft.AspNetCore.Authentication;
 using CineMax.Api.Core.Database;
 using CineMax.Api.Hubs;
+using CineMax.Api.Modules.TaiKhoan.Controllers;
 using CineMax.Api.Modules.TaiKhoan.Repositories;
 using CineMax.Api.Modules.TaiKhoan.Services;
 using Microsoft.AspNetCore.Authentication.Cookies;
@@ -26,9 +27,14 @@ builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationSc
         options.Events.OnValidatePrincipal = async ctx =>
         {
             var repository = ctx.HttpContext.RequestServices.GetRequiredService<TaiKhoanRepository>();
-            if (int.TryParse(ctx.Principal?.FindFirstValue(ClaimTypes.NameIdentifier), out var id)
-                && await repository.ConDuocDangNhapAsync(id, ctx.HttpContext.RequestAborted))
-                return;
+            var principal = ctx.Principal;
+            if (principal != null && int.TryParse(principal.FindFirstValue(ClaimTypes.NameIdentifier), out var id))
+            {
+                int? maCumRap = int.TryParse(principal.FindFirstValue(AuthController.ClaimMaCumRap), out var rap) ? rap : null;
+                var loaiNV = await repository.LayLoaiNhanVienTrongPhienAsync(id, maCumRap, ctx.HttpContext.RequestAborted);
+                if (loaiNV != null && AuthService.LayVaiTro(loaiNV) is { } vaiTro && principal.IsInRole(vaiTro.ToString()))
+                    return;
+            }
 
             ctx.RejectPrincipal();
             await ctx.HttpContext.SignOutAsync(ctx.Scheme.Name);

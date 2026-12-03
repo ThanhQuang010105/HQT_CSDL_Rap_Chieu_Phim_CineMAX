@@ -15,7 +15,7 @@ namespace CineMax.Api.Modules.TaiKhoan.Controllers
     {
         // Claim riêng của CineMax (ngoài NameIdentifier, Name, Role).
         private const string ClaimCumRap = "cinemax:cum_rap";
-        private const string ClaimMaCumRap = "cinemax:ma_cum_rap";
+        internal const string ClaimMaCumRap = "cinemax:ma_cum_rap";
 
         // TODO (khách hàng): POST /api/auth/khach-hang/login dùng cookie/scheme riêng.
         [HttpGet("ping")]
