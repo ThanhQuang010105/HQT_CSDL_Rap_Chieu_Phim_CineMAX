@@ -27,6 +27,22 @@ Hai frontend ReactJS + Tailwind dùng chung một API ASP.NET Core 8 và SQL Ser
 - Nhánh `main` luôn chạy được
 - Sửa `/app/backend/CineMax.Api/Core` hoặc `/sql/00_contracts`: phải tạo Pull Request và có chủ sở hữu duyệt
 
+## Chạy API và SQL Server bằng Docker
+
+Trên Windows, bật Docker Desktop ở chế độ Linux containers. Từ gốc repo, sao chép `.env.example` thành `.env` và đặt `CINEMAX_SQL_PASSWORD` theo chính sách mật khẩu SQL Server. Dùng mật khẩu riêng cho máy phát triển và tránh dấu ngoặc kép trong mật khẩu.
+
+~~~powershell
+Copy-Item .env.example .env
+# Điền CINEMAX_SQL_PASSWORD trong .env trước khi chạy lệnh dưới
+docker compose up -d --build
+~~~
+
+Compose chờ SQL Server sẵn sàng, tạo bảng và nạp dữ liệu đăng nhập mẫu vào volume mới rồi khởi động API. Kiểm tra tại `http://127.0.0.1:5090/api/dichvu/ping`. Hai web React chạy bằng Vite theo bước 3 và 4 bên dưới.
+
+- **Mở SSMS** qua `127.0.0.1,14333`, chọn SQL Server Authentication và dùng tài khoản `sa` với mật khẩu trong `.env`. Bật Trust server certificate khi kết nối môi trường phát triển.
+- **Debug API trên máy** bằng cách dừng API trong Docker với `docker compose stop api`. Nếu chưa khởi tạo database, chạy `docker compose up db-init` và đợi thông báo dịch vụ `db-init` thoát với mã `0`. Cấu hình biến môi trường `ConnectionStrings__CineMaxDB` cho tiến trình .NET với server `127.0.0.1,14333`, database `CineMaxDB`, tài khoản SQL ở trên và `TrustServerCertificate=True`. Chạy API trên cổng `5090` như bước 2.
+- **Dừng môi trường** bằng `docker compose down`. Database được giữ trong volume `sql-data`. Khi schema thay đổi, áp dụng script cập nhật cho database đang dùng.
+
 ## Chạy trên máy phát triển
 
 Cần .NET 8 SDK/ASP.NET Core Runtime 8, Node.js 22.12 trở lên và npm. Chạy các lệnh từ gốc repo.
