@@ -1,9 +1,8 @@
 /* =====================================================================
    CineMaxDB - Script tao co so du lieu (SQL Server)
    Nguon: ERD nhom + bao cao thiet ke du lieu (32 bang, 53 khoa ngoai)
-   Cach chay: mo bang SSMS (luu y file UTF-8), bam Execute mot lan.
-   Script chay lai duoc: xoa ca database CineMaxDB (neu co) roi tao lai tu dau.
-   CANH BAO: moi lan chay se MAT HET du lieu cu trong CineMaxDB.
+   Chay 00_create_database.sql truoc de tao CineMaxDB va cac schema.
+   Tren database moi, mo file nay bang SSMS (UTF-8) va chay mot lan de tao bang, rang buoc va du lieu khoi tao.
    Phan cong bang theo ke hoach tong (chi de biet ai giu bang nao):
      TV1: CUM_RAP, PHONG_CHIEU, GHE, PHIM, BANG_GIA, SUAT_CHIEU,
           TRANG_THAI_GHE, LICH_SU_SUAT_CHIEU, BAO_TRI_GHE, BAO_TRI_PHONG
@@ -14,7 +13,7 @@
           NHAN_VIEN, CA_LAM, PHAN_CONG_CA, DON_NGHI_PHEP, THAM_SO_HE_THONG
    ===================================================================== */
 
-/* ---------- 0. Xoa database cu (neu co) va tao lai ---------- */
+/* ---------- 0. Chon database CineMaxDB ---------- */
 USE CineMaxDB;
 GO
 
@@ -108,20 +107,32 @@ CREATE TABLE NHAN_VIEN (
     ChucVu             NVARCHAR(50) NULL,
     LuongCoBan         DECIMAL(18,2) NOT NULL,
     TrangThai          NVARCHAR(20) NOT NULL CONSTRAINT DF_NHAN_VIEN_TrangThai DEFAULT N'Đang làm',
-    TenDangNhap        VARCHAR(50) NOT NULL,
-    MatKhauMaHoa       VARCHAR(255) NOT NULL,   -- chi luu gia tri bam
-    TrangThaiTaiKhoan  NVARCHAR(20) NOT NULL CONSTRAINT DF_NHAN_VIEN_TTTK DEFAULT N'Hoạt động',
+    TenDangNhap       VARCHAR(50) NULL,
+    MatKhauMaHoa      VARCHAR(255) NULL,
+    TrangThaiTaiKhoan NVARCHAR(20) NOT NULL
+        CONSTRAINT DF_NHAN_VIEN_TTTK DEFAULT N'Chưa có tài khoản',
     CONSTRAINT PK_NHAN_VIEN PRIMARY KEY (MaNhanVien),
     CONSTRAINT UQ_NHAN_VIEN_CMND UNIQUE (CMND_CCCD),
-    CONSTRAINT UQ_NHAN_VIEN_TenDangNhap UNIQUE (TenDangNhap),
     CONSTRAINT CK_NHAN_VIEN_LoaiNV CHECK (LoaiNV IN (N'Quản lý', N'Bán vé', N'Dịch vụ', N'Kỹ thuật', N'Quản trị hệ thống')),
     CONSTRAINT CK_NHAN_VIEN_GioiTinh CHECK (GioiTinh IN (N'Nam', N'Nữ', N'Khác')),
     CONSTRAINT CK_NHAN_VIEN_CMND CHECK (LEN(CMND_CCCD) IN (9, 12) AND CMND_CCCD NOT LIKE '%[^0-9]%'),
     CONSTRAINT CK_NHAN_VIEN_DienThoai CHECK (DienThoai LIKE '0[0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9]'),
     CONSTRAINT CK_NHAN_VIEN_Luong CHECK (LuongCoBan > 0),
     CONSTRAINT CK_NHAN_VIEN_TrangThai CHECK (TrangThai IN (N'Đang làm', N'Nghỉ việc')),
-    CONSTRAINT CK_NHAN_VIEN_TTTK CHECK (TrangThaiTaiKhoan IN (N'Hoạt động', N'Khóa'))
+    CONSTRAINT CK_NHAN_VIEN_TTTK CHECK (
+        (TrangThaiTaiKhoan = N'Chưa có tài khoản'
+        AND TenDangNhap IS NULL AND MatKhauMaHoa IS NULL)
+        OR
+        (TrangThaiTaiKhoan IN (N'Hoạt động', N'Khóa')
+        AND TenDangNhap IS NOT NULL AND LEN(TenDangNhap) > 0
+        AND MatKhauMaHoa IS NOT NULL AND LEN(MatKhauMaHoa) > 0)
+    )
 );
+GO
+
+CREATE UNIQUE INDEX UX_NHAN_VIEN_TenDangNhap
+ON dbo.NHAN_VIEN (TenDangNhap)
+WHERE TenDangNhap IS NOT NULL;
 GO
 
 /* =====================================================================
@@ -437,7 +448,7 @@ GO
 
 CREATE TABLE DON_HANG_DICH_VU (
     MaDonHang    INT IDENTITY(1,1) NOT NULL,
-    MaHoaDon     INT NOT NULL,
+    MaHoaDon     INT NULL,
     MaCumRap     INT NOT NULL,
     MaKhachHang  INT NULL,            -- khach co the khong co tai khoan
     MaNhanVien   INT NULL,            -- NULL khi dang ky online
@@ -450,11 +461,14 @@ CREATE TABLE DON_HANG_DICH_VU (
     CONSTRAINT FK_DHDV_CUM_RAP    FOREIGN KEY (MaCumRap)    REFERENCES CUM_RAP(MaCumRap),
     CONSTRAINT FK_DHDV_KHACH_HANG FOREIGN KEY (MaKhachHang) REFERENCES KHACH_HANG(MaKhachHang),
     CONSTRAINT FK_DHDV_NHAN_VIEN  FOREIGN KEY (MaNhanVien)  REFERENCES NHAN_VIEN(MaNhanVien),
-    CONSTRAINT UQ_DHDV_HoaDon UNIQUE (MaHoaDon),
     CONSTRAINT CK_DHDV_TrangThai CHECK (TrangThai IN (N'Chờ thanh toán', N'Đã thanh toán', N'Đã giao', N'Đã hủy')),
     CONSTRAINT CK_DHDV_TongTien CHECK (TongTien >= 0),
     CONSTRAINT CK_DHDV_ThoiDiemGiao CHECK (ThoiDiemGiao IS NULL OR ThoiDiemGiao >= ThoiGianDat)
 );
+GO
+CREATE UNIQUE INDEX UX_DHDV_MaHoaDon
+ON dbo.DON_HANG_DICH_VU (MaHoaDon)
+WHERE MaHoaDon IS NOT NULL;
 GO
 
 CREATE TABLE CHI_TIET_DON_HANG (
@@ -600,9 +614,9 @@ GO
    ===================================================================== */
 -- Tai khoan quan tri he thong mac dinh (THAM_SO_HE_THONG.MaNhanVien la NOT NULL nen can co truoc)
 -- MatKhauMaHoa chi la gia tri tam: PHAI thay bang ma bam that khi dung.
-INSERT INTO NHAN_VIEN (LoaiNV, HoTen, NgaySinh, GioiTinh, CMND_CCCD, DienThoai, ChucVu, LuongCoBan, TenDangNhap, MatKhauMaHoa)
+INSERT INTO NHAN_VIEN (LoaiNV, HoTen, NgaySinh, GioiTinh, CMND_CCCD, DienThoai, ChucVu, LuongCoBan, TenDangNhap, MatKhauMaHoa, TrangThaiTaiKhoan)
 VALUES (N'Quản trị hệ thống', N'Quản trị hệ thống', '2000-01-01', N'Khác', '000000000001', '0000000000',
-        N'Quản trị', 1, 'admin', 'CHANGE_ME_HASH');
+        N'Quản trị', 1, 'admin', 'CHANGE_ME_HASH', N'Hoạt động');
 GO
 
 INSERT INTO THAM_SO_HE_THONG (TenThamSo, MaNhanVien, GiaTri, MoTa) VALUES

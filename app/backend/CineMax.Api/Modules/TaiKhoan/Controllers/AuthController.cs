@@ -25,12 +25,14 @@ namespace CineMax.Api.Modules.TaiKhoan.Controllers
         [HttpPost("nhan-vien/login")]
         public async Task<IActionResult> DangNhapNhanVien([FromBody] DangNhapRequest request)
         {
-            var (ketQua, nguoiDung) = authService.DangNhap(request.TenDangNhap, request.MatKhau);
+            var (ketQua, nguoiDung, thongBao) = authService.DangNhap(request.TenDangNhap, request.MatKhau);
             switch (ketQua)
             {
                 case KetQuaDangNhap.TaiKhoanBiKhoa:
                     return StatusCode(StatusCodes.Status403Forbidden,
                         new { message = "Tài khoản đã bị khóa. Vui lòng liên hệ quản trị viên." });
+                case KetQuaDangNhap.NgoaiCa:
+                    return StatusCode(StatusCodes.Status403Forbidden, new { message = thongBao });
                 case KetQuaDangNhap.DaNghiViec:
                     return StatusCode(StatusCodes.Status403Forbidden,
                         new { message = "Nhân viên đã nghỉ việc, không thể đăng nhập." });

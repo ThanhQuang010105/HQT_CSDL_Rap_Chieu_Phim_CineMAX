@@ -27,12 +27,14 @@ function Notice({ children }) {
 
 function App() {
   const [user, setUser] = useState(undefined); // undefined: đang kiểm tra phiên, null: chưa đăng nhập
+  const [sessionError, setSessionError] = useState(false);
+  const [logoutState, setLogoutState] = useState('idle');
   const route = useHashRoute();
   const role = user && ROLES[user.vaiTro];
   const page = pages.find(item => item.id === route);
   const Page = page?.component;
 
-  useEffect(() => { getMe().then(setUser); }, []);
+  useEffect(() => { getMe().then(setUser).catch(() => setSessionError(true)); }, []);
 
   // Đã đăng nhập mà chưa chọn trang: vào trang đầu tiên của vai trò.
   useEffect(() => {
@@ -49,10 +51,21 @@ function App() {
     location.hash = next ? homeOf(next) : '';
   };
   const handleLogout = async () => {
-    await logout();
-    setUser(null);
-    location.hash = '';
+    setLogoutState('pending');
+    try {
+      await logout();
+      setUser(null);
+      location.hash = '';
+      setLogoutState('idle');
+    } catch {
+      setLogoutState('failed');
+    }
   };
+
+  if (sessionError) return <main className="mx-auto max-w-lg p-6"><Card>
+    <p role="alert">Chưa kiểm tra được phiên đăng nhập.</p>
+    <button type="button" className="mt-3 text-brand underline" onClick={() => location.reload()}>Thử lại</button>
+  </Card></main>;
 
   if (user === undefined) return <div className="min-h-screen" aria-busy="true" />;
 
@@ -66,6 +79,14 @@ function App() {
       </main>;
     }
     return <LoginForm onSuccess={handleLogin} />;
+  }
+
+  if (logoutState !== 'idle') {
+    const pending = logoutState === 'pending';
+    return <main className="mx-auto max-w-lg p-6"><Card>
+      <p role="status">{pending ? 'Đang đăng xuất…' : 'Chưa xác nhận được đăng xuất. Vui lòng thử lại trước khi rời quầy.'}</p>
+      {!pending && <button type="button" className="mt-3 text-brand underline" onClick={handleLogout}>Thử lại</button>}
+    </Card></main>;
   }
 
   if (!role) {

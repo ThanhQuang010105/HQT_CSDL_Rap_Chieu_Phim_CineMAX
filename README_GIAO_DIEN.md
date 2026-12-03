@@ -64,6 +64,6 @@ npm.cmd --prefix app/staff-web ci
 npm.cmd --prefix app/staff-web run dev
 ```
 
-Mở [web nhân viên](http://localhost:5174). Dùng `nv.banve01` để xem hai màn của Vân hoặc `ql.nam01` để mở **Doanh thu**. Mật khẩu mẫu xem trong README chính. Nếu mở link trước khi đăng nhập, hãy chọn lại mục trong menu sau khi đăng nhập.
+Mở [web nhân viên](http://localhost:5174). Để xem hai màn của Vân, dùng `nv.banve01` trước 12:00 hoặc `nv.banve02` từ 12:00 (giờ Việt Nam). Dùng `ql.nam01` trước 12:00 hoặc `ql.linh02` từ 12:00 để mở **Doanh thu**. Mật khẩu mẫu xem trong README chính. Nếu mở link trước khi đăng nhập, hãy chọn lại mục trong menu sau khi đăng nhập.
 
 Để chạy **web khách hàng**, dùng hai lệnh npm trên với `app/customer-web` và mở [web khách hàng](http://localhost:5173). Chạy `ci` khi cài lần đầu hoặc khi lockfile thay đổi. Những lần sau chỉ cần `run dev`. Trước khi gửi code, chạy `npm.cmd --prefix app/staff-web run build` hoặc `npm.cmd --prefix app/customer-web run build` cho web vừa sửa.

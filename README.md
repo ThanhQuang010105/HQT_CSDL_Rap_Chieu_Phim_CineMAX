@@ -31,7 +31,10 @@ Hai frontend ReactJS + Tailwind dùng chung một API ASP.NET Core 8 và SQL Ser
 
 Cần .NET 8 SDK/ASP.NET Core Runtime 8, Node.js 22.12 trở lên và npm. Chạy các lệnh từ gốc repo.
 
-1. Trên SQL Server dùng SSMS chạy `sql/00_contracts/00_create_database.sql` để tạo CineMaxDB và bốn schema. Khung repo hiện chưa có bảng, seed và SP nghiệp vụ.
+1. Với database mới, mở SSMS và chạy lần lượt ba file sau, đợi mỗi file chạy thành công trước khi sang file kế tiếp.
+   1. `sql/00_contracts/00_create_database.sql` tạo CineMaxDB và các schema.
+   2. `sql/00_contracts/01_taoCSDL.sql` tạo bảng và ràng buộc.
+   3. `sql/dv/01_nhan_vien_mau_va_dang_nhap.sql` tạo dữ liệu mẫu và các stored procedure xác thực nhân viên.
 2. Kiểm tra connection string trong `app/backend/CineMax.Api/appsettings.json`. Chạy backend ở terminal riêng:
 
 ~~~powershell
@@ -56,17 +59,19 @@ Mở http://localhost:5173 cho khách hàng hoặc http://localhost:5174 cho nh�
 
 ## Đăng nhập nhân viên (dữ liệu mẫu)
 
-Sau khi có bảng (`sql/00_contracts/CineMax_TaoCSDL_v2.sql`), chạy `sql/dv/01_nhan_vien_mau_va_dang_nhap.sql` trong SSMS (kiểm tra dòng `USE` khớp database trong `appsettings.json`). Script thêm nhân viên mẫu, ca làm, phân ca, đơn nghỉ phép và SP `dv.sp_LayTaiKhoanNhanVien`. Mật khẩu dev của mọi tài khoản: `CineMax@123`.
+Nếu máy đã có database mẫu từ phiên bản trước, chạy lại file `sql/dv/01_nhan_vien_mau_va_dang_nhap.sql` trong CineMaxDB trước khi chạy backend mới. Script nâng cấp mã băm cũ của tài khoản mẫu và cập nhật thủ tục kiểm tra phiên. Mật khẩu dev của mọi tài khoản: `CineMax@123`.
 
-| Tên đăng nhập | Vai trò | Ghi chú |
-|---|---|---|
-| admin | Quản trị viên | |
-| ql.nam01 | Quản lý | |
-| nv.dichvu01, nv.dichvu02 | Nhân viên dịch vụ | |
-| nv.banve01, nv.banve02 | Nhân viên bán vé | |
-| nv.kythuat01 | Nhân viên kỹ thuật | |
-| nv.kythuat02 | Nhân viên kỹ thuật | Tài khoản bị khóa (thử báo lỗi) |
-| nv.banve03 | Nhân viên bán vé | Đã nghỉ việc (thử báo lỗi) |
+| Vai trò | 00:00 đến trước 12:00 | 12:00 đến trước 00:00 hôm sau | Mật khẩu demo |
+|---|---|---|---|
+| Quản trị hệ thống (miễn ca) | `admin` | `admin` | `CineMax@123` |
+| Quản lý | `ql.nam01` | `ql.linh02` | `CineMax@123` |
+| Kỹ thuật | `nv.kythuat01` | `nv.kythuat03` | `CineMax@123` |
+| Dịch vụ | `nv.dichvu03` | `nv.dichvu01` | `CineMax@123` |
+| Bán vé / thu ngân | `nv.banve01` | `nv.banve02` | `CineMax@123` |
+
+Để thử thông báo từ chối, dùng cùng mật khẩu với `nv.dichvu02` (chưa có lịch mới), `nv.kythuat02` (bị khóa) hoặc `nv.banve03` (đã nghỉ việc).
+
+Giờ trong bảng là giờ Việt Nam. Khi chạy script mẫu, SQL tạo các phân công còn thiếu từ hôm nay đến hết bảy ngày tiếp theo. Nếu đã cài script và chỉ cần thêm lịch cho buổi test, chọn `CineMaxDB` trong SSMS rồi chạy `EXEC dv.sp_BoSungLichDemo;`. Ca đã hủy hoặc đã hoàn thành vẫn giữ trạng thái của mình. Nhân viên ngoài ca nhận thông báo về ca sắp tới, hoặc thông báo chưa có lịch.
 
 API: `POST /api/auth/nhan-vien/login`, `POST /api/auth/logout`, `GET /api/auth/me` (cookie `cinemax.nv`). Sidebar và header của từng vai trò cấu hình ở `app/staff-web/src/layout/roles.js` và `src/pages/*/routes.js`.
 
@@ -80,4 +85,4 @@ npm --prefix app/staff-web run build
 
 Mỗi web tạo thư mục dist riêng. Khi triển khai, cấu hình web server chuyển tiếp /api và /hubs đến cùng backend. Các màn nghiệp vụ và đăng nhập là khung phát triển. Các endpoint ping và DemoHub có thể chạy khi chưa có dữ liệu nghiệp vụ.
 
-[Xem thiết kế chi tiết](docs/kien-truc-backend.md)
+[Xem thiết kế chi tiết](docs/kien-truc.md)

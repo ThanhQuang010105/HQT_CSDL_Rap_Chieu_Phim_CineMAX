@@ -8,10 +8,22 @@ namespace CineMax.Api.Modules.TaiKhoan.Repositories;
 public record TaiKhoanNhanVien(
     int MaNhanVien, string HoTen, string LoaiNV, string ChucVu,
     string TrangThai, string TrangThaiTaiKhoan, string MatKhauMaHoa,
-    int? MaCumRap, string? TenCumRap);
+    int? MaCumRap, string? TenCumRap, DateTime? BatDauSapToi, DateTime? KetThucSapToi, string? RapSapToi);
 
 public class TaiKhoanRepository
 {
+    public async Task<bool> ConDuocDangNhapAsync(int maNhanVien, CancellationToken cancellationToken)
+    {
+        using var connection = DbHelper.CreateConnection();
+        using var command = new SqlCommand("dv.sp_KiemTraPhienNhanVien", connection)
+        {
+            CommandType = CommandType.StoredProcedure
+        };
+        command.Parameters.Add("@MaNhanVien", SqlDbType.Int).Value = maNhanVien;
+        await connection.OpenAsync(cancellationToken);
+        return await command.ExecuteScalarAsync(cancellationToken) is true;
+    }
+
     public TaiKhoanNhanVien? LayNhanVienTheoTenDangNhap(string tenDangNhap)
     {
         var dt = DbHelper.ExecuteDataTable("dv.sp_LayTaiKhoanNhanVien", new[]
@@ -25,6 +37,7 @@ public class TaiKhoanRepository
             r.Int("MaNhanVien"), r.Str("HoTen"), r.Str("LoaiNV"), r.Str("ChucVu"),
             r.Str("TrangThai"), r.Str("TrangThaiTaiKhoan"), r.Str("MatKhauMaHoa"),
             r.NullableInt("MaCumRap"),
-            r["TenCumRap"] == DBNull.Value ? null : r.Str("TenCumRap"));
+            r.Field<string?>("TenCumRap"), r.NullableDate("BatDauSapToi"), r.NullableDate("KetThucSapToi"),
+            r.Field<string?>("RapSapToi"));
     }
 }

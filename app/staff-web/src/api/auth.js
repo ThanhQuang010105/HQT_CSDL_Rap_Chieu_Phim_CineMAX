@@ -20,20 +20,14 @@ export async function login(tenDangNhap, matKhau) {
   return response.json();
 }
 
-// Phiên hiện tại; null nếu chưa đăng nhập hoặc không gọi được API.
 export async function getMe() {
-  try {
-    const response = await fetch('/api/auth/me', { credentials: 'same-origin' });
-    return response.ok ? await response.json() : null;
-  } catch {
-    return null;
-  }
+  const response = await fetch('/api/auth/me', { credentials: 'same-origin' });
+  if (response.status === 401) return null;
+  if (!response.ok) throw new Error('Chưa kiểm tra được phiên đăng nhập.');
+  return response.json();
 }
 
 export async function logout() {
-  try {
-    await fetch('/api/auth/logout', { method: 'POST', credentials: 'same-origin' });
-  } catch {
-    /* mất kết nối vẫn cho thoát khỏi giao diện */
-  }
+  const response = await fetch('/api/auth/logout', { method: 'POST', credentials: 'same-origin' });
+  if (!response.ok) throw new Error('Đăng xuất chưa thành công.');
 }

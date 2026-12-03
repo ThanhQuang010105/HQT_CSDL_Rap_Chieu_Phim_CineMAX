@@ -1,11 +1,11 @@
-using System.Security.Cryptography;
+using Microsoft.AspNetCore.Identity;
 using System.Text;
 using System.Text.RegularExpressions;
 using CineMax.Api.Modules.TaiKhoan.Repositories;
 
 namespace CineMax.Api.Modules.TaiKhoan.Services;
 
-public enum KetQuaDangNhap { ThanhCong, SaiThongTin, TaiKhoanBiKhoa, DaNghiViec }
+public enum KetQuaDangNhap { ThanhCong, SaiThongTin, TaiKhoanBiKhoa, DaNghiViec, NgoaiCa }
 
 // Thông tin đưa vào cookie đăng nhập và trả cho giao diện (GET /api/auth/me).
 public record NguoiDungDto(int MaNhanVien, string HoTen, VaiTro VaiTro, int? MaCumRap, string? TenCumRap);
@@ -17,27 +17,36 @@ public partial class AuthService(TaiKhoanRepository repository)
     private static partial Regex TenDangNhapHopLe();
 
     // Chuỗi băm giả để tốn thời gian như khi có tài khoản thật (tránh dò tên đăng nhập qua độ trễ).
-    private const string BamGia = "0000000000000000$0000000000000000000000000000000000000000000000000000000000000000";
+    private static readonly PasswordHasher<string> Hasher = new();
+    private static readonly string BamGia = Hasher.HashPassword("", Guid.NewGuid().ToString());
 
-    public (KetQuaDangNhap KetQua, NguoiDungDto? NguoiDung) DangNhap(string? tenDangNhap, string? matKhau)
+    public (KetQuaDangNhap KetQua, NguoiDungDto? NguoiDung, string? ThongBao) DangNhap(string? tenDangNhap, string? matKhau)
     {
         if (string.IsNullOrWhiteSpace(tenDangNhap) || string.IsNullOrEmpty(matKhau)
             || matKhau.Length > 100 || !TenDangNhapHopLe().IsMatch(tenDangNhap))
-            return (KetQuaDangNhap.SaiThongTin, null);
+            return (KetQuaDangNhap.SaiThongTin, null, null);
 
         var tk = repository.LayNhanVienTheoTenDangNhap(tenDangNhap);
         var matKhauDung = KiemTraMatKhau(matKhau, tk?.MatKhauMaHoa ?? BamGia);
-        if (tk is null || !matKhauDung) return (KetQuaDangNhap.SaiThongTin, null);
+        if (tk is null || !matKhauDung) return (KetQuaDangNhap.SaiThongTin, null, null);
 
         // Chỉ báo lý do cụ thể sau khi mật khẩu đã đúng.
-        if (Chuan(tk.TrangThaiTaiKhoan) == "Khóa") return (KetQuaDangNhap.TaiKhoanBiKhoa, null);
-        if (Chuan(tk.TrangThai) == "Nghỉ việc") return (KetQuaDangNhap.DaNghiViec, null);
+        if (Chuan(tk.TrangThaiTaiKhoan) == "Khóa") return (KetQuaDangNhap.TaiKhoanBiKhoa, null, null);
+        if (Chuan(tk.TrangThai) == "Nghỉ việc") return (KetQuaDangNhap.DaNghiViec, null, null);
 
         var vaiTro = LayVaiTro(tk.LoaiNV);
-        if (vaiTro is null) return (KetQuaDangNhap.SaiThongTin, null);
+        if (vaiTro is null) return (KetQuaDangNhap.SaiThongTin, null, null);
+
+        if (vaiTro != VaiTro.QuanTri && tk.MaCumRap is null)
+        {
+            var message = tk.BatDauSapToi is DateTime start && tk.KetThucSapToi is DateTime end
+                ? FormattableString.Invariant($"Chưa tới ca. Lịch trực sắp tới của bạn: {start:HH:mm}–{end:HH:mm} ngày {start:dd/MM/yyyy} tại {tk.RapSapToi}.")
+                : "Bạn chưa có ca trực sắp tới. Vui lòng liên hệ quản lý.";
+            return (KetQuaDangNhap.NgoaiCa, null, message);
+        }
 
         return (KetQuaDangNhap.ThanhCong,
-            new NguoiDungDto(tk.MaNhanVien, tk.HoTen, vaiTro.Value, tk.MaCumRap, tk.TenCumRap));
+            new NguoiDungDto(tk.MaNhanVien, tk.HoTen, vaiTro.Value, tk.MaCumRap, tk.TenCumRap), null);
     }
 
     // NHAN_VIEN.LoaiNV -> vai trò. Thu ngân là nhân viên Bán vé (ChucVu), không phải loại riêng.
@@ -62,16 +71,11 @@ public partial class AuthService(TaiKhoanRepository repository)
         _ => vaiTro.ToString()
     };
 
-    // Định dạng lưu: <salt>$<SHA-256 hex của (salt + mật khẩu)>, xem sql/dv/01_nhan_vien_mau_va_dang_nhap.sql.
     private static bool KiemTraMatKhau(string matKhau, string daLuu)
     {
-        var i = daLuu.IndexOf('$');
-        if (i <= 0 || i == daLuu.Length - 1) return false;
         try
         {
-            var mongDoi = Convert.FromHexString(daLuu[(i + 1)..]);
-            var thucTe = SHA256.HashData(Encoding.UTF8.GetBytes(daLuu[..i] + matKhau));
-            return CryptographicOperations.FixedTimeEquals(mongDoi, thucTe);
+            return Hasher.VerifyHashedPassword("", daLuu, matKhau) != PasswordVerificationResult.Failed;
         }
         catch (FormatException)
         {

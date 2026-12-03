@@ -1,3 +1,5 @@
+using System.Security.Claims;
+using Microsoft.AspNetCore.Authentication;
 using CineMax.Api.Core.Database;
 using CineMax.Api.Hubs;
 using CineMax.Api.Modules.TaiKhoan.Repositories;
@@ -21,6 +23,16 @@ builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationSc
         options.Cookie.SecurePolicy = CookieSecurePolicy.SameAsRequest;
         options.ExpireTimeSpan = TimeSpan.FromHours(8);
         options.SlidingExpiration = true;
+        options.Events.OnValidatePrincipal = async ctx =>
+        {
+            var repository = ctx.HttpContext.RequestServices.GetRequiredService<TaiKhoanRepository>();
+            if (int.TryParse(ctx.Principal?.FindFirstValue(ClaimTypes.NameIdentifier), out var id)
+                && await repository.ConDuocDangNhapAsync(id, ctx.HttpContext.RequestAborted))
+                return;
+
+            ctx.RejectPrincipal();
+            await ctx.HttpContext.SignOutAsync(ctx.Scheme.Name);
+        };
         options.Events.OnRedirectToLogin = ctx => { ctx.Response.StatusCode = StatusCodes.Status401Unauthorized; return Task.CompletedTask; };
         options.Events.OnRedirectToAccessDenied = ctx => { ctx.Response.StatusCode = StatusCodes.Status403Forbidden; return Task.CompletedTask; };
     });
