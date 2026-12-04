@@ -2,6 +2,8 @@ using System.Security.Claims;
 using Microsoft.AspNetCore.Authentication;
 using CineMax.Api.Core.Database;
 using CineMax.Api.Hubs;
+using CineMax.Api.Modules.DichVu.Repositories;
+using CineMax.Api.Modules.DichVu.Services;
 using CineMax.Api.Modules.TaiKhoan.Controllers;
 using CineMax.Api.Modules.TaiKhoan.Repositories;
 using CineMax.Api.Modules.TaiKhoan.Services;
@@ -11,6 +13,13 @@ var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddControllers();
 builder.Services.AddSignalR();
+if (builder.Environment.IsDevelopment())
+{
+    builder.Services.AddSwaggerGen();
+}
+
+builder.Services.AddScoped<PhieuDichVuRepository>();
+builder.Services.AddScoped<PhieuDichVuService>();
 
 // Đăng nhập nhân viên: cookie + claims (vai trò). API trả 401/403 thay vì chuyển hướng trang.
 builder.Services.AddScoped<TaiKhoanRepository>();
@@ -49,6 +58,12 @@ var app = builder.Build();
 var connectionString = app.Configuration.GetConnectionString("CineMaxDB")
     ?? "Server=.;Database=CineMaxDB;Integrated Security=True;TrustServerCertificate=True;";
 DbHelper.Initialize(connectionString);
+
+if (app.Environment.IsDevelopment())
+{
+    app.UseSwagger();
+    app.UseSwaggerUI();
+}
 
 app.UseAuthentication();
 app.UseAuthorization();
