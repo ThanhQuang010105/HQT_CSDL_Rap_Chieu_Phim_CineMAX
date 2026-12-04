@@ -101,7 +101,7 @@ function App() {
     {!page ? <Notice>Trang bạn mở không tồn tại.</Notice>
       : !allowed ? <Notice>Vai trò {user.tenVaiTro} không dùng chức năng này.</Notice>
       : route.startsWith('demo/') ? <DemoPanel />
-      : Page ? <Page key={route} />
+      : Page ? <Page key={route} user={user} />
       : <Notice>Chức năng đang được phát triển.</Notice>}
   </AppShell>;
 }
