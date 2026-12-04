@@ -1,24 +1,6 @@
 import React, { useEffect, useState } from 'react';
+import Icon from '../components/Icon';
 import { menuOf, homeOf } from './roles';
-
-/* ---------- Biểu tượng (SVG nét mảnh, dùng currentColor) ---------- */
-const ICONS = {
-  doc: <><rect x="4" y="5" width="16" height="14" rx="2" /><path d="M8 10h8M8 14h5" /></>,
-  grid: <><rect x="4" y="4" width="6" height="6" rx="1" /><rect x="14" y="4" width="6" height="6" rx="1" /><rect x="4" y="14" width="6" height="6" rx="1" /><rect x="14" y="14" width="6" height="6" rx="1" /></>,
-  bars: <><rect x="4" y="12" width="4" height="8" rx="1" fill="currentColor" /><rect x="10" y="5" width="4" height="15" rx="1" fill="currentColor" /><rect x="16" y="9" width="4" height="11" rx="1" fill="currentColor" /></>,
-  ticket: <><path d="M3 8a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v2a2 2 0 0 0 0 4v2a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-2a2 2 0 0 0 0-4z" /><path d="M14 8v1.5M14 11.2v1.6M14 14.5V16" /></>,
-  receipt: <><path d="M6 3h12v18l-3-2-3 2-3-2-3 2z" /><path d="M9 8h6M9 12h6" /></>,
-  key: <><circle cx="7.5" cy="12" r="3" /><path d="M10.5 12H21M18 12v3" /></>,
-  sliders: <><path d="M4 8h3M11 8h9M4 16h9M17 16h3" /><circle cx="9" cy="8" r="2" /><circle cx="15" cy="16" r="2" /></>,
-  door: <><rect x="6" y="3" width="12" height="18" rx="1.5" /><circle cx="14.5" cy="12" r="1" fill="currentColor" /></>,
-  seat: <><path d="M7 11V7a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v4" /><path d="M5 11h14a1 1 0 0 1 1 1v5H4v-5a1 1 0 0 1 1-1z" /><path d="M7 17v2M17 17v2" /></>,
-  logout: <><path d="M9 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h3" /><path d="M16 8l4 4-4 4M20 12H9" /></>,
-  menu: <path d="M4 7h16M4 12h16M4 17h16" />,
-};
-
-export function Icon({ name, className = 'h-[18px] w-[18px]' }) {
-  return <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" className={className} aria-hidden="true">{ICONS[name] || ICONS.doc}</svg>;
-}
 
 /* ---------- Tiện ích hiển thị ---------- */
 const THU = ['Chủ Nhật', 'Thứ Hai', 'Thứ Ba', 'Thứ Tư', 'Thứ Năm', 'Thứ Sáu', 'Thứ Bảy'];

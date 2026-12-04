@@ -1,24 +1,26 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { huyPhieuDichVu, lapPhieuDichVu, layDanhMuc } from '../../api/dichVu';
+import { huyPhieuDichVu, lapPhieuDichVu, layDanhMuc, layPhieuThanhToan, xacNhanThanhToan } from '../../api/dichVu';
 import Card from '../../components/Card';
 import ConfirmDialog from '../../components/ui/ConfirmDialog';
-import InlineError from '../../components/ui/InlineError';
 import Toast from '../../components/ui/Toast';
 import useUnsavedChanges from '../../components/ui/useUnsavedChanges';
-import { chuanHoaDanhMuc, soLuongCoTheThem, tinhTonConLai } from './danhMuc';
+import Icon from '../../components/Icon';
+import AnhMon from './AnhMon';
+import ChiTietPhieu, { dinhDangTien, MonCanSoan, nut, nutChinh, nutPhu } from './ChiTietPhieu';
+import { chuanHoaDanhMuc, sapHetHang, soLuongCoTheThem, tinhTonConLai } from './danhMuc';
+import ThanhToanTaiQuay, { HoaDonDichVu } from './ThanhToanTaiQuay';
 
-const danhMucRong = { danhMuc: [], mucTheoMa: {}, ton: {} };
-const tien = new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' });
+const danhMucRong = { danhMuc: [], mucTheoMa: {}, ton: {}, mucTonToiThieu: {} };
 const boLoc = [
   { id: 'tat-ca', nhan: 'Tất cả' },
-  { id: 'mon-le', nhan: 'Món lẻ' },
-  { id: 'combo', nhan: 'Combo' },
+  { id: 'Combo', nhan: 'Combo' },
+  { id: 'Bắp', nhan: 'Bắp rang' },
+  { id: 'Nước', nhan: 'Nước uống' },
+  { id: 'Khác', nhan: 'Đồ ăn' },
+  { id: 'Souvenir', nhan: 'Lưu niệm' },
 ];
 
-const nut = 'inline-flex min-h-11 items-center justify-center gap-2 rounded-lg px-4 text-sm font-semibold transition-colors motion-reduce:transition-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand disabled:cursor-not-allowed';
-const nutPhu = `${nut} border border-line bg-white text-ink hover:bg-canvas disabled:text-muted`;
-const nutChinh = `${nut} bg-brand text-white hover:bg-brand-dark disabled:bg-line disabled:text-muted`;
-const nutHuy = `${nut} border border-danger/35 bg-white text-danger hover:bg-danger-soft`;
+const nutHuy = `${nut} text-danger hover:bg-danger-soft disabled:text-muted`;
 
 function boDau(text) {
   return text.normalize('NFD').replace(/\p{Mark}/gu, '').toLowerCase().replaceAll('đ', 'd');
@@ -43,55 +45,102 @@ function luuPhieu(khoa, phieu) {
   }
 }
 
-function TheSanPham({ muc, dangXem, con, hetHang, khoa, onXem, onThem }) {
+function DieuChinhSoLuong({ ten, soLuong, khoa, coTheThem, onDoi, noiBat = false }) {
+  const nutSoLuong = `${nut} rounded-md px-0 ${noiBat
+    ? 'w-9 hover:bg-white/15 focus-visible:outline-white disabled:text-white/60'
+    : 'w-11 hover:bg-brand/10 hover:text-brand disabled:text-muted'}`;
+
   return (
-    <article className={`flex min-w-0 flex-col rounded-lg border p-4 ${dangXem ? 'border-brand bg-brand/5 ring-1 ring-inset ring-brand/20' : 'border-line bg-white'}`}>
-      <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 text-xs">
-        <span className="text-muted">{muc.thanhPhan ? 'Combo' : 'Món lẻ'} · {muc.ma}</span>
-        {dangXem && <span className="font-semibold text-brand">Đang xem</span>}
-      </div>
-      <button type="button" aria-pressed={dangXem} onClick={onXem}
-        className="mt-2 flex min-h-11 items-center break-words rounded text-left font-semibold leading-5 hover:text-brand focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand">
-        {muc.ten}
-      </button>
-      <p className="mb-4 mt-2 whitespace-nowrap text-xl font-semibold tabular-nums text-brand">{tien.format(muc.gia)}</p>
-      <div className="mt-auto flex flex-wrap items-center justify-between gap-2">
-        <p className={`text-[13px] leading-5 ${con > 0 ? 'text-muted' : 'font-medium text-danger'}`}>
-          {con > 0 ? `Có thể thêm ${con} ${muc.donVi}` : hetHang ? 'Hết hàng' : 'Đã chọn hết tồn'}
+    <div role="group" aria-label={`Số lượng ${ten}`}
+      className={`inline-flex shrink-0 items-center rounded-lg border ${noiBat ? 'border-brand bg-brand text-white' : 'border-line'}`}>
+      <button type="button" className={nutSoLuong} aria-label={`Giảm số lượng ${ten}`}
+        disabled={khoa} onClick={() => onDoi(-1)}><Icon name="minus" /></button>
+      <span className="min-w-5 text-center text-sm font-semibold tabular-nums">{soLuong}</span>
+      <button type="button" className={nutSoLuong} aria-label={`Tăng số lượng ${ten}`}
+        disabled={khoa || !coTheThem} onClick={() => onDoi(1)}><Icon name="plus" /></button>
+    </div>
+  );
+}
+
+function TheSanPham({ muc, dangXem, soLuong, con, sapHet, khoa, onXem, onDoi }) {
+  const daChon = soLuong > 0;
+  const mauTon = con <= 0 ? 'text-danger' : sapHet ? 'text-amber-800' : 'text-muted';
+  const tenMon = <span className="mt-1.5 block break-words text-sm font-bold leading-5">{muc.ten}</span>;
+  const anhMon = <AnhMon maSanPham={muc.maSanPham} maCombo={muc.maCombo} loaiSanPham={muc.loaiSanPham} className="h-[5.5rem] w-full" />;
+  const nhanTon = con > 0
+    ? `${sapHet ? 'Chỉ còn' : 'Còn'} ${con} ${muc.donVi}${daChon ? ' khả dụng' : ''}`
+    : muc.soLuongCoTheBan <= 0 ? 'Hết hàng' : 'Không đủ để thêm';
+
+  return (
+    <article className={`flex min-w-0 flex-col rounded-lg border bg-white p-2 ${daChon || dangXem ? 'border-brand' : 'border-line'}`}>
+      {muc.thanhPhan ? (
+        <button type="button" aria-expanded={dangXem} aria-label={`Thành phần ${muc.ten}`} onClick={onXem}
+          className="block w-full rounded-md text-left hover:text-brand focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand">
+          {anhMon}
+          {tenMon}
+        </button>
+      ) : (
+        <>
+          {anhMon}
+          {tenMon}
+        </>
+      )}
+      <p className={`mt-0.5 flex items-center gap-1.5 text-xs font-medium leading-4 ${mauTon}`}>
+        {(con <= 0 || sapHet) && <span aria-hidden="true" className="h-1.5 w-1.5 shrink-0 rounded-full bg-current" />}
+        {nhanTon}
+      </p>
+      <div className="mt-auto flex flex-wrap items-center justify-between gap-x-1 gap-y-2 pt-1">
+        <p className="whitespace-nowrap text-base font-bold tabular-nums text-brand">
+          {dinhDangTien(muc.gia)}
         </p>
-        <button type="button" className={`${nutPhu} min-w-[76px] px-3`} disabled={khoa || con <= 0}
-          aria-label={`Thêm ${muc.ten}`} onClick={onThem}>Thêm</button>
+        <div className="ml-auto">
+          {daChon ? (
+            <DieuChinhSoLuong ten={muc.ten} soLuong={soLuong} khoa={khoa} coTheThem={con > 0} onDoi={onDoi} noiBat />
+          ) : (
+            <button type="button" className={`${nutChinh} w-11 px-0`} disabled={khoa || con <= 0}
+              aria-label={`Thêm ${muc.ten}`} title={`Thêm ${muc.ten}`} onClick={() => onDoi(1)}>
+              <Icon name="plus" className="h-5 w-5" />
+            </button>
+          )}
+        </div>
       </div>
     </article>
   );
 }
 
 function DongDon({ muc, soLuong, khoa, dangXuLy, coTheThem, onDoi }) {
-  const moTa = muc.thanhPhan?.length
-    ? muc.thanhPhan.map(({ ten, soLuong }) => `${soLuong} ${ten}`).join(' + ')
-    : `Đơn vị: ${muc.donVi}`;
+  const canSoan = muc.thanhPhan?.map(mon => ({
+    maSanPham: mon.ma,
+    tenSanPham: mon.ten,
+    donViTinh: mon.donVi,
+    soLuong: mon.soLuong * soLuong,
+  }));
 
   return (
-    <li className="border-b border-line py-4 last:border-b-0">
-      <div className="flex items-start justify-between gap-3">
-        <div className="min-w-0">
-          <p className="break-words text-sm font-semibold leading-5">{muc.ten}</p>
-          <p className="mt-1 text-[13px] leading-5 text-muted">{moTa}</p>
+    <li className="flex items-start gap-3 border-b border-line py-3">
+      <AnhMon maSanPham={muc.maSanPham} maCombo={muc.maCombo} loaiSanPham={muc.loaiSanPham} className="h-12 w-12 shrink-0" nho />
+      <div className="min-w-0 flex-1">
+        <div className="flex items-start justify-between gap-2">
+          <p className="min-w-0 break-words text-sm font-bold leading-5">{muc.ten}</p>
+          <p className="shrink-0 whitespace-nowrap text-sm font-semibold tabular-nums text-ink">{dinhDangTien(muc.gia * soLuong)}</p>
         </div>
-        <p className="shrink-0 whitespace-nowrap text-sm font-semibold tabular-nums">{tien.format(muc.gia * soLuong)}</p>
-      </div>
-      {khoa ? (
-        <p className="mt-2 text-[13px] text-muted">Số lượng: {soLuong}</p>
-      ) : (
-        <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
-          <div className="flex items-center gap-2">
-            <button type="button" className={`${nutPhu} w-11 px-0`} aria-label={`Giảm số lượng ${muc.ten}`} disabled={dangXuLy} onClick={() => onDoi(-1)}>−</button>
-            <span className="min-w-7 text-center text-sm font-semibold tabular-nums" aria-label={`Số lượng ${muc.ten}`}>{soLuong}</span>
-            <button type="button" className={`${nutPhu} w-11 px-0`} aria-label={`Tăng số lượng ${muc.ten}`} disabled={!coTheThem} onClick={() => onDoi(1)}>+</button>
+        {khoa || !canSoan ? (
+          <p className="text-xs leading-5 text-muted">
+            <span className="whitespace-nowrap tabular-nums">{dinhDangTien(muc.gia)}</span> / {muc.donVi}
+            {khoa && <> · Số lượng {soLuong}</>}
+          </p>
+        ) : null}
+        {canSoan && <MonCanSoan thanhPhan={canSoan} compact />}
+        {!khoa && (
+          <div className="mt-1 flex flex-wrap items-center justify-between gap-x-2">
+            <DieuChinhSoLuong ten={muc.ten} soLuong={soLuong} khoa={dangXuLy} coTheThem={coTheThem} onDoi={onDoi} />
+            <button type="button" className={`${nut} ml-auto px-2 text-xs font-medium text-muted hover:bg-danger-soft hover:text-danger`}
+              aria-label={`Xóa ${muc.ten}`} disabled={dangXuLy} onClick={() => onDoi(-soLuong)}>
+              <Icon name="trash" />Xóa
+            </button>
           </div>
-          <button type="button" className={nutPhu} aria-label={`Xóa ${muc.ten}`} disabled={dangXuLy} onClick={() => onDoi(-soLuong)}>Xóa</button>
-        </div>
-      )}
+        )}
+      </div>
     </li>
   );
 }
@@ -109,8 +158,14 @@ export default function BanTaiQuay({ user, docBanNhap }) {
   const [loiTai, setLoiTai] = useState(null);
   const [dangXuLy, setDangXuLy] = useState(null);
   const [thongBao, setThongBao] = useState(null);
-  const [xacNhanHuy, setXacNhanHuy] = useState(false);
+  const [hoSo, setHoSo] = useState(null);
+  const [lanDocPhieu, setLanDocPhieu] = useState(0);
+  const [loiDocPhieu, setLoiDocPhieu] = useState(null);
+  const [loiThanhToan, setLoiThanhToan] = useState(null);
+  const [xacNhanXoa, setXacNhanXoa] = useState(false);
+  const hopThoaiThanhToan = useRef(null);
   const dangGui = useRef(false);
+  const maDonHang = phieu?.maDonHang;
   const dongToast = useCallback(() => setThongBao(cu => cu?.loi ? cu : null), []);
 
   useEffect(() => {
@@ -122,7 +177,7 @@ export default function BanTaiQuay({ user, docBanNhap }) {
       })
       .catch(error => {
         if (!controller.signal.aborted) {
-          setLoiTai(error.status ? error.message : 'Chưa tải được danh mục dịch vụ. Vui lòng thử lại.');
+          setLoiTai({ status: error.status, text: error.status ? error.message : 'Chưa tải được danh mục dịch vụ. Vui lòng thử lại.' });
         }
       })
       .finally(() => {
@@ -131,7 +186,21 @@ export default function BanTaiQuay({ user, docBanNhap }) {
     return () => controller.abort();
   }, [lanTai]);
 
-  const { danhMuc, mucTheoMa, ton } = duLieu;
+  useEffect(() => {
+    if (!maDonHang) return;
+    const controller = new AbortController();
+    layPhieuThanhToan(maDonHang, controller.signal)
+      .then(data => { if (!controller.signal.aborted) setHoSo(data); })
+      .catch(error => {
+        if (!controller.signal.aborted) setLoiDocPhieu(error);
+      });
+    return () => controller.abort();
+  }, [maDonHang, lanDocPhieu]);
+
+  const phieuHienTai = hoSo?.phieu?.maDonHang === maDonHang ? hoSo?.phieu : null;
+  const trangThai = phieuHienTai?.trangThai;
+  const hoaDon = trangThai === 'Đã thanh toán' || trangThai === 'Đã giao' ? phieuHienTai : null;
+  const { danhMuc, mucTheoMa, ton, mucTonToiThieu } = duLieu;
   const cacDong = phieu?.cacDong ?? Object.values(don).map(({ muc, soLuong }) => ({ muc: mucTheoMa[muc.ma] ?? muc, soLuong }));
   useUnsavedChanges(docBanNhap, {
     hasDraft: !phieu && cacDong.length > 0,
@@ -141,7 +210,9 @@ export default function BanTaiQuay({ user, docBanNhap }) {
     description: 'Các món đã chọn sẽ bị bỏ khi bạn rời trang mà chưa lập phiếu.',
     cancelLabel: 'Tiếp tục chọn món',
   });
-  const tongTien = cacDong.reduce((tong, { muc, soLuong }) => tong + muc.gia * soLuong, 0);
+  const tongTien = phieuHienTai?.tongTien ?? cacDong.reduce((tong, { muc, soLuong }) => tong + muc.gia * soLuong, 0);
+  const tongSoMon = (phieuHienTai?.cacDong ?? cacDong).reduce((tong, { soLuong }) => tong + soLuong, 0);
+  const nhanTongTien = hoaDon ? 'Đã thu' : phieuHienTai ? 'Tổng thanh toán' : 'Tổng tiền';
   const tonConLai = phieu ? ton : tinhTonConLai(ton, cacDong);
   const sanSang = !dangTai && !loiTai;
   const thieuHang = !phieu && sanSang && (
@@ -151,15 +222,31 @@ export default function BanTaiQuay({ user, docBanNhap }) {
   const coTheLap = sanSang && !phieu && !dangXuLy && !thieuHang && cacDong.length > 0;
   const tuKhoa = boDau(tim.trim());
   const cacMuc = danhMuc.filter(muc =>
-    (loai === 'tat-ca' || loai === (muc.thanhPhan ? 'combo' : 'mon-le')) &&
+    (loai === 'tat-ca' || loai === muc.loaiSanPham) &&
     boDau(`${muc.ten} ${muc.ma}`).includes(tuKhoa)
   );
-  const dangXem = cacMuc.find(muc => muc.ma === maDangXem) ?? cacMuc[0];
+  const dangXem = cacMuc.find(muc => muc.ma === maDangXem);
 
   function taiLaiDanhMuc() {
     setLoiTai(null);
     setDangTai(true);
     setLanTai(lan => lan + 1);
+  }
+
+  function taiLaiPhieu() {
+    setHoSo(null);
+    setLoiDocPhieu(null);
+    setLanDocPhieu(lan => lan + 1);
+  }
+
+  function phieuMoi() {
+    luuPhieu(khoaPhieu, null);
+    setPhieu(null);
+    setHoSo(null);
+    setLoiDocPhieu(null);
+    setLoiThanhToan(null);
+    setThongBao(null);
+    taiLaiDanhMuc();
   }
 
   function doiSoLuong(muc, buoc) {
@@ -178,6 +265,13 @@ export default function BanTaiQuay({ user, docBanNhap }) {
     setThongBao(null);
   }
 
+  function xoaDonDangLap() {
+    if (phieu || dangGui.current) return;
+    setXacNhanXoa(false);
+    setDon({});
+    setThongBao(null);
+  }
+
   async function lapPhieu() {
     if (!coTheLap || dangGui.current) return;
     dangGui.current = true;
@@ -189,12 +283,14 @@ export default function BanTaiQuay({ user, docBanNhap }) {
       if (!Number.isInteger(maDonHang) || maDonHang <= 0) throw new Error('Thiếu mã phiếu.');
       const phieuMoi = { maDonHang, cacDong };
       luuPhieu(khoaPhieu, phieuMoi);
+      setHoSo(null);
+      setLoiDocPhieu(null);
       setPhieu(phieuMoi);
       setDon({});
       taiLaiDanhMuc();
     } catch (error) {
       const loiXacNhan = !error.status || error.status >= 500;
-      setThongBao({ loi: true, text: loiXacNhan
+      setThongBao({ loi: true, status: error.status, text: loiXacNhan
         ? 'Chưa xác nhận được kết quả lập phiếu. Kiểm tra phiếu trước khi gửi lại.'
         : error.message });
       if (error.maKetQua === 'KHONG_DU_TON' || error.maKetQua === 'DU_LIEU_KHONG_HOP_LE') taiLaiDanhMuc();
@@ -206,94 +302,144 @@ export default function BanTaiQuay({ user, docBanNhap }) {
 
   async function huyPhieu() {
     if (!phieu || dangGui.current) return;
+    setXacNhanXoa(false);
     dangGui.current = true;
     setDangXuLy('huy');
     setThongBao(null);
     try {
       await huyPhieuDichVu(phieu.maDonHang);
-      luuPhieu(khoaPhieu, null);
-      setPhieu(null);
+      phieuMoi();
       setThongBao({ text: `Đã hủy phiếu #${phieu.maDonHang} và hoàn kho.` });
-      taiLaiDanhMuc();
     } catch (error) {
-      setThongBao({ loi: true, text: error.status
+      setThongBao({ loi: true, status: error.status, text: error.status
         ? error.message
         : 'Chưa xác nhận được việc hủy phiếu. Bạn có thể thử hủy lại.' });
-      if (error.maKetQua === 'PHIEU_KHONG_CHO_THANH_TOAN' || error.maKetQua === 'KHONG_TIM_THAY_PHIEU') {
-        luuPhieu(khoaPhieu, null);
-        setPhieu(null);
-        taiLaiDanhMuc();
+      if (error.maKetQua === 'PHIEU_KHONG_CHO_THANH_TOAN' || error.maKetQua === 'KHONG_TIM_THAY_PHIEU') taiLaiPhieu();
+    } finally {
+      dangGui.current = false;
+      setDangXuLy(null);
+    }
+  }
+
+  async function thanhToan(phuongThuc) {
+    if (trangThai !== 'Chờ thanh toán' || dangGui.current) return;
+    dangGui.current = true;
+    setDangXuLy('thanh-toan');
+    setLoiThanhToan(null);
+    setThongBao(null);
+    try {
+      const phieuDaThu = await xacNhanThanhToan(maDonHang, phuongThuc, phieuHienTai.tongTien);
+      hopThoaiThanhToan.current.close();
+      setHoSo(hienTai => ({ ...hienTai, phieu: phieuDaThu }));
+    } catch (error) {
+      if (!error.status || error.status >= 500 || ['PHIEU_DA_THANH_TOAN', 'PHIEU_KHONG_CHO_THANH_TOAN', 'SO_TIEN_KHONG_KHOP'].includes(error.maKetQua)) {
+        hopThoaiThanhToan.current.close();
+        taiLaiPhieu();
+        setThongBao({ loi: true, status: error.status, text: error.status
+          ? error.message
+          : 'Chưa nhận được kết quả xác nhận. Kiểm tra trạng thái phiếu trước khi thao tác tiếp.' });
+      } else {
+        setLoiThanhToan(error.message);
       }
     } finally {
       dangGui.current = false;
       setDangXuLy(null);
-      setXacNhanHuy(false);
     }
   }
 
   return (
     <>
-      <div className="mb-5 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-        <p className="text-sm text-muted">Chọn món lẻ hoặc combo để lập phiếu tại quầy.</p>
-        <button type="button" className={nutPhu} disabled={dangTai || !!dangXuLy} onClick={taiLaiDanhMuc}>
-          {dangTai ? 'Đang cập nhật…' : 'Cập nhật tồn'}
-        </button>
-      </div>
-
-      <div className="grid items-stretch gap-5 lg:h-[max(32rem,calc(100dvh-12rem))] lg:grid-cols-[minmax(0,1.45fr)_minmax(0,1fr)] xl:gap-6">
-        <Card className="flex min-h-0 min-w-0 flex-col !p-0">
-          <div className="shrink-0 px-4 pb-4 pt-5 sm:px-5">
-            <label htmlFor="tim-dich-vu" className="block text-sm font-semibold">Tìm sản phẩm</label>
-            <input id="tim-dich-vu" type="search" value={tim} onChange={e => setTim(e.target.value)} placeholder="Tìm theo tên hoặc mã sản phẩm"
-              className="mt-2 min-h-11 w-full rounded-lg border border-line px-3 text-sm placeholder:text-muted focus:border-brand focus:outline focus:outline-2 focus:outline-offset-1 focus:outline-brand" />
+      <div className="grid items-stretch gap-4 pt-2 lg:h-[max(34rem,calc(100dvh-6.5rem))] lg:grid-cols-[minmax(0,1fr)_clamp(340px,36%,416px)]">
+        <section aria-label="Danh mục sản phẩm" className="flex min-h-0 min-w-0 flex-col">
+          <div className="shrink-0 pb-3">
+            <label htmlFor="tim-dich-vu" className="sr-only">Tìm sản phẩm</label>
+            <div className="flex items-center gap-2">
+              <div className="relative min-w-0 flex-1">
+                <Icon name="search" className="pointer-events-none absolute left-3 top-1/2 h-5 w-5 -translate-y-1/2 text-muted" />
+                <input id="tim-dich-vu" type="search" value={tim} onChange={e => setTim(e.target.value)} placeholder="Tìm tên hoặc mã sản phẩm..."
+                  className="min-h-11 w-full rounded-lg border border-line bg-white py-2 pl-10 pr-3 text-sm placeholder:text-muted focus:border-brand focus:outline focus:outline-2 focus:outline-offset-1 focus:outline-brand" />
+              </div>
+              <button type="button" className={`${nutPhu} w-11 shrink-0 px-0`} disabled={dangTai || !!dangXuLy}
+                aria-label={dangTai ? 'Đang cập nhật tồn' : 'Cập nhật tồn'} title="Cập nhật tồn" onClick={taiLaiDanhMuc}>
+                <Icon name="refresh" className={`h-5 w-5 ${dangTai ? 'motion-safe:animate-spin' : ''}`} />
+              </button>
+            </div>
             <div aria-label="Lọc danh mục" role="group" className="mt-3 flex flex-wrap gap-2">
               {boLoc.map(muc => (
                 <button key={muc.id} type="button" aria-pressed={loai === muc.id}
-                  onClick={() => setLoai(muc.id)} className={loai === muc.id ? nutChinh : nutPhu}>{muc.nhan}</button>
+                  onClick={() => setLoai(muc.id)}
+                  className={`${loai === muc.id ? nutChinh : nutPhu} whitespace-nowrap px-3`}>{muc.nhan}</button>
               ))}
             </div>
           </div>
 
-          <div className="min-h-0 max-h-[22rem] flex-1 overflow-y-auto px-4 pb-4 sm:max-h-[28rem] sm:px-5 lg:max-h-none">
+          <div className="min-h-0 max-h-[28rem] flex-1 overflow-y-auto pb-1 lg:max-h-none">
             {loiTai ? (
-              <InlineError>
-                <p>{loiTai}</p>
-                <button type="button" className={`${nutPhu} mt-3`} onClick={taiLaiDanhMuc}>Thử lại</button>
-              </InlineError>
+              <div role="alert" className="rounded-lg bg-danger-soft p-4 text-sm text-danger">
+                <p>{loiTai.text}</p>
+                <button type="button" className={`${nutPhu} mt-3`} onClick={loiTai.status === 401 ? () => location.reload() : taiLaiDanhMuc}>
+                  <Icon name={loiTai.status === 401 ? 'login' : 'refresh'} />
+                  {loiTai.status === 401 ? 'Đăng nhập lại' : 'Thử lại'}
+                </button>
+              </div>
             ) : dangTai && !danhMuc.length ? (
               <p role="status" className="rounded-lg bg-canvas px-4 py-8 text-center text-sm text-muted">Đang tải danh mục…</p>
             ) : cacMuc.length ? (
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2">
+              <div className="grid grid-cols-2 gap-3 xl:grid-cols-3">
                 {cacMuc.map(muc => (
-                  <TheSanPham key={muc.ma} muc={muc} dangXem={dangXem?.ma === muc.ma} con={soLuongCoTheThem(muc, tonConLai)}
-                    hetHang={muc.soLuongCoTheBan <= 0} khoa={!sanSang || !!phieu || !!dangXuLy} onXem={() => setMaDangXem(muc.ma)}
-                    onThem={() => doiSoLuong(muc, 1)} />
+                  <TheSanPham key={muc.ma} muc={muc} dangXem={dangXem?.ma === muc.ma} soLuong={don[muc.ma]?.soLuong ?? 0}
+                    con={soLuongCoTheThem(muc, tonConLai)} sapHet={sapHetHang(muc, tonConLai, mucTonToiThieu)}
+                    khoa={!sanSang || !!phieu || !!dangXuLy}
+                    onXem={() => setMaDangXem(ma => ma === muc.ma ? null : muc.ma)}
+                    onDoi={buoc => doiSoLuong(muc, buoc)} />
                 ))}
               </div>
             ) : <p role="status" className="rounded-lg bg-canvas px-4 py-8 text-center text-sm text-muted">Không tìm thấy sản phẩm phù hợp.</p>}
           </div>
 
           {!loiTai && !!dangXem?.thanhPhan?.length && (
-            <div className="m-4 mt-0 shrink-0 rounded-lg bg-brand/5 p-4 sm:mx-5 sm:mb-5">
+            <div className="mt-2 shrink-0 rounded-lg border border-line bg-white p-3">
               <h2 className="text-sm font-semibold text-brand">Thành phần {dangXem.ten}</h2>
               <ul className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-sm">
                 {dangXem.thanhPhan.map(({ ma, soLuong, donVi, ten }) => <li key={ma}>{soLuong} {donVi} {ten}</li>)}
               </ul>
             </div>
           )}
-        </Card>
+        </section>
 
-        <Card className="flex min-h-0 min-w-0 flex-col !p-0">
-          <header className="shrink-0 border-b border-line px-4 py-4 sm:px-5">
-            <h2 className="text-lg font-bold">{phieu ? `Phiếu #${phieu.maDonHang}` : 'Đơn đang lập'}</h2>
-            <div className="mt-2 flex flex-wrap gap-2">
-              <span className="rounded-md bg-canvas px-2.5 py-1.5 text-xs font-medium text-muted">Khách vãng lai</span>
-              {phieu && <span role="status" className="rounded-md bg-amber-100 px-2.5 py-1.5 text-xs font-semibold text-amber-900">Chờ thanh toán</span>}
+        <Card className="flex min-h-0 min-w-0 flex-col overflow-hidden !p-0">
+          <header className="shrink-0 border-b border-line px-4 py-3">
+            <div className="flex flex-wrap items-start justify-between gap-2">
+              <div>
+                <h2 className="text-lg font-bold leading-6">{phieu ? `Phiếu #${phieu.maDonHang}` : 'Đơn đang lập'}</h2>
+                <p className="mt-0.5 text-[13px] text-muted">Khách vãng lai</p>
+              </div>
+              {!phieu && tongSoMon > 0 && (
+                <button type="button" className={`${nutHuy} px-2 font-medium`} disabled={!!dangXuLy}
+                  onClick={() => setXacNhanXoa(true)}>
+                  <Icon name="trash" />Xóa đơn
+                </button>
+              )}
+              {trangThai && <span role="status" className={`rounded-md px-2.5 py-1.5 text-xs font-semibold ${hoaDon ? 'bg-emerald-50 text-emerald-800' : trangThai === 'Đã hủy' ? 'bg-canvas text-muted' : 'bg-amber-100 text-amber-900'}`}>{trangThai}</span>}
             </div>
           </header>
-          <div className="min-h-0 max-h-[22rem] flex-1 overflow-y-auto px-4 sm:px-5 lg:max-h-none">
-            {thongBao?.loi && <InlineError className="mt-4">{thongBao.text}</InlineError>}
-            {cacDong.length ? (
+          <div className="min-h-0 max-h-[28rem] flex-1 space-y-3 overflow-y-auto px-4 py-2 lg:max-h-none">
+            {thongBao?.loi && (
+              <div role={thongBao.loi ? 'alert' : 'status'}
+                className={`rounded-lg p-3 text-sm ${thongBao.loi ? 'bg-danger-soft text-danger' : 'bg-emerald-50 text-emerald-800'}`}>
+                <p>{thongBao.text}</p>
+                {thongBao.status === 401 && (
+                  <button type="button" className={`${nutPhu} mt-2`} onClick={() => location.reload()}>
+                    <Icon name="login" />Đăng nhập lại
+                  </button>
+                )}
+              </div>
+            )}
+            {loiDocPhieu && <p role="alert" className="rounded-lg bg-danger-soft p-3 text-sm text-danger">{loiDocPhieu.message}</p>}
+            {phieu && !phieuHienTai && !loiDocPhieu && <p role="status" className="text-sm text-muted">Đang kiểm tra trạng thái phiếu…</p>}
+            {hoaDon ? <HoaDonDichVu phieu={hoaDon} /> : phieuHienTai ? (
+              <ChiTietPhieu cacDong={phieuHienTai.cacDong} compact />
+            ) : cacDong.length ? (
               <ul aria-label="Món trong phiếu">
                 {cacDong.map(({ muc, soLuong }) => (
                   <DongDon key={muc.ma} muc={muc} soLuong={soLuong} khoa={!!phieu} dangXuLy={!!dangXuLy}
@@ -301,34 +447,75 @@ export default function BanTaiQuay({ user, docBanNhap }) {
                     onDoi={buoc => doiSoLuong(muc, buoc)} />
                 ))}
               </ul>
-            ) : !thongBao?.loi && (
-              <div className="py-10 text-center">
+            ) : !thongBao && (
+              <div className="rounded-lg border border-dashed border-line px-3 py-6 text-center">
                 <p className="text-sm font-semibold">Chưa có món trong đơn</p>
-                <p className="mt-1 text-sm text-muted">Bấm Thêm ở danh mục để bắt đầu.</p>
+                <p className="mt-1 text-sm text-muted">Bấm dấu + ở danh mục để thêm món.</p>
               </div>
             )}
           </div>
-          <footer className="shrink-0 border-t border-line bg-white px-4 py-4 sm:px-5">
-            <p className="mb-3 text-[13px] text-muted">{cacDong.length} dòng món</p>
+          <footer className="shrink-0 border-t border-line bg-white px-4 py-3">
             {thieuHang && <p role="status" className="mb-3 text-sm text-danger">Một số món đã hết tồn hoặc ngừng bán. Kiểm tra lại số lượng trong đơn.</p>}
-            <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
-              <div>
-                <p className="text-sm font-medium">Tạm tính</p>
-                <output aria-label="Tạm tính" className="mt-1 block whitespace-nowrap text-2xl font-bold tabular-nums">{tien.format(tongTien)}</output>
-              </div>
-              {phieu ? (
-                <button type="button" className={nutHuy} disabled={!!dangXuLy} onClick={() => setXacNhanHuy(true)}>Hủy phiếu</button>
+            <div className="flex items-center justify-between gap-3 border-b border-line pb-2 text-sm text-muted">
+              <span>Số lượng</span>
+              <span className="whitespace-nowrap tabular-nums">{tongSoMon} món</span>
+            </div>
+            <div className="mb-2.5 mt-2 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+              <p className="text-sm font-semibold">{nhanTongTien}</p>
+              <output aria-label={nhanTongTien} className="ml-auto whitespace-nowrap text-2xl font-bold leading-tight tabular-nums text-ink">{dinhDangTien(tongTien)}</output>
+            </div>
+            <div>
+              {trangThai === 'Chờ thanh toán' ? (
+                <button type="button" className={`${nutChinh} w-full`} disabled={!!dangXuLy}
+                  onClick={() => { setLoiThanhToan(null); hopThoaiThanhToan.current.showModal(); }}>
+                  <Icon name="payment" />Tiếp tục thanh toán
+                </button>
+              ) : hoaDon || trangThai === 'Đã hủy' || loiDocPhieu?.maKetQua === 'KHONG_TIM_THAY_PHIEU' ? (
+                <button type="button" className={`${nutChinh} w-full`} onClick={phieuMoi}>
+                  <Icon name="newReceipt" />Phiếu mới
+                </button>
+              ) : phieu ? (
+                <button type="button" className={`${nutPhu} w-full`} disabled={!loiDocPhieu} onClick={loiDocPhieu?.status === 401 ? () => location.reload() : taiLaiPhieu}>
+                  <Icon name={loiDocPhieu?.status === 401 ? 'login' : 'refresh'}
+                    className={`h-4 w-4 ${loiDocPhieu ? '' : 'motion-safe:animate-spin'}`} />
+                  {loiDocPhieu?.status === 401 ? 'Đăng nhập lại' : loiDocPhieu ? 'Tải lại phiếu' : 'Đang tải phiếu…'}
+                </button>
               ) : (
-                <button type="button" className={nutChinh} disabled={!coTheLap} onClick={lapPhieu}>{dangXuLy === 'lap' ? 'Đang lập…' : 'Lập phiếu'}</button>
+                <button type="button" className={`${nutChinh} w-full`} disabled={!coTheLap} onClick={lapPhieu}>
+                  {dangXuLy === 'lap' ? <><Icon name="refresh" className="h-4 w-4 motion-safe:animate-spin" />Đang lập…</> : (
+                    <><Icon name="receipt" />Lập phiếu<Icon name="arrowRight" /></>
+                  )}
+                </button>
               )}
             </div>
+            {trangThai === 'Chờ thanh toán' && (
+              <div className="mt-1 flex justify-end">
+                <button type="button" className={nutHuy} disabled={!!dangXuLy} onClick={() => setXacNhanXoa(true)}>
+                  <Icon name="cancel" />{dangXuLy === 'huy' ? 'Đang hủy…' : 'Hủy phiếu'}
+                </button>
+              </div>
+            )}
+            {hoaDon && (
+              <div className="mt-1 flex justify-end">
+                <button type="button" className={`${nut} text-brand hover:bg-brand/5`} onClick={() => window.print()}>
+                  <Icon name="printer" />In hóa đơn
+                </button>
+              </div>
+            )}
           </footer>
         </Card>
       </div>
 
-      <ConfirmDialog open={xacNhanHuy} tone="danger" title={`Hủy phiếu #${phieu?.maDonHang}`}
-        description="Số lượng đã trừ sẽ được trả lại vào kho." cancelLabel="Giữ phiếu" confirmLabel="Xác nhận hủy"
-        busyLabel="Đang hủy…" busy={dangXuLy === 'huy'} onConfirm={huyPhieu} onDismiss={() => setXacNhanHuy(false)} />
+      {trangThai === 'Chờ thanh toán' &&
+        <ThanhToanTaiQuay key={maDonHang} dialogRef={hopThoaiThanhToan} phieu={phieuHienTai} choPhepQrGiaLap={hoSo.choPhepQrGiaLap}
+          dangXuLy={dangXuLy === 'thanh-toan'} loi={loiThanhToan} onXacNhan={thanhToan} />}
+
+      <ConfirmDialog open={xacNhanXoa} tone="danger"
+        title={phieu ? `Hủy phiếu #${phieu.maDonHang}` : 'Xóa đơn đang lập'}
+        description={phieu ? 'Số lượng đã trừ sẽ được trả lại vào kho.' : 'Tất cả món đã chọn sẽ được bỏ khỏi đơn đang lập.'}
+        cancelLabel={phieu ? 'Giữ phiếu' : 'Giữ đơn'} confirmLabel={phieu ? 'Xác nhận hủy' : 'Xóa đơn'}
+        busy={!!dangXuLy} busyLabel="Đang xử lý…" onConfirm={phieu ? huyPhieu : xoaDonDangLap}
+        onDismiss={() => setXacNhanXoa(false)} />
       <Toast message={!thongBao?.loi && thongBao?.text} onDismiss={dongToast} />
     </>
   );
