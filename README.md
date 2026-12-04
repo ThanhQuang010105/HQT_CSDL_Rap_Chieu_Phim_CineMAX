@@ -1,13 +1,13 @@
 # CineMax
 
-Hai frontend ReactJS + Tailwind dùng chung một API ASP.NET Core 8 và SQL Server. Backend có một project, chia theo bảy module. C# gọi stored procedure bằng ADO.NET.
+Hai frontend ReactJS + Tailwind dùng chung một API ASP.NET Core 8 và SQL Server. Backend có một project, chia theo module nghiệp vụ và có module Tệp ảnh dùng chung. C# gọi stored procedure bằng ADO.NET.
 
 | Đường dẫn | Nội dung |
 |---|---|
 | app/customer-web | Web khách hàng |
 | app/staff-web | Web nhân viên, quản lý, quản trị, kỹ thuật và demo T1/T2 |
 | app/backend/CineMax.sln | Solution của backend |
-| app/backend/CineMax.Api/Modules | TaiKhoan, Rap, DatVe, Quay, NhanSu, BaoCao, DichVu |
+| app/backend/CineMax.Api/Modules | TaiKhoan, Rap, DatVe, Quay, NhanSu, BaoCao, DichVu, TepAnh |
 | app/backend/Tests | Vị trí cho kiểm thử tích hợp |
 | app/_legacy-winforms | Mã phiên WinForms lưu tham khảo |
 | sql | Script chung và bốn thư mục schema theo phân công |
@@ -45,7 +45,7 @@ Compose chờ SQL Server sẵn sàng, tạo bảng và nạp dữ liệu đăng 
 - **Debug API trên máy** bằng cách dừng API trong Docker với `docker compose stop api`. Nếu chưa khởi tạo database, chạy `docker compose up db-init` và đợi thông báo dịch vụ `db-init` thoát với mã `0`. Cấu hình biến môi trường `ConnectionStrings__CineMaxDB` cho tiến trình .NET với server `127.0.0.1,14333`, database `CineMaxDB`, tài khoản SQL ở trên và `TrustServerCertificate=True`. Chạy API trên cổng `5090` như bước 2.
 - **Dừng môi trường** bằng `docker compose down`. Database được giữ trong volume `sql-data`. Khi schema thay đổi, áp dụng script cập nhật cho database đang dùng.
 
-Nếu `CineMaxDB` đã tồn tại, chạy [script metadata ảnh](sql/00_contracts/02_tep_anh.sql) trong SSMS để thêm bảng `TEP_ANH` và các khóa ngoại.
+Nếu `CineMaxDB` đã tồn tại, chạy [script metadata ảnh](sql/00_contracts/02_tep_anh.sql) rồi [script thủ tục gắn ảnh](sql/00_contracts/03_thu_tuc_tep_anh.sql) trong SSMS. Có thể chạy lại cả hai script trên cùng database.
 
 ## Chạy trên máy phát triển
 
@@ -54,8 +54,9 @@ Cần .NET 8 SDK/ASP.NET Core Runtime 8, Node.js 22.12 trở lên và npm. Chạ
 1. Với database mới, mở SSMS và chạy lần lượt các file sau, đợi mỗi file chạy thành công trước khi sang file kế tiếp.
    1. `sql/00_contracts/00_create_database.sql` tạo CineMaxDB và các schema.
    2. `sql/00_contracts/01_taoCSDL.sql` tạo bảng và ràng buộc.
-   3. `sql/00_contracts/02_tep_anh.sql` tạo bảng metadata ảnh và các khóa ngoại.
-   4. `sql/dv/01_nhan_vien_mau_va_dang_nhap.sql` tạo dữ liệu mẫu và các stored procedure xác thực nhân viên.
+   3. `sql/00_contracts/02_tep_anh.sql` tạo bảng metadata ảnh Cloudflare R2 và liên kết với sản phẩm, combo và phim.
+   4. `sql/00_contracts/03_thu_tuc_tep_anh.sql` cài thủ tục tra và gắn ảnh.
+   5. `sql/dv/01_nhan_vien_mau_va_dang_nhap.sql` tạo dữ liệu mẫu và các stored procedure xác thực nhân viên.
 2. Kiểm tra connection string trong `app/backend/CineMax.Api/appsettings.json`. Chạy backend ở terminal riêng:
 
 ~~~powershell
@@ -95,6 +96,20 @@ Nếu máy đã có database mẫu từ phiên bản trước, chạy lại file
 Giờ trong bảng là giờ Việt Nam. Khi chạy script mẫu, SQL tạo các phân công còn thiếu từ hôm nay đến hết bảy ngày tiếp theo. Nếu đã cài script và chỉ cần thêm lịch cho buổi test, chọn `CineMaxDB` trong SSMS rồi chạy `EXEC dv.sp_BoSungLichDemo;`. Ca đã hủy hoặc đã hoàn thành vẫn giữ trạng thái của mình. Nhân viên ngoài ca nhận thông báo về ca sắp tới, hoặc thông báo chưa có lịch.
 
 API: `POST /api/auth/nhan-vien/login`, `POST /api/auth/logout`, `GET /api/auth/me` (cookie `cinemax.nv`). Sidebar và header của từng vai trò cấu hình ở `app/staff-web/src/layout/roles.js` và `src/pages/*/routes.js`.
+
+## API tải ảnh danh mục
+
+Điền năm biến `R2__*` trong `.env` theo [mẫu cấu hình](.env.example). Dùng khóa **Object Read & Write** giới hạn trong bucket ảnh. `R2__PublicUrl` là địa chỉ dùng để hiển thị ảnh, ví dụ URL `r2.dev` khi phát triển hoặc tên miền riêng của bucket. Chạy `docker compose up -d --build api` để dựng lại API với cấu hình mới. Khi chạy bằng `dotnet run`, đặt các biến môi trường cho tiến trình .NET.
+
+Đăng nhập bằng tài khoản **Quản lý đang trong ca**, sau đó gửi `POST` với kiểu `multipart/form-data` và trường `file`.
+
+| Endpoint | Ảnh được gắn |
+|---|---|
+| `/api/tep-anh/san-pham/{ma}` | Ảnh đại diện sản phẩm |
+| `/api/tep-anh/combo/{ma}` | Ảnh đại diện combo |
+| `/api/tep-anh/phim/{ma}/poster` | Poster phim |
+
+API nhận ảnh tĩnh JPEG, PNG hoặc WebP, tối đa 5 MiB. Mỗi cạnh tối đa 4.096 px và tổng tối đa 12 triệu điểm ảnh. Ảnh được chuyển sang WebP rồi tải lên R2. Khi thành công, API trả mã ảnh, URL và metadata. API trả `503` nếu chưa cấu hình R2.
 
 ## Cài SQL cho màn bán tại quầy
 
