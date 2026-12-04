@@ -4,6 +4,7 @@ BEGIN TRANSACTION;
 GO
 
 :r /sql/00_contracts/01_taoCSDL.sql
+:r /sql/00_contracts/02_tep_anh.sql
 :r /sql/dv/01_nhan_vien_mau_va_dang_nhap.sql
 
 COMMIT TRANSACTION;

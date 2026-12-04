@@ -45,14 +45,17 @@ Compose chờ SQL Server sẵn sàng, tạo bảng và nạp dữ liệu đăng 
 - **Debug API trên máy** bằng cách dừng API trong Docker với `docker compose stop api`. Nếu chưa khởi tạo database, chạy `docker compose up db-init` và đợi thông báo dịch vụ `db-init` thoát với mã `0`. Cấu hình biến môi trường `ConnectionStrings__CineMaxDB` cho tiến trình .NET với server `127.0.0.1,14333`, database `CineMaxDB`, tài khoản SQL ở trên và `TrustServerCertificate=True`. Chạy API trên cổng `5090` như bước 2.
 - **Dừng môi trường** bằng `docker compose down`. Database được giữ trong volume `sql-data`. Khi schema thay đổi, áp dụng script cập nhật cho database đang dùng.
 
+Nếu `CineMaxDB` đã tồn tại, chạy [script metadata ảnh](sql/00_contracts/02_tep_anh.sql) trong SSMS để thêm bảng `TEP_ANH` và các khóa ngoại.
+
 ## Chạy trên máy phát triển
 
 Cần .NET 8 SDK/ASP.NET Core Runtime 8, Node.js 22.12 trở lên và npm. Chạy các lệnh từ gốc repo.
 
-1. Với database mới, mở SSMS và chạy lần lượt ba file sau, đợi mỗi file chạy thành công trước khi sang file kế tiếp.
+1. Với database mới, mở SSMS và chạy lần lượt các file sau, đợi mỗi file chạy thành công trước khi sang file kế tiếp.
    1. `sql/00_contracts/00_create_database.sql` tạo CineMaxDB và các schema.
    2. `sql/00_contracts/01_taoCSDL.sql` tạo bảng và ràng buộc.
-   3. `sql/dv/01_nhan_vien_mau_va_dang_nhap.sql` tạo dữ liệu mẫu và các stored procedure xác thực nhân viên.
+   3. `sql/00_contracts/02_tep_anh.sql` tạo bảng metadata ảnh và các khóa ngoại.
+   4. `sql/dv/01_nhan_vien_mau_va_dang_nhap.sql` tạo dữ liệu mẫu và các stored procedure xác thực nhân viên.
 2. Kiểm tra connection string trong `app/backend/CineMax.Api/appsettings.json`. Chạy backend ở terminal riêng:
 
 ~~~powershell
