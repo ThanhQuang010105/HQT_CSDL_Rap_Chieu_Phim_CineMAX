@@ -39,6 +39,8 @@ docker compose up -d --build
 
 Compose chờ SQL Server sẵn sàng, tạo bảng và nạp dữ liệu đăng nhập mẫu vào volume mới rồi khởi động API. Kiểm tra tại `http://127.0.0.1:5090/api/dichvu/ping`. Hai web React chạy bằng Vite theo bước 3 và 4 bên dưới.
 
+Để dùng màn **Bán tại quầy**, chạy thêm các bước trong mục [Cài SQL cho màn bán tại quầy](#cài-sql-cho-màn-bán-tại-quầy).
+
 - **Mở SSMS** qua `127.0.0.1,14333`, chọn SQL Server Authentication và dùng tài khoản `sa` với mật khẩu trong `.env`. Bật Trust server certificate khi kết nối môi trường phát triển.
 - **Debug API trên máy** bằng cách dừng API trong Docker với `docker compose stop api`. Nếu chưa khởi tạo database, chạy `docker compose up db-init` và đợi thông báo dịch vụ `db-init` thoát với mã `0`. Cấu hình biến môi trường `ConnectionStrings__CineMaxDB` cho tiến trình .NET với server `127.0.0.1,14333`, database `CineMaxDB`, tài khoản SQL ở trên và `TrustServerCertificate=True`. Chạy API trên cổng `5090` như bước 2.
 - **Dừng môi trường** bằng `docker compose down`. Database được giữ trong volume `sql-data`. Khi schema thay đổi, áp dụng script cập nhật cho database đang dùng.
@@ -90,6 +92,35 @@ Nếu máy đã có database mẫu từ phiên bản trước, chạy lại file
 Giờ trong bảng là giờ Việt Nam. Khi chạy script mẫu, SQL tạo các phân công còn thiếu từ hôm nay đến hết bảy ngày tiếp theo. Nếu đã cài script và chỉ cần thêm lịch cho buổi test, chọn `CineMaxDB` trong SSMS rồi chạy `EXEC dv.sp_BoSungLichDemo;`. Ca đã hủy hoặc đã hoàn thành vẫn giữ trạng thái của mình. Nhân viên ngoài ca nhận thông báo về ca sắp tới, hoặc thông báo chưa có lịch.
 
 API: `POST /api/auth/nhan-vien/login`, `POST /api/auth/logout`, `GET /api/auth/me` (cookie `cinemax.nv`). Sidebar và header của từng vai trò cấu hình ở `app/staff-web/src/layout/roles.js` và `src/pages/*/routes.js`.
+
+## Cài SQL cho màn bán tại quầy
+
+Sau khi tạo bảng và nạp tài khoản mẫu bằng Compose hoặc SSMS, mở database `CineMaxDB` trong SSMS và thực hiện các bước sau.
+
+1. **Với database đã có từ trước**, chạy đoạn SQL dưới đây để cập nhật ràng buộc hóa đơn trên dữ liệu hiện có. Database tạo mới từ nhánh này đã có ràng buộc mới.
+2. Chạy [`sql/dv/02_phieu_dich_vu.sql`](sql/dv/02_phieu_dich_vu.sql) để cài thủ tục lập và hủy phiếu, trừ kho và hoàn kho.
+3. Chạy [`sql/dv/03_danh_muc_tai_quay.sql`](sql/dv/03_danh_muc_tai_quay.sql) để cài thủ tục lấy danh mục món lẻ và combo tại cụm rạp.
+
+~~~sql
+USE CineMaxDB;
+GO
+SET XACT_ABORT ON;
+BEGIN TRANSACTION;
+
+ALTER TABLE dbo.DON_HANG_DICH_VU
+    DROP CONSTRAINT IF EXISTS CK_DHDV_HoaDonTheoTrangThai;
+
+ALTER TABLE dbo.DON_HANG_DICH_VU WITH CHECK
+    ADD CONSTRAINT CK_DHDV_HoaDonTheoTrangThai CHECK (
+        TrangThai NOT IN (N'Đã thanh toán', N'Đã giao')
+        OR MaHoaDon IS NOT NULL
+    );
+
+COMMIT TRANSACTION;
+GO
+~~~
+
+Để thử, đăng nhập bằng tài khoản dịch vụ đang trong ca. Cụm rạp của ca cần có ít nhất một món đang bán với tồn kho dương. Mở **Bán tại quầy**, ghi lại số lượng có thể bán, lập phiếu mua riêng rồi hủy phiếu. Số lượng phải giảm khi lập phiếu và trở về mức ban đầu sau khi hủy.
 
 ## Build
 
