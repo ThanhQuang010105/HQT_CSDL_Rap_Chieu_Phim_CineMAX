@@ -2,6 +2,30 @@
 @tailwind components;
 @tailwind utilities;
 
+#hoa-don-dich-vu-in {
+  display: none;
+}
+
+@media print {
+  body:has(> #hoa-don-dich-vu-in) > :not(#hoa-don-dich-vu-in) {
+    display: none !important;
+  }
+
+  #hoa-don-dich-vu-in {
+    display: block;
+    max-width: 115mm;
+    margin: 0 auto;
+    padding: 8mm 4mm;
+    background: white;
+    color: black;
+  }
+
+  #hoa-don-dich-vu-in li,
+  #hoa-don-dich-vu-in figure {
+    break-inside: avoid;
+  }
+}
+
 @layer base {
   body { @apply bg-canvas text-ink antialiased; }
 }
