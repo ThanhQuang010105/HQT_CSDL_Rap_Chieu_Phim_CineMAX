@@ -463,8 +463,8 @@ CREATE TABLE DON_HANG_DICH_VU (
     CONSTRAINT FK_DHDV_NHAN_VIEN  FOREIGN KEY (MaNhanVien)  REFERENCES NHAN_VIEN(MaNhanVien),
     CONSTRAINT CK_DHDV_TrangThai CHECK (TrangThai IN (N'Chờ thanh toán', N'Đã thanh toán', N'Đã giao', N'Đã hủy')),
     CONSTRAINT CK_DHDV_HoaDonTheoTrangThai CHECK (
-        (TrangThai IN (N'Đã thanh toán', N'Đã giao') AND MaHoaDon IS NOT NULL)
-        OR (TrangThai IN (N'Chờ thanh toán', N'Đã hủy') AND MaHoaDon IS NULL)
+        TrangThai NOT IN (N'Đã thanh toán', N'Đã giao')
+        OR MaHoaDon IS NOT NULL
     ),
     CONSTRAINT CK_DHDV_TongTien CHECK (TongTien >= 0),
     CONSTRAINT CK_DHDV_ThoiDiemGiao CHECK (ThoiDiemGiao IS NULL OR ThoiDiemGiao >= ThoiGianDat)
