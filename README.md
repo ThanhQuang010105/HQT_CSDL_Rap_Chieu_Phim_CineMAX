@@ -100,6 +100,7 @@ Sau khi tạo bảng và nạp tài khoản mẫu bằng Compose hoặc SSMS, m�
 1. **Với database đã có từ trước**, chạy đoạn SQL dưới đây để cập nhật ràng buộc hóa đơn trên dữ liệu hiện có. Database tạo mới từ nhánh này đã có ràng buộc mới.
 2. Chạy [`sql/dv/02_phieu_dich_vu.sql`](sql/dv/02_phieu_dich_vu.sql) để cài thủ tục lập và hủy phiếu, trừ kho và hoàn kho.
 3. Chạy [`sql/dv/03_danh_muc_tai_quay.sql`](sql/dv/03_danh_muc_tai_quay.sql) để cài thủ tục lấy danh mục món lẻ và combo tại cụm rạp.
+4. Chạy [`sql/dv/04_thanh_toan_va_giao_mon.sql`](sql/dv/04_thanh_toan_va_giao_mon.sql) để cài thủ tục xác nhận thu tiền, tạo hóa đơn và giao món.
 
 ~~~sql
 USE CineMaxDB;

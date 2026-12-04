@@ -6,7 +6,9 @@ public sealed record MucDanhMucDichVu(
     string Ten,
     decimal DonGia,
     string DonViTinh,
+    string LoaiSanPham,
     int SoLuongCoTheBan,
+    int? MucTonToiThieu,
     IReadOnlyList<ThanhPhanCombo> ThanhPhan);
 
 public sealed record ThanhPhanCombo(
@@ -14,4 +16,5 @@ public sealed record ThanhPhanCombo(
     string TenSanPham,
     string DonViTinh,
     int SoLuongCan,
-    int SoLuongTon);
+    int SoLuongTon,
+    int MucTonToiThieu);
