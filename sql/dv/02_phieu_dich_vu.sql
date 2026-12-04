@@ -164,7 +164,7 @@ BEGIN
         RETURN;
     END;
 
-    DECLARE @TrangThai NVARCHAR(20);
+    DECLARE @TrangThai NVARCHAR(20), @MaHoaDon INT;
     DECLARE @DaBan TABLE (
         MaChiTiet INT NOT NULL,
         MaSanPham INT NOT NULL,
@@ -178,14 +178,17 @@ BEGIN
     BEGIN TRY
         IF @TuMoGiaoTac = 1 BEGIN TRANSACTION;
 
-        SELECT @TrangThai = TrangThai FROM dbo.DON_HANG_DICH_VU WITH (UPDLOCK, HOLDLOCK)
+        SELECT @TrangThai = TrangThai, @MaHoaDon = MaHoaDon
+        FROM dbo.DON_HANG_DICH_VU WITH (UPDLOCK, HOLDLOCK)
         WHERE MaDonHang = @MaDonHang AND MaCumRap = @MaCumRap;
 
-        IF @TrangThai IS NULL OR @TrangThai <> N'Chờ thanh toán'
+        -- Phiếu gắn hóa đơn chung phải được xử lý trong luồng hủy đơn vé.
+        IF @TrangThai IS NULL OR @TrangThai <> N'Chờ thanh toán' OR @MaHoaDon IS NOT NULL
         BEGIN
             SET @MaKetQua = CASE
                 WHEN @TrangThai IS NULL THEN 'KHONG_TIM_THAY_PHIEU'
-                WHEN @TrangThai = N'Đã hủy' THEN 'OK'
+                WHEN @TrangThai = N'Đã hủy' AND @MaHoaDon IS NULL THEN 'OK'
+                WHEN @TrangThai = N'Chờ thanh toán' THEN 'PHIEU_DA_GAN_HOA_DON'
                 ELSE 'PHIEU_KHONG_CHO_THANH_TOAN'
             END;
             IF @TuMoGiaoTac = 1 COMMIT TRANSACTION;

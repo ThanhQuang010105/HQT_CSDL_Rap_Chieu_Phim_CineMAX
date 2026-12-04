@@ -65,6 +65,7 @@ namespace CineMax.Api.Modules.DichVu.Controllers
             "KHONG_DU_TON" => Conflict(new { maKetQua, message = "Một hoặc nhiều món không đủ tồn kho." }),
             "KHONG_TIM_THAY_PHIEU" => NotFound(new { maKetQua, message = "Không tìm thấy phiếu tại cụm rạp đang trực." }),
             "PHIEU_KHONG_CHO_THANH_TOAN" => Conflict(new { maKetQua, message = "Chỉ được hủy phiếu còn chờ thanh toán." }),
+            "PHIEU_DA_GAN_HOA_DON" => Conflict(new { maKetQua, message = "Phiếu này dùng hóa đơn chung với vé. Hãy xử lý hủy theo đơn vé." }),
             "BIEN_DONG_KHO_KHONG_HOP_LE" => Conflict(new { maKetQua, message = "Không thể hoàn kho từ biến động của phiếu này." }),
             _ => Problem("Không thể xử lý phiếu dịch vụ.", statusCode: StatusCodes.Status500InternalServerError)
         };
