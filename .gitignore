@@ -5,3 +5,7 @@ node_modules/
 *.user
 dist/
 .env
+TestResults/
+test-results/
+playwright-report/
+coverage.lcov
