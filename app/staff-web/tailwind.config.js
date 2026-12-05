@@ -13,7 +13,7 @@ export default {
         danger: { DEFAULT: '#b42336', soft: '#fcecef' },
       },
       fontFamily: {
-        sans: ['"Segoe UI"', 'system-ui', '-apple-system', '"Helvetica Neue"', 'Arial', 'sans-serif'],
+        sans: ['"Be Vietnam Pro"', '"Segoe UI"', 'system-ui', '-apple-system', '"Helvetica Neue"', 'Arial', 'sans-serif'],
       },
     },
   },
