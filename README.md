@@ -8,7 +8,7 @@ Hai frontend ReactJS + Tailwind dùng chung một API ASP.NET Core 8 và SQL Ser
 | app/staff-web | Web nhân viên, quản lý, quản trị, kỹ thuật và demo T1/T2 |
 | app/backend/CineMax.sln | Solution của backend |
 | app/backend/CineMax.Api/Modules | TaiKhoan, Rap, DatVe, Quay, NhanSu, BaoCao, DichVu |
-| app/backend/Tests | Vị trí cho kiểm thử tích hợp |
+| app/backend/Tests | Unit test .NET và kiểm thử tích hợp SQL Server |
 | app/_legacy-winforms | Mã phiên WinForms lưu tham khảo |
 | sql | Script chung và bốn thư mục schema theo phân công |
 | docs | Đề bài, phân công và thiết kế |
@@ -26,6 +26,38 @@ Hai frontend ReactJS + Tailwind dùng chung một API ASP.NET Core 8 và SQL Ser
 - Nhánh: `feature/<tv>-<mô-tả>`  (vd: `feature/tv1-sp-giu-ghe`)
 - Nhánh `main` luôn chạy được
 - Sửa `/app/backend/CineMax.Api/Core` hoặc `/sql/00_contracts`: phải tạo Pull Request và có chủ sở hữu duyệt
+
+## Kiểm thử tự động (CI)
+
+GitHub Actions chạy khi mở hoặc cập nhật Pull Request vào `develop` hoặc `main`, và khi có commit mới trên hai nhánh đó.
+
+| Job | Kiểm tra |
+|---|---|
+| Build customer-web, Build staff-web | Cài theo lockfile, quét thư viện npm, ESLint và build hai web. Web nhân viên chạy thêm unit test và xuất LCOV. |
+| Build and test .NET | Quét NuGet (gồm thư viện phụ thuộc gián tiếp), phân tích C#, build Release, chạy unit test và xuất Cobertura. |
+| SQL Server integration and staff E2E | Dùng SQL Server thật để kiểm tra nhập tồn đầu kỳ (QL6), bán tại quầy và giao món (DV1–DV3). Chromium chạy luồng lưu tồn và luồng lập rồi hủy phiếu trước khi thu tiền. |
+
+Lỗi lint, lỗi test và cảnh báo thư viện mức cao hoặc nghiêm trọng làm job thất bại. Cảnh báo chất lượng mã .NET hiển thị trong log. Tải báo cáo coverage ở mục **Artifacts** của lần chạy. Coverage hiện dùng để đo mức kiểm thử ban đầu.
+
+Chạy lint và unit test từ gốc repo sau khi cài dependencies cho hai web.
+
+~~~powershell
+npm --prefix app/customer-web run lint
+npm --prefix app/staff-web run lint
+npm --prefix app/staff-web run test:coverage
+dotnet test app/backend/CineMax.sln --configuration Release --collect "XPlat Code Coverage"
+~~~
+
+Kiểm thử tích hợp và E2E dùng cùng một database kiểm thử mới. Để chạy lại trên máy, dùng Compose project có tiền tố `cinemax-ci-`, đợi endpoint `/api/dichvu/ping` trả thành công rồi chạy hai bộ test SQL Server theo thứ tự bên dưới để nạp dữ liệu cho Chromium. `CINEMAX_TEST_API` dùng để chỉ đến đúng API của project kiểm thử nếu đổi cổng mặc định. Tránh dùng volume chứa dữ liệu phát triển cho các ca kiểm thử này.
+
+~~~powershell
+node --test app/backend/Tests/CineMax.IntegrationTests/DichVu/opening-stock.test.mjs
+node --test app/backend/Tests/CineMax.IntegrationTests/DichVu/service-counter.test.mjs
+npm --prefix app/staff-web exec -- playwright install chromium
+npm --prefix app/staff-web run test:e2e
+~~~
+
+Bộ test dịch vụ lấy tiêu chí từ luồng thanh toán nhóm đã chốt. Lập phiếu mua riêng giữ hàng ngay, hủy trước thu tiền chỉ hoàn kho một lần và thu đủ tại quầy tạo đúng một hóa đơn rồi ghi đã giao. Với hóa đơn mua trước, quầy dịch vụ chỉ giao món đã thanh toán tại đúng rạp. Hai kịch bản đồng thời kiểm tra tồn cuối khi đủ và thiếu hàng. Ca sai mã vé vẫn chạy dưới dạng TODO vì API hiện mới đối chiếu mã hóa đơn. QR được kiểm tra ở trạng thái chưa có xác nhận thanh toán trong môi trường Compose mặc định.
 
 ## Chạy API và SQL Server bằng Docker
 
@@ -49,7 +81,7 @@ Nếu `CineMaxDB` đã tồn tại, chạy [script metadata ảnh](sql/00_contra
 
 ## Chạy trên máy phát triển
 
-Cần .NET 8 SDK/ASP.NET Core Runtime 8, Node.js 22.12 trở lên và npm. Chạy các lệnh từ gốc repo.
+Cần .NET 8 SDK/ASP.NET Core Runtime 8, Node.js 22.13 trở lên và npm. Chạy các lệnh từ gốc repo.
 
 1. Với database mới, mở SSMS và chạy lần lượt các file sau, đợi mỗi file chạy thành công trước khi sang file kế tiếp.
    1. `sql/00_contracts/00_create_database.sql` tạo CineMaxDB và các schema.

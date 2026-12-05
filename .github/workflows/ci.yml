@@ -3,6 +3,8 @@ name: CI
 on:
   pull_request:
     branches: [develop, main]
+  push:
+    branches: [develop, main]
 
 permissions:
   contents: read
@@ -12,7 +14,7 @@ defaults:
     shell: bash
 
 concurrency:
-  group: ci-pr-${{ github.event.pull_request.number }}
+  group: ci-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -37,16 +39,70 @@ jobs:
           cache: npm
           cache-dependency-path: app/${{ matrix.app }}/package-lock.json
       - run: npm ci
+      - name: Audit dependencies
+        run: npm audit --audit-level=high
+      - run: npm run lint
+      - name: Run staff unit tests with coverage
+        if: matrix.app == 'staff-web'
+        run: npm run test:coverage
+      - name: Upload staff coverage
+        if: matrix.app == 'staff-web'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: staff-web-coverage
+          path: app/staff-web/coverage.lcov
+          if-no-files-found: error
       - run: npm run build
 
-  api-db:
-    name: Smoke test API and SQL Server
+  backend:
+    name: Build and test .NET
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: app/backend
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - uses: actions/setup-dotnet@26b0ec14cb23fa6904739307f278c14f94c95bf1 # v5.4.0
+        with:
+          dotnet-version: '8.0.x'
+      - name: Restore and audit NuGet dependencies
+        run: dotnet restore CineMax.sln -p:NuGetAuditMode=all '-p:WarningsAsErrors=NU1900%3BNU1903%3BNU1904'
+      - name: Build, analyze and run unit tests
+        run: >
+          dotnet test CineMax.sln --configuration Release --no-restore
+          -p:AnalysisLevel=8.0-recommended
+          --collect 'XPlat Code Coverage' --results-directory TestResults
+      - name: Upload .NET coverage
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: backend-coverage
+          path: app/backend/TestResults/**/coverage.cobertura.xml
+          if-no-files-found: error
+
+  api-db:
+    name: SQL Server integration and staff E2E
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      COMPOSE_PROJECT_NAME: cinemax-ci-${{ github.run_id }}-${{ github.run_attempt }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: app/staff-web/package-lock.json
+
+      - name: Install staff browser test dependencies
+        working-directory: app/staff-web
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium
 
       - name: Create a temporary SQL Server password
         run: |
@@ -63,18 +119,24 @@ jobs:
             --retry 12 --retry-all-errors --retry-delay 2 \
             http://127.0.0.1:5090/api/dichvu/ping | jq -e '.ok == true'
 
-      - name: Verify sign-in with seeded admin
-        run: |
-          cookie_jar=$(mktemp)
-          trap 'rm -f "$cookie_jar"' EXIT
-          curl --fail-with-body --silent --show-error --max-time 10 \
-            --cookie-jar "$cookie_jar" \
-            --header 'Content-Type: application/json' \
-            --data '{"tenDangNhap":"admin","matKhau":"CineMax@123"}' \
-            http://127.0.0.1:5090/api/auth/nhan-vien/login | jq -e '.vaiTro == "QuanTri"'
-          curl --fail-with-body --silent --show-error --max-time 10 \
-            --cookie "$cookie_jar" \
-            http://127.0.0.1:5090/api/auth/me | jq -e '.vaiTro == "QuanTri" and .maNhanVien > 0'
+      - name: Test opening-stock API and SQL Server
+        run: node --test app/backend/Tests/CineMax.IntegrationTests/DichVu/opening-stock.test.mjs
+
+      - name: Test counter sales and fulfillment on SQL Server
+        run: node --test app/backend/Tests/CineMax.IntegrationTests/DichVu/service-counter.test.mjs
+
+      - name: Test opening stock and counter sales in Chromium
+        working-directory: app/staff-web
+        run: npm run test:e2e
+
+      - name: Upload browser traces on failure
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: staff-e2e-traces
+          path: app/staff-web/test-results/**/*.zip
+          if-no-files-found: ignore
+          retention-days: 7
 
       - name: Show Compose logs on failure
         if: failure() && env.CINEMAX_SQL_PASSWORD != ''
@@ -82,4 +144,4 @@ jobs:
 
       - name: Stop the Compose stack
         if: always() && env.CINEMAX_SQL_PASSWORD != ''
-        run: docker compose down
+        run: docker compose down --volumes
