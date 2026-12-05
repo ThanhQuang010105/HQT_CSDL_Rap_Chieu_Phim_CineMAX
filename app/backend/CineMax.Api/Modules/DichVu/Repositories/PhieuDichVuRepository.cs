@@ -24,6 +24,8 @@ namespace CineMax.Api.Modules.DichVu.Repositories
             var cotDonGia = reader.GetOrdinal("DonGia");
             var cotDonVi = reader.GetOrdinal("DonViTinh");
             var cotSoLuongBan = reader.GetOrdinal("SoLuongCoTheBan");
+            var cotLoai = reader.GetOrdinal("LoaiSanPham");
+            var cotMucTonToiThieu = reader.GetOrdinal("MucTonToiThieu");
 
             while (await reader.ReadAsync(cancellationToken))
             {
@@ -38,7 +40,9 @@ namespace CineMax.Api.Modules.DichVu.Repositories
                 }
 
                 danhMuc.Add(new MucDanhMucDichVu(maSanPham, maCombo, reader.GetString(cotTen),
-                    reader.GetDecimal(cotDonGia), reader.GetString(cotDonVi), reader.GetInt32(cotSoLuongBan), thanhPhan));
+                    reader.GetDecimal(cotDonGia), reader.GetString(cotDonVi), reader.GetString(cotLoai),
+                    reader.GetInt32(cotSoLuongBan), reader.IsDBNull(cotMucTonToiThieu) ? null : reader.GetInt32(cotMucTonToiThieu),
+                    thanhPhan));
             }
 
             if (!await reader.NextResultAsync(cancellationToken))
@@ -50,12 +54,14 @@ namespace CineMax.Api.Modules.DichVu.Repositories
             cotDonVi = reader.GetOrdinal("DonViTinh");
             var cotSoLuongCan = reader.GetOrdinal("SoLuongCan");
             var cotSoLuongTon = reader.GetOrdinal("SoLuongTon");
+            cotMucTonToiThieu = reader.GetOrdinal("MucTonToiThieu");
 
             while (await reader.ReadAsync(cancellationToken))
             {
                 var maCombo = reader.GetInt32(cotCombo);
                 thanhPhanTheoCombo[maCombo].Add(new ThanhPhanCombo(reader.GetInt32(cotSanPham), reader.GetString(cotTen),
-                    reader.GetString(cotDonVi), reader.GetInt32(cotSoLuongCan), reader.GetInt32(cotSoLuongTon)));
+                    reader.GetString(cotDonVi), reader.GetInt32(cotSoLuongCan), reader.GetInt32(cotSoLuongTon),
+                    reader.GetInt32(cotMucTonToiThieu)));
             }
 
             return danhMuc;
@@ -89,6 +95,94 @@ namespace CineMax.Api.Modules.DichVu.Repositories
                     new("@MaCumRap", SqlDbType.Int) { Value = maCumRap },
                     new("@MaNhanVien", SqlDbType.Int) { Value = maNhanVien }
                 ], cancellationToken);
+
+        public Task<KetQuaHoSoPhieu> LayPhieuThanhToanAsync(
+            int maDonHang, int maCumRap, CancellationToken cancellationToken) =>
+            DocHoSoAsync("dv.sp_LayPhieuThanhToanTaiQuay",
+                [
+                    new("@MaDonHang", SqlDbType.Int) { Value = maDonHang },
+                    new("@MaCumRap", SqlDbType.Int) { Value = maCumRap }
+                ], cancellationToken);
+
+        public Task<KetQuaHoSoPhieu> XacNhanThanhToanAsync(
+            int maDonHang, int maCumRap, int maNhanVien, string phuongThuc, decimal soTien,
+            CancellationToken cancellationToken) =>
+            DocHoSoAsync("dv.sp_XacNhanThanhToanTaiQuay",
+                [
+                    new("@MaDonHang", SqlDbType.Int) { Value = maDonHang },
+                    new("@MaCumRap", SqlDbType.Int) { Value = maCumRap },
+                    new("@MaNhanVien", SqlDbType.Int) { Value = maNhanVien },
+                    new("@PhuongThuc", SqlDbType.NVarChar, 20) { Value = phuongThuc },
+                    new("@SoTien", SqlDbType.Decimal) { Precision = 18, Scale = 2, Value = soTien }
+                ], cancellationToken);
+
+        public Task<KetQuaHoSoPhieu> XuLyGiaoMonAsync(
+            int maHoaDon, int maCumRap, bool xacNhan, CancellationToken cancellationToken) =>
+            DocHoSoAsync("dv.sp_XuLyGiaoMon",
+                [
+                    new("@MaHoaDon", SqlDbType.Int) { Value = maHoaDon },
+                    new("@MaCumRap", SqlDbType.Int) { Value = maCumRap },
+                    new("@XacNhan", SqlDbType.Bit) { Value = xacNhan }
+                ], cancellationToken);
+
+        private static async Task<KetQuaHoSoPhieu> DocHoSoAsync(
+            string tenThuTuc, SqlParameter[] thamSo, CancellationToken cancellationToken)
+        {
+            await using var connection = DbHelper.CreateConnection();
+            await using var command = new SqlCommand(tenThuTuc, connection) { CommandType = CommandType.StoredProcedure };
+            command.Parameters.AddRange(thamSo);
+            await connection.OpenAsync(cancellationToken);
+            await using var reader = await command.ExecuteReaderAsync(cancellationToken);
+            if (!await reader.ReadAsync(cancellationToken))
+                throw new InvalidOperationException($"{tenThuTuc} không trả về kết quả.");
+
+            var maKetQua = reader.GetString(reader.GetOrdinal("MaKetQua"));
+            if (maKetQua != "OK") return new(maKetQua);
+
+            var cacDong = new List<DongPhieuDaLap>();
+            var phieu = new HoSoPhieuDichVu(
+                reader.GetInt32(reader.GetOrdinal("MaDonHang")),
+                DocCotCoTheNull<int>(reader, "MaHoaDon"),
+                reader.GetString(reader.GetOrdinal("TenCumRap")),
+                reader.GetString(reader.GetOrdinal("TrangThai")),
+                reader.GetDecimal(reader.GetOrdinal("TongTien")),
+                DocCotCoTheNull<DateTime>(reader, "NgayXuat"),
+                DocCotCoTheNull<DateTime>(reader, "ThoiDiemGiao"),
+                reader["PhuongThuc"] as string,
+                cacDong);
+
+            if (!await reader.NextResultAsync(cancellationToken))
+                throw new InvalidOperationException($"{tenThuTuc} không trả về các món trong phiếu.");
+
+            var thanhPhanTheoDong = new Dictionary<int, List<ThanhPhanSoanCombo>>();
+            while (await reader.ReadAsync(cancellationToken))
+            {
+                var maChiTiet = reader.GetInt32(0);
+                var laCombo = reader.GetBoolean(4);
+                IReadOnlyList<ThanhPhanSoanCombo> thanhPhan = Array.Empty<ThanhPhanSoanCombo>();
+                if (laCombo)
+                {
+                    var cacMon = new List<ThanhPhanSoanCombo>();
+                    thanhPhanTheoDong.Add(maChiTiet, cacMon);
+                    thanhPhan = cacMon;
+                }
+                cacDong.Add(new(maChiTiet, reader.GetString(1), reader.GetInt32(2), reader.GetDecimal(3), laCombo,
+                    DocCotCoTheNull<int>(reader, "MaSanPham"), DocCotCoTheNull<int>(reader, "MaCombo"),
+                    reader.GetString(7), thanhPhan));
+            }
+
+            if (!await reader.NextResultAsync(cancellationToken))
+                throw new InvalidOperationException($"{tenThuTuc} không trả về thành phần combo trong phiếu.");
+
+            while (await reader.ReadAsync(cancellationToken))
+                thanhPhanTheoDong[reader.GetInt32(0)].Add(
+                    new(reader.GetInt32(1), reader.GetString(2), reader.GetString(3), reader.GetInt64(4)));
+
+            return new(maKetQua, phieu);
+        }
+
+        private static T? DocCotCoTheNull<T>(SqlDataReader reader, string tenCot) where T : struct =>
+            reader[tenCot] is T giaTri ? giaTri : null;
 
         private static async Task<KetQuaPhieuDichVu> GoiThuTucAsync(
             string tenThuTuc, SqlParameter[] thamSo, CancellationToken cancellationToken)

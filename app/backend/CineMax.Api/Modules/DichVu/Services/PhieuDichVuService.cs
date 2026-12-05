@@ -20,5 +20,28 @@ namespace CineMax.Api.Modules.DichVu.Services
         public Task<KetQuaPhieuDichVu> HuyPhieuAsync(
             int maDonHang, int maCumRap, int maNhanVien, CancellationToken cancellationToken) =>
             repository.HuyPhieuAsync(maDonHang, maCumRap, maNhanVien, cancellationToken);
+
+        public Task<KetQuaHoSoPhieu> LayPhieuThanhToanAsync(
+            int maDonHang, int maCumRap, CancellationToken cancellationToken) =>
+            repository.LayPhieuThanhToanAsync(maDonHang, maCumRap, cancellationToken);
+
+        public Task<KetQuaHoSoPhieu> XacNhanThanhToanAsync(
+            int maDonHang, int maCumRap, int maNhanVien, XacNhanThanhToanRequest request,
+            bool choPhepQrGiaLap, CancellationToken cancellationToken)
+        {
+            if (request.SoTien is <= 0 or > 9999999999999999.99m || decimal.Round(request.SoTien, 2) != request.SoTien ||
+                request.PhuongThuc is not ("Tiền mặt" or "QR"))
+                return Task.FromResult(new KetQuaHoSoPhieu("THANH_TOAN_KHONG_HOP_LE"));
+
+            if (request.PhuongThuc == "QR" && !choPhepQrGiaLap)
+                return Task.FromResult(new KetQuaHoSoPhieu("CHUA_CO_CONG_QR"));
+
+            return repository.XacNhanThanhToanAsync(
+                maDonHang, maCumRap, maNhanVien, request.PhuongThuc, request.SoTien, cancellationToken);
+        }
+
+        public Task<KetQuaHoSoPhieu> XuLyGiaoMonAsync(
+            int maHoaDon, int maCumRap, bool xacNhan, CancellationToken cancellationToken) =>
+            repository.XuLyGiaoMonAsync(maHoaDon, maCumRap, xacNhan, cancellationToken);
     }
 }
