@@ -7,6 +7,9 @@ using CineMax.Api.Modules.DichVu.Services;
 using CineMax.Api.Modules.TaiKhoan.Controllers;
 using CineMax.Api.Modules.TaiKhoan.Repositories;
 using CineMax.Api.Modules.TaiKhoan.Services;
+using CineMax.Api.Modules.TepAnh.Repositories;
+using CineMax.Api.Modules.TepAnh.Services;
+using CineMax.Api.Modules.TepAnh.Storage;
 using Microsoft.AspNetCore.Authentication.Cookies;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -20,6 +23,10 @@ if (builder.Environment.IsDevelopment())
 
 builder.Services.AddScoped<PhieuDichVuRepository>();
 builder.Services.AddScoped<PhieuDichVuService>();
+builder.Services.AddOptions<R2Options>().BindConfiguration("R2");
+builder.Services.AddSingleton<KhoAnhR2>();
+builder.Services.AddScoped<TepAnhRepository>();
+builder.Services.AddScoped<TepAnhService>();
 
 // Đăng nhập nhân viên: cookie + claims (vai trò). API trả 401/403 thay vì chuyển hướng trang.
 builder.Services.AddScoped<TaiKhoanRepository>();
