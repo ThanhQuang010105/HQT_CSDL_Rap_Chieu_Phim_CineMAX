@@ -7,6 +7,7 @@ import InlineError from '../../components/ui/InlineError';
 import Toast from '../../components/ui/Toast';
 import Tooltip from '../../components/ui/Tooltip';
 import useUnsavedChanges from '../../components/ui/useUnsavedChanges';
+import { hopLe, laSoNguyenKhongAm, soLuongToiDa } from './soLuongNhapKho';
 
 const kieuOQuanLy = 'h-10 rounded-lg border border-line bg-white px-3 text-sm focus:outline-none focus:ring-2 focus:ring-brand focus:ring-offset-1';
 const kieuNut = 'inline-flex min-h-11 items-center justify-center rounded-lg px-4 text-sm font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand disabled:cursor-not-allowed';
@@ -16,9 +17,6 @@ const dinhDangSo = new Intl.NumberFormat('vi-VN');
 
 const maHienThi = ma => `SP${String(ma).padStart(3, '0')}`;
 const boDau = chu => chu.toLocaleLowerCase('vi-VN').normalize('NFD').replace(/\p{Mark}/gu, '').replaceAll('đ', 'd');
-const soLuongToiDa = 2147483647;
-const laSoNguyenKhongAm = giaTri => /^\d+$/.test(giaTri);
-const hopLe = giaTri => laSoNguyenKhongAm(giaTri) && Number(giaTri) <= soLuongToiDa;
 const trangThaiKho = {
   conHang: { nhan: 'Còn hàng', mau: 'text-muted' },
   hetHang: { nhan: 'Hết hàng', mau: 'text-danger' },
