@@ -1,6 +1,10 @@
 USE CineMaxDB;
 GO
 
+SET ANSI_NULLS ON;
+SET QUOTED_IDENTIFIER ON;
+GO
+
 -- Phần đọc dùng chung sau khi thủ tục gọi đã kiểm tra phạm vi cụm rạp.
 CREATE OR ALTER PROCEDURE dv.sp_DocPhieuDichVu
     @MaDonHang INT,
