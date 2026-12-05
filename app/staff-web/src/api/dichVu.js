@@ -1,7 +1,8 @@
+import staffFetch from './staffFetch';
+
 async function goiDichVu(duongDan, { method = 'GET', body, signal } = {}) {
-  const response = await fetch(`/api/dichvu/${duongDan}`, {
+  const response = await staffFetch(`/api/dichvu/${duongDan}`, {
     method,
-    credentials: 'same-origin',
     headers: body ? { 'Content-Type': 'application/json' } : undefined,
     body: body ? JSON.stringify(body) : undefined,
     signal,

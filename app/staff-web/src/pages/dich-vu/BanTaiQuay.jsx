@@ -1,6 +1,10 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { huyPhieuDichVu, lapPhieuDichVu, layDanhMuc } from '../../api/dichVu';
 import Card from '../../components/Card';
+import ConfirmDialog from '../../components/ui/ConfirmDialog';
+import InlineError from '../../components/ui/InlineError';
+import Toast from '../../components/ui/Toast';
+import useUnsavedChanges from '../../components/ui/useUnsavedChanges';
 import { chuanHoaDanhMuc, soLuongCoTheThem, tinhTonConLai } from './danhMuc';
 
 const danhMucRong = { danhMuc: [], mucTheoMa: {}, ton: {} };
@@ -92,7 +96,7 @@ function DongDon({ muc, soLuong, khoa, dangXuLy, coTheThem, onDoi }) {
   );
 }
 
-export default function BanTaiQuay({ user }) {
+export default function BanTaiQuay({ user, docBanNhap }) {
   const khoaPhieu = `cinemax.dichVu.phieu.${JSON.stringify([user.maNhanVien, user.tenCumRap])}`;
   const [tim, setTim] = useState('');
   const [loai, setLoai] = useState('tat-ca');
@@ -105,8 +109,9 @@ export default function BanTaiQuay({ user }) {
   const [loiTai, setLoiTai] = useState(null);
   const [dangXuLy, setDangXuLy] = useState(null);
   const [thongBao, setThongBao] = useState(null);
-  const hopThoai = useRef(null);
+  const [xacNhanHuy, setXacNhanHuy] = useState(false);
   const dangGui = useRef(false);
+  const dongToast = useCallback(() => setThongBao(cu => cu?.loi ? cu : null), []);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -117,7 +122,7 @@ export default function BanTaiQuay({ user }) {
       })
       .catch(error => {
         if (!controller.signal.aborted) {
-          setLoiTai({ status: error.status, text: error.status ? error.message : 'Chưa tải được danh mục dịch vụ. Vui lòng thử lại.' });
+          setLoiTai(error.status ? error.message : 'Chưa tải được danh mục dịch vụ. Vui lòng thử lại.');
         }
       })
       .finally(() => {
@@ -128,6 +133,14 @@ export default function BanTaiQuay({ user }) {
 
   const { danhMuc, mucTheoMa, ton } = duLieu;
   const cacDong = phieu?.cacDong ?? Object.values(don).map(({ muc, soLuong }) => ({ muc: mucTheoMa[muc.ma] ?? muc, soLuong }));
+  useUnsavedChanges(docBanNhap, {
+    hasDraft: !phieu && cacDong.length > 0,
+    busy: !!dangXuLy,
+    title: 'Đơn đang lập',
+    summary: `${cacDong.length} dòng món đã chọn`,
+    description: 'Các món đã chọn sẽ bị bỏ khi bạn rời trang mà chưa lập phiếu.',
+    cancelLabel: 'Tiếp tục chọn món',
+  });
   const tongTien = cacDong.reduce((tong, { muc, soLuong }) => tong + muc.gia * soLuong, 0);
   const tonConLai = phieu ? ton : tinhTonConLai(ton, cacDong);
   const sanSang = !dangTai && !loiTai;
@@ -181,7 +194,7 @@ export default function BanTaiQuay({ user }) {
       taiLaiDanhMuc();
     } catch (error) {
       const loiXacNhan = !error.status || error.status >= 500;
-      setThongBao({ loi: true, status: error.status, text: loiXacNhan
+      setThongBao({ loi: true, text: loiXacNhan
         ? 'Chưa xác nhận được kết quả lập phiếu. Kiểm tra phiếu trước khi gửi lại.'
         : error.message });
       if (error.maKetQua === 'KHONG_DU_TON' || error.maKetQua === 'DU_LIEU_KHONG_HOP_LE') taiLaiDanhMuc();
@@ -193,7 +206,6 @@ export default function BanTaiQuay({ user }) {
 
   async function huyPhieu() {
     if (!phieu || dangGui.current) return;
-    hopThoai.current.close();
     dangGui.current = true;
     setDangXuLy('huy');
     setThongBao(null);
@@ -204,7 +216,7 @@ export default function BanTaiQuay({ user }) {
       setThongBao({ text: `Đã hủy phiếu #${phieu.maDonHang} và hoàn kho.` });
       taiLaiDanhMuc();
     } catch (error) {
-      setThongBao({ loi: true, status: error.status, text: error.status
+      setThongBao({ loi: true, text: error.status
         ? error.message
         : 'Chưa xác nhận được việc hủy phiếu. Bạn có thể thử hủy lại.' });
       if (error.maKetQua === 'PHIEU_KHONG_CHO_THANH_TOAN' || error.maKetQua === 'KHONG_TIM_THAY_PHIEU') {
@@ -215,6 +227,7 @@ export default function BanTaiQuay({ user }) {
     } finally {
       dangGui.current = false;
       setDangXuLy(null);
+      setXacNhanHuy(false);
     }
   }
 
@@ -243,12 +256,10 @@ export default function BanTaiQuay({ user }) {
 
           <div className="min-h-0 max-h-[22rem] flex-1 overflow-y-auto px-4 pb-4 sm:max-h-[28rem] sm:px-5 lg:max-h-none">
             {loiTai ? (
-              <div role="alert" className="rounded-lg bg-danger-soft p-4 text-sm text-danger">
-                <p>{loiTai.text}</p>
-                <button type="button" className={`${nutPhu} mt-3`} onClick={loiTai.status === 401 ? () => location.reload() : taiLaiDanhMuc}>
-                  {loiTai.status === 401 ? 'Đăng nhập lại' : 'Thử lại'}
-                </button>
-              </div>
+              <InlineError>
+                <p>{loiTai}</p>
+                <button type="button" className={`${nutPhu} mt-3`} onClick={taiLaiDanhMuc}>Thử lại</button>
+              </InlineError>
             ) : dangTai && !danhMuc.length ? (
               <p role="status" className="rounded-lg bg-canvas px-4 py-8 text-center text-sm text-muted">Đang tải danh mục…</p>
             ) : cacMuc.length ? (
@@ -281,15 +292,7 @@ export default function BanTaiQuay({ user }) {
             </div>
           </header>
           <div className="min-h-0 max-h-[22rem] flex-1 overflow-y-auto px-4 sm:px-5 lg:max-h-none">
-            {thongBao && (
-              <div role={thongBao.loi ? 'alert' : 'status'}
-                className={`mt-4 rounded-lg p-3 text-sm ${thongBao.loi ? 'bg-danger-soft text-danger' : 'bg-emerald-50 text-emerald-800'}`}>
-                <p>{thongBao.text}</p>
-                {thongBao.status === 401 && (
-                  <button type="button" className={`${nutPhu} mt-2`} onClick={() => location.reload()}>Đăng nhập lại</button>
-                )}
-              </div>
-            )}
+            {thongBao?.loi && <InlineError className="mt-4">{thongBao.text}</InlineError>}
             {cacDong.length ? (
               <ul aria-label="Món trong phiếu">
                 {cacDong.map(({ muc, soLuong }) => (
@@ -298,7 +301,7 @@ export default function BanTaiQuay({ user }) {
                     onDoi={buoc => doiSoLuong(muc, buoc)} />
                 ))}
               </ul>
-            ) : !thongBao && (
+            ) : !thongBao?.loi && (
               <div className="py-10 text-center">
                 <p className="text-sm font-semibold">Chưa có món trong đơn</p>
                 <p className="mt-1 text-sm text-muted">Bấm Thêm ở danh mục để bắt đầu.</p>
@@ -314,7 +317,7 @@ export default function BanTaiQuay({ user }) {
                 <output aria-label="Tạm tính" className="mt-1 block whitespace-nowrap text-2xl font-bold tabular-nums">{tien.format(tongTien)}</output>
               </div>
               {phieu ? (
-                <button type="button" className={nutHuy} disabled={!!dangXuLy} onClick={() => hopThoai.current.showModal()}>{dangXuLy === 'huy' ? 'Đang hủy…' : 'Hủy phiếu'}</button>
+                <button type="button" className={nutHuy} disabled={!!dangXuLy} onClick={() => setXacNhanHuy(true)}>Hủy phiếu</button>
               ) : (
                 <button type="button" className={nutChinh} disabled={!coTheLap} onClick={lapPhieu}>{dangXuLy === 'lap' ? 'Đang lập…' : 'Lập phiếu'}</button>
               )}
@@ -323,15 +326,10 @@ export default function BanTaiQuay({ user }) {
         </Card>
       </div>
 
-      <dialog ref={hopThoai} aria-labelledby="huy-phieu-tieu-de" aria-describedby="huy-phieu-mo-ta"
-        className="w-[calc(100%-2rem)] max-w-md rounded-xl border border-line bg-white p-6 text-ink shadow-lg backdrop:bg-ink/40">
-        <h2 id="huy-phieu-tieu-de" className="text-xl font-bold">Hủy phiếu #{phieu?.maDonHang}</h2>
-        <p id="huy-phieu-mo-ta" className="mt-2 text-sm leading-6 text-muted">Số lượng đã trừ sẽ được trả lại vào kho.</p>
-        <div className="mt-6 flex flex-wrap justify-end gap-3">
-          <button type="button" autoFocus className={nutPhu} onClick={() => hopThoai.current.close()}>Giữ phiếu</button>
-          <button type="button" className={`${nut} bg-danger text-white hover:bg-danger/90`} onClick={huyPhieu}>Xác nhận hủy</button>
-        </div>
-      </dialog>
+      <ConfirmDialog open={xacNhanHuy} tone="danger" title={`Hủy phiếu #${phieu?.maDonHang}`}
+        description="Số lượng đã trừ sẽ được trả lại vào kho." cancelLabel="Giữ phiếu" confirmLabel="Xác nhận hủy"
+        busyLabel="Đang hủy…" busy={dangXuLy === 'huy'} onConfirm={huyPhieu} onDismiss={() => setXacNhanHuy(false)} />
+      <Toast message={!thongBao?.loi && thongBao?.text} onDismiss={dongToast} />
     </>
   );
 }

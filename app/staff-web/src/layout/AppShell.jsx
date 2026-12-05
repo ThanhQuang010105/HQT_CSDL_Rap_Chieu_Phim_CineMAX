@@ -57,7 +57,7 @@ function Sidebar({ user, role, route, onLogout, onNavigate }) {
     <nav aria-label={role.section} className="flex flex-col gap-1 px-3">
       {menuOf(role).map(item => {
         const active = item.id === route;
-        return <a key={item.id} href={'#' + item.id} onClick={onNavigate} aria-current={active ? 'page' : undefined}
+        return <a key={item.id} href={'#' + item.id} onClick={event => onNavigate(event, item.id)} aria-current={active ? 'page' : undefined}
           className={'relative flex min-h-11 items-center gap-[14px] rounded-lg py-2 pl-[14px] pr-3 text-sm leading-tight outline-none transition-colors focus-visible:ring-2 focus-visible:ring-navy-accent '
             + (active ? 'bg-navy-active font-semibold text-white' : 'hover:bg-navy-active/50 hover:text-white')}>
           {active && <span className="absolute inset-y-0 left-0 w-[3px] rounded-l-lg bg-navy-accent" />}
@@ -86,7 +86,7 @@ function Sidebar({ user, role, route, onLogout, onNavigate }) {
 }
 
 /* ---------- Header + khung nội dung ---------- */
-export default function AppShell({ user, role, route, title, onLogout, children }) {
+export default function AppShell({ user, role, route, title, onLogout, onNavigate, children }) {
   const [open, setOpen] = useState(false);
   const now = useToday();
   const close = () => setOpen(false);
@@ -97,7 +97,10 @@ export default function AppShell({ user, role, route, title, onLogout, children 
   return <div className="flex min-h-screen">
     {/* Sidebar cố định từ màn hình md; nhỏ hơn thì trượt ra khi bấm nút menu */}
     <div className={'fixed inset-y-0 left-0 z-30 transition-transform md:sticky md:top-0 md:h-screen md:translate-x-0 md:shrink-0 ' + (open ? 'translate-x-0' : '-translate-x-full')}>
-      <Sidebar user={user} role={role} route={route} onLogout={onLogout} onNavigate={close} />
+      <Sidebar user={user} role={role} route={route} onLogout={onLogout} onNavigate={(event, id) => {
+        onNavigate(event, id);
+        if (id === route) close();
+      }} />
     </div>
     {open && <div className="fixed inset-0 z-20 bg-ink/40 md:hidden" onClick={close} aria-hidden="true" />}
 
@@ -117,7 +120,8 @@ export default function AppShell({ user, role, route, title, onLogout, children 
       <main className="flex-1 px-4 pb-10 pt-2 md:px-8">
         <nav aria-label="Breadcrumb">
           <ol className="flex items-center gap-8 text-[13px] text-muted">
-            <li><a href={'#' + homeOf(role)} className="text-brand hover:underline">{role.breadcrumb}</a></li>
+            <li><a href={'#' + homeOf(role)} onClick={event => onNavigate(event, homeOf(role))}
+              className="text-brand hover:underline">{role.breadcrumb}</a></li>
             <li aria-current="page"><span aria-hidden="true" className="mr-2">/</span>{title}</li>
           </ol>
         </nav>
