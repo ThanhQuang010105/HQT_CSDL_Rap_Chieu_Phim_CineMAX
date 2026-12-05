@@ -3,6 +3,7 @@ const donVi = giaTri => giaTri.toLocaleLowerCase('vi-VN');
 
 export function chuanHoaDanhMuc(items) {
   const ton = {};
+  const mucTonToiThieu = {};
   const mucTheoMa = {};
   const danhMuc = items.map(item => {
     const laCombo = item.maCombo !== null;
@@ -10,14 +11,19 @@ export function chuanHoaDanhMuc(items) {
     const thanhPhan = laCombo ? item.thanhPhan.map(part => {
       const maThanhPhan = maHienThi('SP', part.maSanPham);
       ton[maThanhPhan] = part.soLuongTon;
+      mucTonToiThieu[maThanhPhan] = part.mucTonToiThieu ?? 0;
       return { ma: maThanhPhan, ten: part.tenSanPham, donVi: donVi(part.donViTinh), soLuong: part.soLuongCan };
     }) : null;
 
-    if (!laCombo) ton[ma] = item.soLuongCoTheBan;
+    if (!laCombo) {
+      ton[ma] = item.soLuongCoTheBan;
+      mucTonToiThieu[ma] = item.mucTonToiThieu ?? 0;
+    }
     const muc = {
       ma,
       maSanPham: item.maSanPham,
       maCombo: item.maCombo,
+      loaiSanPham: item.loaiSanPham,
       ten: item.ten,
       gia: item.donGia,
       donVi: donVi(item.donViTinh),
@@ -28,11 +34,15 @@ export function chuanHoaDanhMuc(items) {
     return muc;
   });
 
-  return { danhMuc, mucTheoMa, ton };
+  return { danhMuc, mucTheoMa, ton, mucTonToiThieu };
 }
 
 function thanhPhanCua(muc) {
   return muc.thanhPhan ?? [{ ma: muc.ma, soLuong: 1 }];
+}
+
+export function sapHetHang(muc, tonConLai, mucTonToiThieu) {
+  return thanhPhanCua(muc).some(({ ma }) => (tonConLai[ma] ?? 0) <= (mucTonToiThieu[ma] ?? 0));
 }
 
 export function tinhTonConLai(ton, cacDong) {

@@ -123,6 +123,12 @@ GO
 
 Để thử, đăng nhập bằng tài khoản dịch vụ đang trong ca. Cụm rạp của ca cần có ít nhất một món đang bán với tồn kho dương. Mở **Bán tại quầy**, ghi lại số lượng có thể bán, lập phiếu mua riêng rồi hủy phiếu. Số lượng phải giảm khi lập phiếu và trở về mức ban đầu sau khi hủy.
 
+Để thử bán tại quầy, lập thêm một phiếu rồi chọn **Tiếp tục thanh toán**. Sau khi nhận tiền và giao món, bấm **Xác nhận thu tiền và giao món**. Hệ thống tạo hóa đơn và ghi **Đã giao** cùng thời điểm. Bấm **Phiếu mới** để phục vụ khách tiếp theo. Tồn kho được cập nhật khi lập phiếu.
+
+Màn **Giao hàng** dùng cho khách đến nhận món theo hóa đơn đã thanh toán. Nhập mã hóa đơn (ví dụ `HD-123`), đối chiếu món rồi bấm **Xác nhận đã giao**. Hóa đơn bán tại quầy vừa hoàn tất sẽ hiển thị trạng thái **Đã giao** khi tra cứu.
+
+Để demo chuyển khoản, chạy API với `ASPNETCORE_ENVIRONMENT=Development` và chọn **Chuyển khoản QR**. Nút **Mô phỏng thu tiền và giao món** tạo hóa đơn QR giả lập và ghi **Đã giao**. Chuyển khoản thực tế cần tích hợp cổng thanh toán.
+
 ## Build
 
 ~~~powershell

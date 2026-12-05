@@ -97,7 +97,9 @@ function App() {
   const allowed = page && (role.pages.some(item => item.id === route) || route.startsWith('demo/'));
   const title = !page ? 'Không tìm thấy trang' : allowed ? page.title : 'Không có quyền truy cập';
 
-  return <AppShell user={user} role={role} route={route} title={title} onLogout={handleLogout}>
+  return <AppShell user={user} role={role} route={route} title={title}
+    hidePageHeading={allowed && page.hidePageHeading} headerTitle={allowed ? page.headerTitle : undefined}
+    onLogout={handleLogout}>
     {!page ? <Notice>Trang bạn mở không tồn tại.</Notice>
       : !allowed ? <Notice>Vai trò {user.tenVaiTro} không dùng chức năng này.</Notice>
       : route.startsWith('demo/') ? <DemoPanel />
