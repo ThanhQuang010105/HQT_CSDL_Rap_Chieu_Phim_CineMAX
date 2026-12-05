@@ -136,4 +136,12 @@ npm --prefix app/staff-web run build
 
 Mỗi web tạo thư mục dist riêng. Khi triển khai, cấu hình web server chuyển tiếp /api và /hubs đến cùng backend. Các màn nghiệp vụ và đăng nhập là khung phát triển. Các endpoint ping và DemoHub có thể chạy khi chưa có dữ liệu nghiệp vụ.
 
+## Nhập tồn đầu kỳ (QL6)
+
+Với database đã tồn tại, chạy [script nhập tồn đầu kỳ](sql/dv/05_nhap_ton_dau_ky.sql) sau script xác thực nhân viên. Docker tự cài thủ tục khi khởi tạo database mới.
+
+Đăng nhập bằng tài khoản quản lý đang trong ca, mở **Kho → Nhập đầu kỳ**, điền số lượng cho các sản phẩm chưa có dòng tồn rồi bấm **Lưu tồn đầu kỳ → Xác nhận lưu**. Bỏ trống những dòng chưa cần lưu. Nhập `0` để khởi tạo dòng kho với tồn bằng 0. Chỉ dòng có số lượng dương mới ghi biến động **Nhập đầu kỳ**.
+
+API `GET /api/dichvu/kho/ton-hien-tai` trả danh mục kho. API `GET /api/dichvu/kho/nhap-dau-ky` chỉ trả sản phẩm đang bán chưa có dòng tồn tại cụm rạp. API `POST /api/dichvu/kho/nhap-dau-ky` nhận `{"cacDong":[{"maSanPham":1,"soLuong":60}]}`. Cụm rạp lấy từ phiên quản lý. Nếu một dòng trong yêu cầu đã có tồn, SQL từ chối cả đợt nhập.
+
 [Xem thiết kế chi tiết](docs/kien-truc.md)
