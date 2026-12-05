@@ -5,6 +5,10 @@ VisualStudioVersion = 17.0.31903.59
 MinimumVisualStudioVersion = 10.0.40219.1
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "CineMax.Api", "CineMax.Api\CineMax.Api.csproj", "{035F17F9-5636-4DC9-B6D5-9C8C32CEE31B}"
 EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Tests", "Tests", "{0AB3BF05-4346-4AA6-1389-037BE0695223}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "CineMax.UnitTests", "Tests\CineMax.UnitTests\CineMax.UnitTests.csproj", "{897C0964-3700-47F0-B7EB-D7EC2721677C}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -27,8 +31,23 @@ Global
 		{035F17F9-5636-4DC9-B6D5-9C8C32CEE31B}.Release|x64.Build.0 = Release|Any CPU
 		{035F17F9-5636-4DC9-B6D5-9C8C32CEE31B}.Release|x86.ActiveCfg = Release|Any CPU
 		{035F17F9-5636-4DC9-B6D5-9C8C32CEE31B}.Release|x86.Build.0 = Release|Any CPU
+		{897C0964-3700-47F0-B7EB-D7EC2721677C}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{897C0964-3700-47F0-B7EB-D7EC2721677C}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{897C0964-3700-47F0-B7EB-D7EC2721677C}.Debug|x64.ActiveCfg = Debug|Any CPU
+		{897C0964-3700-47F0-B7EB-D7EC2721677C}.Debug|x64.Build.0 = Debug|Any CPU
+		{897C0964-3700-47F0-B7EB-D7EC2721677C}.Debug|x86.ActiveCfg = Debug|Any CPU
+		{897C0964-3700-47F0-B7EB-D7EC2721677C}.Debug|x86.Build.0 = Debug|Any CPU
+		{897C0964-3700-47F0-B7EB-D7EC2721677C}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{897C0964-3700-47F0-B7EB-D7EC2721677C}.Release|Any CPU.Build.0 = Release|Any CPU
+		{897C0964-3700-47F0-B7EB-D7EC2721677C}.Release|x64.ActiveCfg = Release|Any CPU
+		{897C0964-3700-47F0-B7EB-D7EC2721677C}.Release|x64.Build.0 = Release|Any CPU
+		{897C0964-3700-47F0-B7EB-D7EC2721677C}.Release|x86.ActiveCfg = Release|Any CPU
+		{897C0964-3700-47F0-B7EB-D7EC2721677C}.Release|x86.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
+	EndGlobalSection
+	GlobalSection(NestedProjects) = preSolution
+		{897C0964-3700-47F0-B7EB-D7EC2721677C} = {0AB3BF05-4346-4AA6-1389-037BE0695223}
 	EndGlobalSection
 EndGlobal
