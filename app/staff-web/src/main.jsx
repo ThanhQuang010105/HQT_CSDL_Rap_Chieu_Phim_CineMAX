@@ -144,6 +144,8 @@ function App() {
 
   return <>
     <AppShell user={user} role={role} route={route} title={title}
+      hidePageHeading={allowed && page.hidePageHeading} headerTitle={allowed ? page.headerTitle : undefined}
+      stickyHeader={allowed && page.stickyHeader}
       onLogout={handleLogout} onNavigate={chonTrang}>
       {!page ? <Notice>Trang bạn mở không tồn tại.</Notice>
         : !allowed ? <Notice>Vai trò {user.tenVaiTro} không dùng chức năng này.</Notice>

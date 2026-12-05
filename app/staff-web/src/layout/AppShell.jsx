@@ -86,7 +86,7 @@ function Sidebar({ user, role, route, onLogout, onNavigate }) {
 }
 
 /* ---------- Header + khung nội dung ---------- */
-export default function AppShell({ user, role, route, title, onLogout, onNavigate, children }) {
+export default function AppShell({ user, role, route, title, hidePageHeading, headerTitle, stickyHeader, onLogout, onNavigate, children }) {
   const [open, setOpen] = useState(false);
   const now = useToday();
   const close = () => setOpen(false);
@@ -105,27 +105,30 @@ export default function AppShell({ user, role, route, title, onLogout, onNavigat
     {open && <div className="fixed inset-0 z-20 bg-ink/40 md:hidden" onClick={close} aria-hidden="true" />}
 
     <div className="flex min-w-0 flex-1 flex-col">
-      <header className="flex h-14 shrink-0 items-center justify-between gap-4 border-b border-line bg-white px-4 md:px-8">
+      <header data-pinned-staff-header={stickyHeader ? '' : undefined}
+        className={`flex h-14 shrink-0 items-center justify-between gap-4 border-b border-line bg-white px-4 md:px-8 ${stickyHeader ? 'sticky top-0 z-10' : ''}`}>
         <div className="flex min-w-0 items-center gap-3">
           <button type="button" onClick={() => setOpen(true)} aria-label="Mở menu"
             className="grid h-9 w-9 place-items-center rounded-lg border border-line text-ink md:hidden"><Icon name="menu" className="h-5 w-5" /></button>
           <div className="min-w-0 leading-tight">
-            <p className="truncate text-sm font-semibold text-ink">{tenRap}</p>
-            <p className="mt-[5px] truncate text-[13px] text-muted">{role.headerSub}</p>
+            <p className={`truncate font-semibold text-ink ${headerTitle ? 'text-base' : 'text-sm'}`}>{headerTitle || tenRap}</p>
+            <p className={`truncate text-[13px] text-muted ${headerTitle ? 'mt-0.5' : 'mt-[5px]'}`}>{headerTitle ? tenRap : role.headerSub}</p>
           </div>
         </div>
         <time dateTime={now.toISOString()} className="shrink-0 text-[13px] text-muted">{formatNgay(now)}</time>
       </header>
 
       <main className="flex-1 px-4 pb-10 pt-2 md:px-8">
-        <nav aria-label="Breadcrumb">
-          <ol className="flex items-center gap-8 text-[13px] text-muted">
-            <li><a href={'#' + homeOf(role)} onClick={event => onNavigate(event, homeOf(role))}
-              className="text-brand hover:underline">{role.breadcrumb}</a></li>
-            <li aria-current="page"><span aria-hidden="true" className="mr-2">/</span>{title}</li>
-          </ol>
-        </nav>
-        <h1 className="mb-3 mt-1 text-3xl font-bold leading-tight tracking-tight text-ink">{title}</h1>
+        {!hidePageHeading && (
+          <nav aria-label="Breadcrumb">
+            <ol className="flex items-center gap-8 text-[13px] text-muted">
+              <li><a href={'#' + homeOf(role)} onClick={event => onNavigate(event, homeOf(role))}
+                className="text-brand hover:underline">{role.breadcrumb}</a></li>
+              <li aria-current="page"><span aria-hidden="true" className="mr-2">/</span>{title}</li>
+            </ol>
+          </nav>
+        )}
+        <h1 className={hidePageHeading ? 'sr-only' : 'mb-3 mt-1 text-3xl font-bold leading-tight tracking-tight text-ink'}>{title}</h1>
         {children}
       </main>
     </div>
