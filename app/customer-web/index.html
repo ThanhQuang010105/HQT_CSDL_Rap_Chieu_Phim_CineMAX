@@ -1,4 +1,4 @@
-<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>CineMax · Phim đang chiếu</title><!--
+<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="icon" type="image/svg+xml" href="/cinemax-favicon.svg"><title>CineMax · Phim đang chiếu</title><!--
 Copyright 2020 The Anton Project Authors (https://github.com/googlefonts/AntonFont.git)
 
 This Font Software is licensed under the SIL Open Font License, Version 1.1.
@@ -388,9 +388,10 @@ footer{padding:20px max(24px,calc((100vw - 1192px)/2));border-top:1px solid var(
 @media(max-width:960px){.home-filter-bar{grid-template-columns:repeat(2,minmax(0,1fr))}.home-filter-meta{grid-column:1/-1;flex-direction:row;align-items:center;justify-content:space-between}.movie-schedule-filters{grid-template-columns:1fr 1fr}.movie-schedule-filters .movie-date-list{grid-column:1/-1}}
 @media(max-width:760px){.mytickets-toolbar{grid-template-columns:1fr}.order-card-col{align-items:stretch;width:100%}}
 @media(max-width:540px){.home-filter-bar,.movie-schedule-filters{grid-template-columns:1fr}}
+.wordmark{padding:0}.wordmark .brand-logo{display:block;height:30px;width:auto}footer .footer-logo{display:block;height:22px;width:auto}@media(max-width:640px){.wordmark .brand-logo{height:24px}}
 </style></head><body><a class="skip-link" href="#main-content">Đến nội dung chính</a>
 <header class="masthead"><div class="mast-inner">
-  <button type="button" class="wordmark" onclick="openHome()" aria-label="CineMax · Trang chủ"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16a2 2 0 0 1 2 2v2a2 2 0 0 0 0 4v2a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-2a2 2 0 0 0 0-4V8a2 2 0 0 1 2-2Z"/><path d="M15 6v2m0 3v2m0 3v2"/></svg><span>CINE<span>MAX</span></span></button>
+  <button type="button" class="wordmark" onclick="openHome()" aria-label="CineMax · Trang chủ"><img class="brand-logo" src="/cinemax-logo.svg" alt="CineMax" width="160" height="30"></button>
   <nav class="main-nav" aria-label="Điều hướng chính">
     <button type="button" class="nav-link quick-trigger header-booking-action active" id="nav-home" aria-current="page" onclick="openHome()"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><g transform="rotate(19 12 12)"><path d="M7 2h10v6a2 2 0 0 0 0 4v10H7V12a2 2 0 0 0 0-4Z"/><path d="M10 16h4m-4 3h4"/></g></svg>Lịch chiếu</button>
     <button type="button" class="nav-link snack-trigger header-booking-action" id="nav-services" onclick="openServices()"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9h16l-2.8 13H6.8L4 9Zm5 3 1 8m5-8-1 8M5 9a2.6 2.6 0 0 1 2.5-3.8 2.7 2.7 0 0 1 4.4-1.6 2.8 2.8 0 0 1 4.6 1.5A2.6 2.6 0 0 1 19 9"/></svg>Đặt bắp nước</button>
@@ -844,7 +845,7 @@ footer{padding:20px max(24px,calc((100vw - 1192px)/2));border-top:1px solid var(
     </aside>
   </div>
 </section>
-</main><footer><strong>CINEMAX</strong><span>Bản đặt vé mô phỏng · Dữ liệu đặt lại khi tải trang.</span></footer>
+</main><footer><img class="footer-logo" src="/cinemax-logo.svg" alt="CineMax" width="117" height="22"><span>Hệ thống đặt vé trực tuyến CineMax.</span></footer>
 <div class="dialog-shell" id="system-modal" role="dialog" aria-modal="true" aria-labelledby="modal-title" onkeydown="handleModalKey(event)" style="display:none"><div class="dialog-card"><header><div><p id="modal-eyebrow"></p><h2 id="modal-title"></h2></div><button type="button" aria-label="Đóng hộp thoại" class="icon-button" onclick="closeSystemModal()"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button></header><div id="modal-body"></div><div class="dialog-actions"><button type="button" id="modal-btn-cancel" class="btn-action btn-ghost" onclick="closeSystemModal()">Quay lại</button><button type="button" id="modal-btn-confirm" class="btn-action btn-primary">Xác nhận</button></div></div></div><div class="toast" id="system-toast" role="status" style="display:none"><span id="toast-text"></span></div><script>
     // ==================== HỆ THỐNG POPUP & TOAST NỘI BỘ ====================
     let toastTimer = null;
