@@ -12,7 +12,9 @@ GO
 :r /sql/dv/07_quan_ly_combo.sql
 :r /sql/rap/01_giu_ghe.sql
 :r /sql/datve/01_khach_hang_va_suat_mau.sql
-:r /sql/datve/02_lap_phieu_giu_ghe.sql
+:r /sql/datve/02_tra_cuu_dat_ve.sql
+:r /sql/datve/03_khach_vang_lai_va_han_muc.sql
+:r /sql/datve/04_lap_phieu_giu_ghe.sql
 
 COMMIT TRANSACTION;
 GO

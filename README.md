@@ -91,7 +91,7 @@ Cần .NET 8 SDK/ASP.NET Core Runtime 8, Node.js 22.13 trở lên và npm. Chạ
    3. `sql/00_contracts/02_tep_anh.sql` tạo bảng metadata ảnh Cloudflare R2 và liên kết với sản phẩm, combo và phim.
    4. `sql/00_contracts/03_thu_tuc_tep_anh.sql` cài thủ tục tra và gắn ảnh.
    5. `sql/dv/01_nhan_vien_mau_va_dang_nhap.sql` tạo dữ liệu mẫu và các stored procedure xác thực nhân viên.
-   6. `sql/rap/01_giu_ghe.sql`, `sql/datve/01_khach_hang_va_suat_mau.sql`, `sql/datve/02_lap_phieu_giu_ghe.sql` cài stub giữ ghế, dữ liệu khách hàng/suất mẫu và các thủ tục lập phiếu đặt vé online.
+   6. `sql/rap/01_giu_ghe.sql`, `sql/datve/01_khach_hang_va_suat_mau.sql`, `sql/datve/02_tra_cuu_dat_ve.sql`, `sql/datve/03_khach_vang_lai_va_han_muc.sql`, `sql/datve/04_lap_phieu_giu_ghe.sql` cài stub giữ ghế, dữ liệu khách hàng/suất mẫu và các module thủ tục đặt vé online.
 2. Kiểm tra connection string trong `app/backend/CineMax.Api/appsettings.json`. Chạy backend ở terminal riêng:
 
 ~~~powershell
@@ -204,7 +204,7 @@ API `GET /api/dichvu/kho/ton-hien-tai` trả danh mục kho. API `GET /api/dichv
 
 ## Đặt vé online & giữ ghế (TV2)
 
-Docker tự chạy `sql/rap/01_giu_ghe.sql`, `sql/datve/01_khach_hang_va_suat_mau.sql` và `sql/datve/02_lap_phieu_giu_ghe.sql` khi khởi tạo database mới. Với database đã có, chạy lần lượt 3 file này trong SSMS (nếu cần bổ sung suất mẫu cho ngày kế tiếp, chạy `EXEC datve.sp_BoSungSuatDemo;`).
+Docker tự chạy `sql/rap/01_giu_ghe.sql` và các module `sql/datve/01_khach_hang_va_suat_mau.sql` → `02_tra_cuu_dat_ve.sql` → `03_khach_vang_lai_va_han_muc.sql` → `04_lap_phieu_giu_ghe.sql` khi khởi tạo database mới. Với database đã có, chạy lần lượt các file này trong SSMS (nếu cần bổ sung suất mẫu cho ngày kế tiếp, chạy `EXEC datve.sp_BoSungSuatDemo;`).
 
 Tài khoản khách hàng mẫu (mật khẩu `CineMax@123`, cookie riêng `cinemax.kh`):
 - `kh.an01` — hoạt động, có thẻ ưu đãi Sinh viên (15%).
