@@ -2,9 +2,9 @@ import React from 'react';
 
 const thanh = 'block h-3 rounded bg-slate-200 motion-safe:animate-pulse';
 
-export default function SkeletonDanhMuc({ combo = false, soDong = 6 }) {
-  const cot = combo ? ['ma', 'ten', 'so', 'gia', 'trangThai', 'thaoTac']
-    : ['ma', 'ten', 'loai', 'donVi', 'gia', 'trangThai', 'thaoTac'];
+export default function SkeletonDanhMuc({ combo = false, soDong = 6, cot: cacCot }) {
+  const cot = cacCot ?? (combo ? ['ma', 'ten', 'so', 'gia', 'trangThai', 'thaoTac']
+    : ['ma', 'ten', 'loai', 'donVi', 'gia', 'trangThai', 'thaoTac']);
 
   return Array.from({ length: Math.min(Math.max(soDong, 1), 10) }, (_, index) => (
     <tr key={index} aria-hidden="true" className="h-[49px] border-t border-line">

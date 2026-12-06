@@ -5,6 +5,12 @@ namespace CineMax.Api.Modules.DichVu.Services;
 
 public sealed class KhoService(KhoRepository repository)
 {
+    public Task<string> CapNhatMucTonToiThieuAsync(
+        int maSanPham, int maCumRap, int maNhanVien, CapNhatMucTonToiThieuRequest request, CancellationToken cancellationToken) =>
+        request.MucTonToiThieu is >= 0
+            ? repository.CapNhatMucTonToiThieuAsync(maSanPham, maCumRap, maNhanVien, request.MucTonToiThieu.Value, cancellationToken)
+            : Task.FromResult("DU_LIEU_KHONG_HOP_LE");
+
     public Task<IReadOnlyList<MucKhoDauKy>> DocKhoAsync(int maCumRap, bool nhapDauKy, CancellationToken cancellationToken) =>
         repository.DocKhoAsync(maCumRap, nhapDauKy, cancellationToken);
 

@@ -1,5 +1,9 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { docKho, nhapTonDauKy } from '../../api/kho';
+import FormNguongTon from './kho/FormNguongTon';
+import AnhSanPham from './danh-muc/AnhSanPham';
+import SkeletonDanhMuc from './danh-muc/SkeletonDanhMuc';
+import Icon from '../../components/Icon';
 import Card from '../../components/Card';
 import ConfirmDialog from '../../components/ui/ConfirmDialog';
 import InlineError from '../../components/ui/InlineError';
@@ -9,7 +13,7 @@ import TenRutGon from '../../components/ui/TenRutGon';
 import useUnsavedChanges from '../../components/ui/useUnsavedChanges';
 import { hopLe, laSoNguyenKhongAm, soLuongToiDa } from './soLuongNhapKho';
 
-const kieuOQuanLy = 'h-10 rounded-lg border border-line bg-white px-3 text-sm focus:outline-none focus:ring-2 focus:ring-brand focus:ring-offset-1';
+const kieuOQuanLy = 'min-h-11 rounded-lg border border-line bg-white px-3 text-sm focus:outline-none focus:ring-2 focus:ring-brand focus:ring-offset-1';
 const kieuNut = 'inline-flex min-h-11 items-center justify-center rounded-lg px-4 text-sm font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand disabled:cursor-not-allowed';
 const kieuNutChinh = `${kieuNut} bg-brand text-white hover:bg-brand-dark disabled:bg-line disabled:text-muted`;
 const kieuNutPhu = `${kieuNut} border border-line bg-white text-ink hover:bg-canvas`;
@@ -18,24 +22,29 @@ const dinhDangSo = new Intl.NumberFormat('vi-VN');
 const maHienThi = ma => `SP${String(ma).padStart(3, '0')}`;
 const boDau = chu => chu.toLocaleLowerCase('vi-VN').normalize('NFD').replace(/\p{Mark}/gu, '').replaceAll('đ', 'd');
 const trangThaiKho = {
-  conHang: { nhan: 'Còn hàng', mau: 'text-muted' },
-  hetHang: { nhan: 'Hết hàng', mau: 'text-danger' },
-  chuaKhoiTao: { nhan: 'Chưa khởi tạo', mau: 'text-amber-800' },
+  conHang: { nhan: 'Còn hàng', mau: 'bg-emerald-50 text-emerald-800' },
+  duoiNguong: { nhan: 'Dưới ngưỡng', mau: 'bg-amber-50 text-amber-800' },
+  hetHang: { nhan: 'Hết hàng', mau: 'bg-danger-soft text-danger' },
+  chuaKhoiTao: { nhan: 'Chưa khởi tạo', mau: 'bg-slate-100 text-slate-700' },
 };
-const layTrangThai = soLuong => soLuong === null ? 'chuaKhoiTao' : soLuong === 0 ? 'hetHang' : 'conHang';
+const layTrangThai = mon => mon.soLuongTon === null ? 'chuaKhoiTao'
+  : mon.soLuongTon === 0 ? 'hetHang' : mon.duoiNguong ? 'duoiNguong' : 'conHang';
 
 function TonHienTai({ cacMon, monTimThay, tuKhoa, onTim, onTaiLai, onNhapDauKy, dangTai, trangThaiTaiKho }) {
   const [trangThai, setTrangThai] = useState('');
   const [thuTuTon, setThuTuTon] = useState(null);
   const bang = useRef(null);
-  const dem = { conHang: 0, hetHang: 0, chuaKhoiTao: 0 };
-  for (const mon of cacMon) dem[layTrangThai(mon.soLuongTon)]++;
+  const [monSua, setMonSua] = useState(null);
+  const [thongBaoNguong, setThongBaoNguong] = useState('');
+  const dongThongBao = useCallback(() => setThongBaoNguong(''), []);
+  const dem = { conHang: 0, duoiNguong: 0, hetHang: 0, chuaKhoiTao: 0 };
+  for (const mon of cacMon) dem[layTrangThai(mon)]++;
 
   const chiSo = [
     { ma: '', nhan: 'Tất cả', so: cacMon.length },
-    ...Object.entries(trangThaiKho).map(([ma, { nhan }]) => ({ ma, nhan, so: dem[ma] })),
+    ...Object.entries(trangThaiKho).map(([ma, { nhan }]) => ({ ma, nhan, so: ma === 'duoiNguong' ? cacMon.filter(mon => mon.duoiNguong).length : dem[ma] })),
   ];
-  const monDaLoc = monTimThay.filter(mon => !trangThai || layTrangThai(mon.soLuongTon) === trangThai);
+  const monDaLoc = monTimThay.filter(mon => !trangThai || (trangThai === 'duoiNguong' ? mon.duoiNguong === true : layTrangThai(mon) === trangThai));
   if (thuTuTon) {
     monDaLoc.sort((a, b) => {
       if (a.soLuongTon === null || b.soLuongTon === null) {
@@ -54,46 +63,44 @@ function TonHienTai({ cacMon, monTimThay, tuKhoa, onTim, onTaiLai, onNhapDauKy, 
   }
 
   return (
-    <Card className="min-w-0 !rounded-lg !p-0">
+    <Card className="min-w-0 !p-0">
       <h2 className="sr-only">Tồn kho hiện tại</h2>
-      <div className="flex flex-wrap items-center gap-2.5 px-3 py-3 sm:px-4">
-        <label className="relative min-w-0 basis-full lg:flex-1 lg:basis-0">
-          <span className="sr-only">Tìm sản phẩm</span>
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true"
-            className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted">
-            <circle cx="10.5" cy="10.5" r="6" /><path d="m15 15 5 5" strokeLinecap="round" />
-          </svg>
-          <input type="search" placeholder="Tìm tên hoặc mã sản phẩm…" value={tuKhoa}
-            onChange={event => { onTim(event.target.value); veDauBang(); }} className={kieuOQuanLy + ' w-full !pl-9 placeholder:text-muted'} />
-        </label>
-        <div role="group" aria-label="Lọc nhanh theo trạng thái tồn kho"
-          className="grid min-w-0 flex-1 grid-cols-2 gap-1.5 sm:grid-cols-4 lg:flex lg:flex-none">
-          {chiSo.map(({ ma, nhan, so }) => (
-            <button key={ma} type="button" aria-pressed={trangThai === ma} onClick={() => locTrangThai(ma)}
-              className={'min-h-10 rounded-lg border px-2 py-1 text-xs tabular-nums focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand sm:px-3 lg:whitespace-nowrap lg:text-sm ' +
-                (trangThai === ma ? 'border-brand/30 bg-brand/10 font-semibold text-brand' : 'border-line bg-canvas font-medium text-muted hover:border-brand/25 hover:text-ink')}>
-              {nhan} ({trangThaiTaiKho ? '—' : dinhDangSo.format(so)})
-            </button>
-          ))}
+      <div className="space-y-3 border-b border-line px-3 py-3 sm:px-4">
+        <div className="flex items-center gap-2">
+          <label className="relative w-full min-w-0 sm:max-w-md">
+            <span className="sr-only">Tìm sản phẩm</span>
+            <Icon name="search" className="pointer-events-none absolute left-3 top-3.5 h-4 w-4 text-muted" />
+            <input type="search" placeholder="Tìm tên hoặc mã sản phẩm…" value={tuKhoa}
+              onChange={event => { onTim(event.target.value); veDauBang(); }} className={kieuOQuanLy + ' w-full !pl-9 placeholder:text-muted'} />
+          </label>
+          <button type="button" onClick={onTaiLai} disabled={dangTai} aria-label="Làm mới tồn kho" title="Làm mới tồn kho"
+            className={kieuNutPhu + ' w-11 shrink-0 !px-0'}>
+            <Icon name="refresh" className={dangTai ? 'motion-safe:animate-spin' : undefined} />
+          </button>
         </div>
-        <button type="button" onClick={onTaiLai} disabled={dangTai} aria-label="Làm mới tồn kho" title="Làm mới tồn kho"
-          className={kieuNutPhu + ' !min-h-10 w-10 shrink-0 !px-0 text-muted disabled:text-muted/50'}>
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"
-            aria-hidden="true" className={'h-4 w-4 ' + (dangTai ? 'motion-safe:animate-spin' : '')}>
-            <path d="M20 7v5h-5M4 17v-5h5M6.1 8a7 7 0 0 1 11.6-1.6L20 12M4 12l2.3 5.6A7 7 0 0 0 17.9 16" />
-          </svg>
-        </button>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div role="group" aria-label="Lọc nhanh theo trạng thái tồn kho" className="flex flex-wrap gap-1.5">
+            {chiSo.map(({ ma, nhan, so }) => (
+              <button key={ma} type="button" aria-pressed={trangThai === ma} onClick={() => locTrangThai(ma)}
+                className={'min-h-11 whitespace-nowrap rounded-lg border px-2.5 text-xs font-medium tabular-nums focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand sm:px-3 sm:text-sm ' +
+                  (trangThai === ma ? 'border-brand/30 bg-brand/10 text-brand' : 'border-line bg-canvas text-muted hover:border-brand/25 hover:text-ink')}>
+                {nhan} ({dangTai || trangThaiTaiKho ? '—' : dinhDangSo.format(so)})
+              </button>
+            ))}
+          </div>
+          <p role="status" className="text-xs text-muted">{dangTai ? 'Đang tải…' : trangThaiTaiKho ? 'Chưa tải được danh sách' : dinhDangSo.format(monDaLoc.length) + ' sản phẩm'}</p>
+        </div>
       </div>
 
-      <div ref={bang} className="kho-bang-scroll max-h-[max(12rem,calc(100dvh-23.5rem))] overflow-auto scroll-pt-11 sm:max-h-[max(12rem,calc(100dvh-20rem))] lg:max-h-[max(12rem,calc(100dvh-17.5rem))]">
-        <table className="w-full table-fixed border-separate border-spacing-0 text-sm">
+      <div ref={bang} className="kho-bang-scroll max-h-[max(12rem,calc(100dvh-23.5rem))] overflow-auto scroll-pt-11 sm:max-h-[max(12rem,calc(100dvh-20rem))] lg:max-h-[max(12rem,calc(100dvh-20rem))]">
+        <table className="w-full min-w-[800px] table-fixed border-separate border-spacing-0 text-sm">
           <caption className="sr-only">Danh sách tồn kho hiện tại</caption>
           <colgroup>
             <col className="w-12 sm:w-[10%] lg:w-28" />
             <col />
-            <col className="w-10 sm:w-[10%] lg:w-28" />
+            <col className="w-20" />
             <col className="w-16 sm:w-[13%] lg:w-32" />
-            <col className="w-[5.25rem] sm:w-[17%] lg:w-48" />
+            <col className="w-28" /><col className="w-36" /><col className="w-20" />
           </colgroup>
           <thead className="sticky top-0 z-[2] bg-canvas text-xs text-muted lg:text-[13px]">
             <tr className="[&>th]:border-y [&>th]:border-line">
@@ -107,33 +114,44 @@ function TonHienTai({ cacMon, monTimThay, tuKhoa, onTim, onTaiLai, onNhapDauKy, 
                   Tồn kho <span aria-hidden="true">{thuTuTon === 'ascending' ? '↑' : thuTuTon === 'descending' ? '↓' : '↕'}</span>
                 </button>
               </th>
-              <th scope="col" className="py-2.5 pl-1 pr-2 text-left font-semibold sm:pl-5 sm:pr-4">Trạng thái</th>
+              <th scope="col" className="whitespace-nowrap px-3 text-right font-semibold">Tối thiểu</th>
+              <th scope="col" className="px-3 text-left font-semibold">Trạng thái</th>
+              <th scope="col" className="px-2 text-center font-semibold">Thao tác</th>
             </tr>
           </thead>
           <tbody className="[&>tr:not(:last-child)>*]:border-b [&>tr>*]:border-line">
-            {trangThaiTaiKho || monDaLoc.length === 0 ? (
+            {dangTai ? <SkeletonDanhMuc cot={['ma', 'ten', 'donVi', 'so', 'so', 'trangThai', 'thaoTac']} soDong={monDaLoc.length || 6} /> : trangThaiTaiKho || monDaLoc.length === 0 ? (
               <tr>
-                <td colSpan={5} className="py-3">
+                <td colSpan={7} className="py-3">
                   {trangThaiTaiKho ?? <p role="status" className="px-4 py-3 text-sm text-muted">Không tìm thấy sản phẩm phù hợp.</p>}
                 </td>
               </tr>
-            ) : monDaLoc.map(({ maSanPham, tenSanPham, donViTinh, soLuongTon }) => {
-              const { nhan, mau } = trangThaiKho[layTrangThai(soLuongTon)];
+            ) : monDaLoc.map(mon => {
+              const { maSanPham, tenSanPham, donViTinh, soLuongTon, objectKey, mucTonToiThieu } = mon;
+              const { nhan, mau } = trangThaiKho[layTrangThai(mon)];
               const soTon = soLuongTon === null ? '—' : dinhDangSo.format(soLuongTon);
               return (
                 <tr key={maSanPham} className="hover:bg-brand/[0.035] focus-within:bg-brand/[0.035]">
                   <td className="break-all py-2 pl-2 pr-1 text-xs tabular-nums text-muted sm:pl-4">{maHienThi(maSanPham)}</td>
-                  <th scope="row" className="px-1 py-2.5 text-left sm:px-3"><TenRutGon ten={tenSanPham} coTheFocus /></th>
+                  <th scope="row" className="px-1 py-2.5 text-left sm:px-3"><div className="flex min-w-0 items-center gap-2.5"><AnhSanPham objectKey={objectKey} className="h-8 w-8" /><TenRutGon ten={tenSanPham} coTheFocus /></div></th>
                   <td className="break-words px-1 py-2 text-xs text-muted sm:px-3 sm:text-sm">{donViTinh}</td>
                   <td className="px-1 py-2 text-right font-semibold tabular-nums sm:px-3"><span className="block truncate" title={soTon}>{soTon}</span></td>
-                  <td className={'py-1 pl-1 pr-2 text-xs sm:pl-5 sm:pr-4 sm:text-[13px] ' + mau}>
+                  <td className="whitespace-nowrap px-3 py-2 text-right text-sm tabular-nums">{mucTonToiThieu === null ? '—' : dinhDangSo.format(mucTonToiThieu)}</td>
+                  <td className="py-1 pl-1 pr-2 text-xs sm:pl-5 sm:pr-4 sm:text-[13px]">
                     {soLuongTon === null ? (
                       <button type="button" onClick={() => onNhapDauKy(maSanPham)}
                         aria-label={'Nhập tồn đầu kỳ cho ' + tenSanPham} title={'Nhập tồn đầu kỳ cho ' + tenSanPham}
-                        className="inline-flex min-h-8 items-center gap-1 rounded text-left hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand">
+                        className={'inline-flex min-h-8 items-center gap-1 whitespace-nowrap rounded-md px-2 py-1 text-left text-xs font-medium hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand ' + mau}>
                         {nhan}<span aria-hidden="true" className="hidden sm:inline">→</span>
                       </button>
-                    ) : nhan}
+                    ) : <span className={'inline-block whitespace-nowrap rounded-md px-2 py-1 text-xs font-medium ' + mau}>{nhan}</span>}
+                  </td>
+                  <td className="px-2 text-center">
+                    <button type="button" disabled={soLuongTon === null || dangTai} onClick={() => setMonSua(mon)}
+                      aria-label={'Sửa ngưỡng ' + tenSanPham} title={soLuongTon === null ? 'Khởi tạo tồn trước khi chỉnh ngưỡng' : 'Sửa mức tồn tối thiểu'}
+                      className="inline-grid h-11 w-11 place-items-center rounded-lg text-muted hover:bg-brand/10 hover:text-brand focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand disabled:opacity-35">
+                      <Icon name="edit" />
+                    </button>
                   </td>
                 </tr>
               );
@@ -147,6 +165,12 @@ function TonHienTai({ cacMon, monTimThay, tuKhoa, onTim, onTaiLai, onNhapDauKy, 
           <p role="status">{dinhDangSo.format(monDaLoc.length)} sản phẩm</p>
         </footer>
       )}
+      {monSua && <FormNguongTon mon={monSua} onClose={() => setMonSua(null)} onSaved={() => {
+        setMonSua(null);
+        setThongBaoNguong('Đã cập nhật mức tồn tối thiểu.');
+        onTaiLai();
+      }} />}
+      <Toast message={thongBaoNguong} onDismiss={dongThongBao} />
     </Card>
   );
 }
@@ -154,11 +178,12 @@ function TonHienTai({ cacMon, monTimThay, tuKhoa, onTim, onTaiLai, onNhapDauKy, 
 function DanhSachSoLuong({ cacMon, soLuongNhap, className, hienTenDayDu }) {
   return (
     <ul aria-label="Sản phẩm đã nhập số lượng" className={`divide-y divide-line overflow-y-auto text-sm ${className}`}>
-      {cacMon.map(({ maSanPham, tenSanPham, donViTinh }) => {
+      {cacMon.map(({ maSanPham, tenSanPham, donViTinh, objectKey }) => {
         const giaTri = soLuongNhap[maSanPham];
         const donVi = donViTinh.toLocaleLowerCase('vi-VN');
         return (
           <li key={maSanPham} className="flex items-center justify-between gap-3 px-0.5 py-2.5">
+            <AnhSanPham objectKey={objectKey} className="h-8 w-8" />
             <div className="min-w-0 flex-1">
               {hienTenDayDu ? <p className="break-words font-medium">{tenSanPham}</p>
                 : <TenRutGon ten={tenSanPham} coTheFocus />}
@@ -198,9 +223,17 @@ export default function Kho({ user, docBanNhap }) {
 
   useEffect(() => {
     const controller = new AbortController();
+    const batDau = performance.now();
+    const henGio = [];
     for (const nhap of dotDoc) {
       const capNhat = ketQua => {
-        if (!controller.signal.aborted) setKetQuaDoc(cu => ({ ...cu, [nhap]: { dotDoc, ...ketQua } }));
+        if (controller.signal.aborted) return;
+        const hienThi = () => {
+          if (!controller.signal.aborted) setKetQuaDoc(cu => ({ ...cu, [nhap]: { dotDoc, ...ketQua } }));
+        };
+        const conLai = ketQua.loiTai ? 0 : Math.max(0, 500 - (performance.now() - batDau));
+        if (conLai > 0) henGio.push(window.setTimeout(hienThi, conLai));
+        else hienThi();
       };
       docKho(nhap, controller.signal)
         .then(cacMon => capNhat({ cacMon }))
@@ -209,7 +242,10 @@ export default function Kho({ user, docBanNhap }) {
           capNhat({ loiTai });
         });
     }
-    return () => controller.abort();
+    return () => {
+      controller.abort();
+      henGio.forEach(window.clearTimeout);
+    };
   }, [dotDoc]);
 
   const dongToast = useCallback(() => setThongBao(cu => cu?.loi ? cu : null), []);
@@ -386,7 +422,7 @@ export default function Kho({ user, docBanNhap }) {
                   </label>
                   {!dangTai && (
                     <div role="group" aria-label="Trạng thái nhập số lượng đầu kỳ"
-                      className="flex flex-wrap items-center gap-0.5 rounded-lg border border-line bg-canvas p-0.5">
+                      className="flex flex-wrap items-center gap-1.5">
                       {[
                         { ma: 'tatCa', nhan: 'Tất cả', so: cacMon.length },
                         { ma: 'chuaNhap', nhan: 'Chưa nhập', so: cacMon.length - soDongHopLe },
@@ -394,8 +430,8 @@ export default function Kho({ user, docBanNhap }) {
                       ].map(({ ma, nhan, so }) => (
                         <button key={ma} type="button" aria-pressed={trangThaiNhap === ma} disabled={dangLuu}
                           onClick={() => locDongNhap(ma)}
-                          className={'min-h-[34px] rounded-md border px-2 text-xs font-semibold tabular-nums focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand sm:px-3 sm:text-sm ' +
-                            (trangThaiNhap === ma ? 'border-brand/20 bg-white text-brand shadow-sm' : 'border-transparent text-muted hover:bg-white hover:text-ink')}>
+                          className={'min-h-11 rounded-lg border px-2.5 text-xs font-medium tabular-nums focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand sm:px-3 sm:text-sm ' +
+                            (trangThaiNhap === ma ? 'border-brand/30 bg-brand/10 text-brand' : 'border-line bg-canvas text-muted hover:border-brand/25 hover:text-ink')}>
                           {nhan} ({dinhDangSo.format(so)})
                         </button>
                       ))}
@@ -406,15 +442,15 @@ export default function Kho({ user, docBanNhap }) {
             </div>
 
             {dangTai ? (
-              <div className="border-t border-line" role="status">
+              <div className="border-t border-line" role="status" aria-label="Đang tải danh sách kho">
                 <span className="sr-only">Đang tải danh sách kho…</span>
-                <div aria-hidden="true" className="h-10 bg-canvas" />
-                {[1, 2, 3].map(dong => (
-                  <div key={dong} aria-hidden="true" className="flex h-[52px] items-center justify-between gap-4 border-t border-line px-4 sm:px-5">
-                    <span className="h-4 w-2/5 rounded bg-canvas" />
-                    <span className="h-8 w-24 rounded-lg bg-canvas" />
-                  </div>
-                ))}
+                <table className="w-full table-fixed text-sm" aria-hidden="true">
+                  <colgroup><col /><col className="w-16 sm:w-24" /><col className="w-32 sm:w-36" /></colgroup>
+                  <thead className="bg-canvas text-xs text-muted">
+                    <tr><th className="h-11 px-4 text-left font-semibold">Sản phẩm</th><th className="px-3 text-left font-semibold">ĐVT</th><th className="px-4 text-right font-semibold">Tồn đầu kỳ</th></tr>
+                  </thead>
+                  <tbody><SkeletonDanhMuc cot={['ten', 'donVi', 'trangThai']} /></tbody>
+                </table>
               </div>
             ) : loiTai ? trangThaiTaiKho : daHoanTat ? (
               <div className="flex flex-col items-center border-t border-line px-4 py-10 text-center">
@@ -459,7 +495,7 @@ export default function Kho({ user, docBanNhap }) {
                     </tr>
                   </thead>
                   <tbody className="[&>tr:not(:last-child)>*]:border-b [&>tr>*]:border-line">
-                    {monTrongBoLoc.map(({ maSanPham, tenSanPham, donViTinh }) => {
+                    {monTrongBoLoc.map(({ maSanPham, tenSanPham, donViTinh, objectKey }) => {
                       const giaTri = soLuongNhap[maSanPham] ?? '';
                       const daNhap = hopLe(giaTri);
                       const sai = !!giaTri && !daNhap;
@@ -467,8 +503,13 @@ export default function Kho({ user, docBanNhap }) {
                       return (
                         <tr key={maSanPham}>
                           <th scope="row" className="py-1.5 pl-4 pr-3 text-left sm:pl-5">
-                            <TenRutGon ten={tenSanPham} />
-                            <span className="block text-xs font-normal text-muted">{maHienThi(maSanPham)}</span>
+                            <div className="flex min-w-0 items-center gap-2.5">
+                              <AnhSanPham objectKey={objectKey} className="h-8 w-8" />
+                              <div className="min-w-0 flex-1">
+                                <TenRutGon ten={tenSanPham} coTheFocus />
+                                <span className="block text-xs font-normal text-muted">{maHienThi(maSanPham)}</span>
+                              </div>
+                            </div>
                           </th>
                           <td className="break-words px-3 py-1.5 text-muted">{donViTinh}</td>
                           <td className="py-1.5 pl-2 pr-4 sm:pr-5">
@@ -524,7 +565,13 @@ export default function Kho({ user, docBanNhap }) {
             <Card className="flex min-w-0 flex-col !p-4 sm:!p-5 xl:sticky xl:top-[7.75rem] xl:max-h-[calc(100dvh-10.25rem)]">
               <h2 className="shrink-0 border-b border-line pb-3 text-base font-bold">Tóm tắt nhập đầu kỳ</h2>
               {dangTai ? (
-                <div aria-hidden="true" className="my-4 h-5 w-3/4 shrink-0 rounded bg-canvas" />
+                <div aria-hidden="true" className="divide-y divide-line">
+                  {[1, 2, 3].map(dong => <div key={dong} className="flex items-center gap-3 py-3">
+                    <span className="h-8 w-8 shrink-0 rounded-lg bg-slate-200 motion-safe:animate-pulse" />
+                    <span className="h-3 flex-1 rounded bg-slate-200 motion-safe:animate-pulse" />
+                    <span className="h-3 w-12 rounded bg-slate-200 motion-safe:animate-pulse" />
+                  </div>)}
+                </div>
               ) : monDangNhap.length > 0 ? (
                 <DanhSachSoLuong cacMon={monDangNhap} soLuongNhap={soLuongNhap} className="min-h-0 max-h-72" />
               ) : <p className="py-3 text-sm text-muted">Chưa có sản phẩm được nhập số lượng.</p>}
