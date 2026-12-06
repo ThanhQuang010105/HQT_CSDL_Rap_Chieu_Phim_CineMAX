@@ -27,6 +27,10 @@ public sealed class TepAnhController(TepAnhService service) : ControllerBase
     public Task<IActionResult> TaiAnhCombo(int ma, IFormFile? file, CancellationToken cancellationToken) =>
         TaiAnh(LoaiDoiTuongAnh.Combo, ma, file, cancellationToken);
 
+    [HttpPut("combo/{ma:int:min(1)}")]
+    public Task<IActionResult> CapNhatAnhCombo(int ma, IFormFile? file, CancellationToken cancellationToken) =>
+        TaiAnh(LoaiDoiTuongAnh.Combo, ma, file, cancellationToken);
+
     [HttpPost("phim/{ma:int:min(1)}/poster")]
     public Task<IActionResult> TaiPoster(int ma, IFormFile? file, CancellationToken cancellationToken) =>
         TaiAnh(LoaiDoiTuongAnh.Phim, ma, file, cancellationToken);

@@ -142,6 +142,8 @@ API: `POST /api/auth/nhan-vien/login`, `POST /api/auth/logout`, `GET /api/auth/m
 | `/api/tep-anh/combo/{ma}` | Ảnh đại diện combo |
 | `/api/tep-anh/phim/{ma}/poster` | Poster phim |
 
+Để cập nhật ảnh đại diện combo, gửi `PUT /api/tep-anh/combo/{ma}` với cùng trường `file`. Đọc lại `objectKey` của ảnh mới từ phản hồi hoặc API danh mục combo.
+
 API nhận ảnh tĩnh JPEG, PNG hoặc WebP, tối đa 5 MiB. Mỗi cạnh tối đa 4.096 px và tổng tối đa 12 triệu điểm ảnh. Ảnh được chuyển sang WebP rồi tải lên R2. Khi thành công, API trả mã ảnh, URL và metadata. API trả `503` nếu chưa cấu hình R2.
 
 ## Cài SQL cho màn bán tại quầy
