@@ -9,6 +9,7 @@ GO
 :r /sql/dv/01_nhan_vien_mau_va_dang_nhap.sql
 :r /sql/dv/05_nhap_ton_dau_ky.sql
 :r /sql/dv/06_quan_ly_danh_muc.sql
+:r /sql/dv/07_quan_ly_combo.sql
 
 COMMIT TRANSACTION;
 GO

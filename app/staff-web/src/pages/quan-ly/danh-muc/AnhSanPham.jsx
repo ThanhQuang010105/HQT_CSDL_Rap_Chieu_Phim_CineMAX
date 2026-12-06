@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import Icon from '../../../components/Icon';
 
-const gocAnh = import.meta.env.R2__PublicUrl.trim().replace(/\/+$/, '');
+const gocAnh = (import.meta.env.R2__PublicUrl ?? '').trim().replace(/\/+$/, '');
 
 export default function AnhSanPham({ objectKey, className = '' }) {
   const [urlLoi, setUrlLoi] = useState(null);
