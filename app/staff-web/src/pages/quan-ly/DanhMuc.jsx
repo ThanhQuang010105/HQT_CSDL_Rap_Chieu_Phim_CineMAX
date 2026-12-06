@@ -8,11 +8,31 @@ import useUnsavedChanges from '../../components/ui/useUnsavedChanges';
 import HeaderActions from '../../layout/HeaderActions';
 import BangSanPham from './danh-muc/BangSanPham';
 import FormSanPham from './danh-muc/FormSanPham';
+import DanhMucCombo from './danh-muc/DanhMucCombo';
 import { dangBan, docGiaBan, formRong, formTuSanPham, giaBanHopLe, hienThiGiaBan, maHienThi, ngungBan } from './danh-muc/sanPham';
 
 const locMacDinh = { tuKhoa: '', loaiSanPham: '', trangThai: '' };
 
 export default function DanhMuc({ docBanNhap }) {
+  const [tab, setTab] = useState('Sản phẩm');
+
+  return (
+    <>
+      <div role="group" aria-label="Danh mục dịch vụ" className="sticky top-14 z-[9] -mt-2 flex gap-5 border-b border-line bg-canvas pt-2">
+        {['Sản phẩm', 'Combo'].map(nhan => (
+          <button key={nhan} type="button" aria-pressed={tab === nhan} onClick={() => setTab(nhan)}
+            className={'-mb-px min-h-11 border-b-[3px] px-0.5 text-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand ' +
+              (tab === nhan ? 'border-brand font-bold text-brand' : 'border-transparent font-medium text-muted hover:text-brand')}>
+            {nhan}
+          </button>
+        ))}
+      </div>
+      {tab === 'Combo' ? <DanhMucCombo docBanNhap={docBanNhap} /> : <DanhMucSanPham docBanNhap={docBanNhap} />}
+    </>
+  );
+}
+
+function DanhMucSanPham({ docBanNhap }) {
   const [filters, setFilters] = useState(locMacDinh);
   const [trangThaiLoc, setTrangThaiLoc] = useState('');
   const [items, setItems] = useState([]);
@@ -27,12 +47,14 @@ export default function DanhMuc({ docBanNhap }) {
   const [busy, setBusy] = useState('');
   const [confirm, setConfirm] = useState(null);
   const [toast, setToast] = useState('');
+  const [anhCho, setAnhCho] = useState(null);
   const dismissToast = useCallback(() => setToast(''), []);
   const reload = () => setRevision(value => value + 1);
   const baseline = sp ? formTuSanPham(sp) : formRong;
   const giaHienTai = docGiaBan(form.donGia);
   const giaDeSoSanh = giaBanHopLe(giaHienTai) ? hienThiGiaBan(giaHienTai) : form.donGia.trim();
   const dirty = open && (
+    anhCho !== null ||
     giaDeSoSanh !== baseline.donGia ||
     form.tenSanPham.trim() !== baseline.tenSanPham.trim() ||
     form.loaiSanPham !== baseline.loaiSanPham ||
@@ -64,6 +86,7 @@ export default function DanhMuc({ docBanNhap }) {
 
   function moForm(sanPham, hien = true) {
     const chuyen = () => {
+      setAnhCho(null);
       setSp(sanPham);
       setForm(sanPham ? formTuSanPham(sanPham) : formRong);
       setOpen(hien);
@@ -99,7 +122,8 @@ export default function DanhMuc({ docBanNhap }) {
       const daLuu = { trangThai: dangBan, maHienThi: maHienThi(maSanPham), ...sp, ...data, maSanPham, donGiaVanBan: donGia };
       setSp(daLuu);
       setForm(formTuSanPham(daLuu));
-      setToast(sp ? 'Đã lưu thông tin sản phẩm.' : 'Đã thêm sản phẩm.');
+      const daTaiAnh = !anhCho || await taiAnh(anhCho, maSanPham);
+      if (daTaiAnh) setToast(sp ? 'Đã lưu thông tin sản phẩm.' : 'Đã thêm sản phẩm.');
       reload();
     } catch (err) {
       setError(err.message);
@@ -124,20 +148,24 @@ export default function DanhMuc({ docBanNhap }) {
     }
   }
 
-  async function taiAnh(file) {
+  async function taiAnh(file, ma = sp?.maSanPham) {
     setError('');
+    if (!ma) { setAnhCho(file); return true; }
     if (file.size > 5 * 1024 * 1024) {
       setError('File ảnh vượt quá 5 MiB.');
       return;
     }
     setBusy('anh');
     try {
-      const anh = await taiAnhSanPham(sp.maSanPham, file);
+      const anh = await taiAnhSanPham(ma, file);
       setSp(current => ({ ...current, maAnhDaiDien: anh.maAnh, objectKey: anh.objectKey }));
+      setAnhCho(null);
       setToast('Đã cập nhật ảnh đại diện.');
       reload();
+      return true;
     } catch (err) {
-      setError(err.message);
+      setError('Thông tin đã được lưu, nhưng ảnh chưa tải lên. ' + err.message);
+      return false;
     } finally {
       setBusy('');
     }
@@ -163,9 +191,9 @@ export default function DanhMuc({ docBanNhap }) {
           trangThaiLoc={trangThaiLoc} onTrangThaiLoc={setTrangThaiLoc} busy={!!busy}
           onFilter={setFilters} onReload={reload} onSelect={moForm} />
       </div>
-      {open && <FormSanPham {...{ sp, form, errors, error, busy, toast, dirty }}
+      {open && <FormSanPham {...{ sp, form, errors, error, busy, toast, dirty, anhCho }}
           onDismissToast={dismissToast}
-          onChange={thayDoi} onSave={luu} onUpload={taiAnh} onClose={() => moForm(null, false)}
+          onChange={thayDoi} onSave={luu} onUpload={taiAnh} onBoAnh={() => setAnhCho(null)} onClose={() => moForm(null, false)}
           onStatus={() => setConfirm({ type: 'status', action: () => doiTrangThai(trangThaiMoi) })} />}
       {confirm && <ConfirmDialog open tone="warning"
         title={boNhap ? 'Bỏ thay đổi chưa lưu?' : seNgungBan ? 'Ngừng bán sản phẩm?' : 'Bán lại sản phẩm?'}

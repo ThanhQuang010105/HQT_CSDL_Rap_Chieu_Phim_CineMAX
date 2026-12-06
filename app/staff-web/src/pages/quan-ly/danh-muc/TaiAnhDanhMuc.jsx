@@ -1,20 +1,36 @@
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import Icon from '../../../components/Icon';
 import { dialogSecondary } from '../../../components/ui/Dialog';
 import AnhSanPham from './AnhSanPham';
 
 const huongDanTep = 'JPG, PNG, WebP · Tối đa 5 MiB';
 
-export default function TaiAnhSanPham({ sp, busy, onUpload }) {
+export default function TaiAnhDanhMuc({ item, busy, onUpload, file, onRemove, onRetry }) {
   const input = useRef(null);
   const [dangKeo, setDangKeo] = useState(false);
   const [loi, setLoi] = useState('');
-  const coAnh = !!sp.maAnhDaiDien;
+  const [preview, setPreview] = useState('');
+  const coAnh = !!item?.maAnhDaiDien || !!file;
+
+  useEffect(() => {
+    if (!file) return;
+    const url = URL.createObjectURL(file);
+    setPreview(url);
+    return () => URL.revokeObjectURL(url);
+  }, [file]);
 
   function nhanTep(files) {
     if (busy || !files.length) return;
     if (files.length > 1) {
       setLoi('Chỉ chọn một ảnh đại diện mỗi lần.');
+      return;
+    }
+    if (!['image/jpeg', 'image/png', 'image/webp'].includes(files[0].type)) {
+      setLoi('Chỉ hỗ trợ ảnh JPG, PNG hoặc WebP.');
+      return;
+    }
+    if (files[0].size > 5 * 1024 * 1024) {
+      setLoi('File ảnh vượt quá 5 MiB.');
       return;
     }
     setLoi('');
@@ -32,11 +48,15 @@ export default function TaiAnhSanPham({ sp, busy, onUpload }) {
         }} />
       {coAnh ? (
         <div className="flex items-center gap-3">
-          <AnhSanPham objectKey={sp.objectKey} className="h-16 w-16" />
+          {file && preview ? <img src={preview} alt="Ảnh đại diện đã chọn" className="h-16 w-16 shrink-0 rounded-lg border border-line object-cover" />
+            : <AnhSanPham objectKey={item?.objectKey} className="h-16 w-16" />}
           <div>
             <button type="button" disabled={busy} onClick={chonAnh} className={dialogSecondary}>
               Thay ảnh
             </button>
+            {file && <button type="button" disabled={busy} onClick={onRemove} className={dialogSecondary + ' ml-2'}>Bỏ ảnh</button>}
+            {file && item && <button type="button" disabled={busy} onClick={onRetry} className={dialogSecondary + ' mt-2'}>Thử tải lại ảnh</button>}
+            {file && <p className="mt-1 text-xs text-muted">{item ? 'Ảnh đang chờ tải lên.' : 'Ảnh sẽ được tải lên khi lưu.'}</p>}
             <p className="mt-1 text-xs leading-5 text-muted">{huongDanTep}</p>
           </div>
         </div>

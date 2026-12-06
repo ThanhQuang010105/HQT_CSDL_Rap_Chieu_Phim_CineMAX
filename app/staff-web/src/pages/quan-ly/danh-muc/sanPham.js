@@ -33,8 +33,8 @@ export function hienThiGiaBan(gia) {
 }
 
 export function soSanhGiaBan(a, b) {
-  function doiSangDonViNho(row) {
-    const [nguyen, le = ''] = String(row.donGiaVanBan ?? row.donGia).split('.');
+  function doiSangDonViNho(gia) {
+    const [nguyen, le = ''] = String(gia).split('.');
     return BigInt(nguyen + le.padEnd(2, '0'));
   }
   const giaA = doiSangDonViNho(a);
