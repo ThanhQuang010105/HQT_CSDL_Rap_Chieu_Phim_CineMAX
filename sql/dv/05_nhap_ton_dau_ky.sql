@@ -14,9 +14,13 @@ AS
 BEGIN
     SET NOCOUNT ON;
 
-    SELECT p.MaSanPham, p.TenSanPham, p.DonViTinh, k.SoLuongTon
+    SELECT p.MaSanPham, p.TenSanPham, p.DonViTinh, k.SoLuongTon,
+           p.MaAnhDaiDien, a.ObjectKey, k.MucTonToiThieu,
+           CONVERT(BIT, CASE WHEN k.MaSanPham IS NULL THEN NULL
+               WHEN k.SoLuongTon <= k.MucTonToiThieu THEN 1 ELSE 0 END) AS DuoiNguong
     FROM dbo.SAN_PHAM p
     LEFT JOIN dbo.TON_KHO k ON k.MaSanPham = p.MaSanPham AND k.MaCumRap = @MaCumRap
+    LEFT JOIN dbo.TEP_ANH a ON a.MaAnh = p.MaAnhDaiDien
     WHERE p.TrangThai = N'Đang bán' OR k.MaSanPham IS NOT NULL
     ORDER BY p.TenSanPham, p.MaSanPham;
 END;
@@ -28,9 +32,13 @@ AS
 BEGIN
     SET NOCOUNT ON;
 
-    SELECT p.MaSanPham, p.TenSanPham, p.DonViTinh, k.SoLuongTon
+    SELECT p.MaSanPham, p.TenSanPham, p.DonViTinh, k.SoLuongTon,
+           p.MaAnhDaiDien, a.ObjectKey, k.MucTonToiThieu,
+           CONVERT(BIT, CASE WHEN k.MaSanPham IS NULL THEN NULL
+               WHEN k.SoLuongTon <= k.MucTonToiThieu THEN 1 ELSE 0 END) AS DuoiNguong
     FROM dbo.SAN_PHAM p
     LEFT JOIN dbo.TON_KHO k ON k.MaSanPham = p.MaSanPham AND k.MaCumRap = @MaCumRap
+    LEFT JOIN dbo.TEP_ANH a ON a.MaAnh = p.MaAnhDaiDien
     WHERE p.TrangThai = N'Đang bán' AND k.MaSanPham IS NULL
     ORDER BY p.TenSanPham, p.MaSanPham;
 END;

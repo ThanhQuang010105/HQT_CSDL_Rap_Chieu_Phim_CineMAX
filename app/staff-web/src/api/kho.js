@@ -1,11 +1,11 @@
 import staffFetch from './staffFetch';
 
-async function goiKho(duongDan, { method = 'GET', cacDong, signal } = {}) {
+async function goiKho(duongDan, { method = 'GET', cacDong, body = cacDong ? { cacDong } : undefined, signal } = {}) {
   const response = await staffFetch(`/api/dichvu/kho/${duongDan}`, {
     method,
     signal,
-    headers: cacDong ? { 'Content-Type': 'application/json' } : undefined,
-    body: cacDong ? JSON.stringify({ cacDong }) : undefined,
+    headers: body ? { 'Content-Type': 'application/json' } : undefined,
+    body: body ? JSON.stringify(body) : undefined,
   });
 
   if (response.ok) return response.json();
@@ -20,3 +20,5 @@ async function goiKho(duongDan, { method = 'GET', cacDong, signal } = {}) {
 
 export const docKho = (nhapDauKy, signal) => goiKho(nhapDauKy ? 'nhap-dau-ky' : 'ton-hien-tai', { signal });
 export const nhapTonDauKy = cacDong => goiKho('nhap-dau-ky', { method: 'POST', cacDong });
+export const capNhatNguongTon = (maSanPham, mucTonToiThieu) =>
+  goiKho(`san-pham/${maSanPham}/muc-ton-toi-thieu`, { method: 'PATCH', body: { mucTonToiThieu } });

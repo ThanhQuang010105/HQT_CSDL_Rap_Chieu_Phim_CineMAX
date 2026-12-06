@@ -23,6 +23,25 @@ public sealed class KhoController(KhoService service) : ControllerBase
     public Task<IActionResult> DocKhoNhapDauKy(CancellationToken cancellationToken) =>
         DocKho(nhapDauKy: true, cancellationToken);
 
+    [HttpPatch("san-pham/{maSanPham:int:min(1)}/muc-ton-toi-thieu")]
+    public async Task<IActionResult> CapNhatMucTonToiThieu(
+        int maSanPham, CapNhatMucTonToiThieuRequest request, CancellationToken cancellationToken)
+    {
+        if (!LayCumRap(out var maCumRap) ||
+            !int.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var maNhanVien) || maNhanVien <= 0)
+            return Forbid();
+
+        var maKetQua = await service.CapNhatMucTonToiThieuAsync(maSanPham, maCumRap, maNhanVien, request, cancellationToken);
+        return maKetQua switch
+        {
+            "OK" => Ok(new { maSanPham, mucTonToiThieu = request.MucTonToiThieu }),
+            "KHONG_CO_QUYEN" => Forbid(),
+            "CHUA_KHOI_TAO" => NotFound(new { maKetQua, message = "Sản phẩm chưa được khởi tạo tồn kho tại cụm rạp đang trực." }),
+            "DU_LIEU_KHONG_HOP_LE" => BadRequest(new { maKetQua, message = "Mức tồn tối thiểu phải là số nguyên từ 0 đến 2.147.483.647." }),
+            _ => Problem("Không cập nhật được mức tồn tối thiểu.")
+        };
+    }
+
     [HttpPost("nhap-dau-ky")]
     public async Task<IActionResult> NhapDauKy(NhapTonDauKyRequest request, CancellationToken cancellationToken)
     {
