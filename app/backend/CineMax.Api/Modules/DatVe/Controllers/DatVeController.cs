@@ -1,15 +1,161 @@
+using System.Globalization;
+using System.Security.Claims;
+using CineMax.Api.Modules.DatVe.DTOs;
+using CineMax.Api.Modules.DatVe.Services;
+using CineMax.Api.Modules.TaiKhoan.Controllers;
+using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
-namespace CineMax.Api.Modules.DatVe.Controllers
-{
-    [ApiController]
-    [Route("api/datve")]
-    public class DatVeController : ControllerBase
-    {
-        // Kiểm tra nhanh: GET /api/datve/ping
-        [HttpGet("ping")]
-        public IActionResult Ping() => Ok(new { module = "DatVe", ok = true });
+namespace CineMax.Api.Modules.DatVe.Controllers;
 
-        // TODO: thêm endpoint, gọi qua Service tương ứng (không viết SQL tại đây)
+[ApiController]
+[Route("api/datve")]
+public sealed class DatVeController(DatVeService service) : ControllerBase
+{
+    // Kiểm tra nhanh: GET /api/datve/ping
+    [HttpGet("ping")]
+    public IActionResult Ping() => Ok(new { module = "DatVe", ok = true });
+
+    [HttpGet("suat-chieu")]
+    [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+    public async Task<IActionResult> DocDanhSachSuatMoBan(
+        [FromQuery] int? maCumRap,
+        [FromQuery] int? maPhim,
+        CancellationToken cancellationToken) =>
+        Ok(await service.DocDanhSachSuatMoBanAsync(maCumRap, maPhim, cancellationToken));
+
+    [HttpGet("suat-chieu/{maSuatChieu:int}/so-do-ghe")]
+    [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+    public async Task<IActionResult> DocSuatVaSoDoGhe(int maSuatChieu, CancellationToken cancellationToken)
+    {
+        var ketQua = await service.DocSuatVaSoDoGheAsync(maSuatChieu, cancellationToken);
+        if (string.Equals(ketQua.MaKetQua, "KHONG_TIM_THAY_SUAT", StringComparison.Ordinal))
+            return NotFound(new { maKetQua = ketQua.MaKetQua, message = "Không tìm thấy suất chiếu." });
+
+        return Ok(ketQua);
     }
+
+    [Authorize(AuthenticationSchemes = AuthController.CustomerScheme)]
+    [HttpGet("the-uu-dai")]
+    [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+    public async Task<IActionResult> DocTheUuDai(CancellationToken cancellationToken)
+    {
+        if (!LayMaKhachHangTuUser(User, out var maKhachHang))
+            return Forbid();
+
+        return Ok(await service.DocTheUuDaiConHieuLucAsync(maKhachHang, cancellationToken));
+    }
+
+    // Hỗ trợ cả khách đã đăng nhập (cookie cinemax.kh) lẫn khách vãng lai online.
+    [HttpPost("phieu")]
+    public async Task<IActionResult> TaoPhieuDat(
+        [FromBody] TaoPhieuDatRequest request,
+        CancellationToken cancellationToken)
+    {
+        int? maKhachHang = null;
+        var auth = await HttpContext.AuthenticateAsync(AuthController.CustomerScheme);
+        if (auth.Succeeded && auth.Principal is not null && LayMaKhachHangTuUser(auth.Principal, out var id))
+            maKhachHang = id;
+
+        var ketQua = await service.TaoPhieuDatOnlineAsync(maKhachHang, request, cancellationToken);
+        var maKetQua = ketQua.MaKetQua;
+        return maKetQua switch
+        {
+            "OK" => Ok(ketQua),
+            "GHE_DA_CO_NGUOI" => Conflict(new
+            {
+                maKetQua,
+                cacGheTrung = ketQua.CacGheTrung,
+                message = ketQua.CacGheTrung is { Count: > 0 }
+                    ? $"Ghế {string.Join(", ", ketQua.CacGheTrung)} vừa được người khác giữ hoặc đã bán. Vui lòng chọn ghế khác."
+                    : "Một hoặc nhiều ghế bạn chọn không còn trống. Vui lòng tải lại sơ đồ ghế."
+            }),
+            "GHE_BAO_TRI" => Conflict(new
+            {
+                maKetQua,
+                cacGheTrung = ketQua.CacGheTrung,
+                message = ketQua.CacGheTrung is { Count: > 0 }
+                    ? $"Ghế {string.Join(", ", ketQua.CacGheTrung)} đang bảo trì, không thể đặt."
+                    : "Có ghế đang bảo trì, không thể đặt."
+            }),
+            "VUOT_HAN_MUC_VE" => Conflict(new
+            {
+                maKetQua,
+                soVeDaDatHomNay = ketQua.SoVeDaDatHomNay,
+                veToiDaMoiNgay = ketQua.VeToiDaMoiNgay,
+                message = ketQua.SoVeDaDatHomNay is int daDat && ketQua.VeToiDaMoiNgay is int toiDa
+                    ? $"Bạn đã đặt {daDat}/{toiDa} vé trong ngày hôm nay. Không thể vượt quá {toiDa} vé/ngày."
+                    : "Số lượng vé vượt quá hạn mức tối đa trong ngày."
+            }),
+            "SUAT_DA_DONG_BAN" => Conflict(new { maKetQua, message = "Suất chiếu đã đóng bán (phải đặt trước giờ chiếu ít nhất 15 phút)." }),
+            "SUAT_DA_HUY" => Conflict(new { maKetQua, message = "Suất chiếu đã bị hủy." }),
+            "PHONG_BAO_TRI" => Conflict(new { maKetQua, message = "Phòng chiếu hiện đang bảo trì." }),
+            "EMAIL_DA_CO_TAI_KHOAN" => Conflict(new { maKetQua, message = "Email này đã thuộc về một tài khoản CineMax. Vui lòng đăng nhập để đặt vé." }),
+            "THU_LAI" => Conflict(new { maKetQua, message = "Hệ thống đang xử lý nhiều yêu cầu cùng lúc. Vui lòng thử lại." }),
+            "TAI_KHOAN_BI_KHOA" => StatusCode(StatusCodes.Status403Forbidden, new { maKetQua, message = "Tài khoản của bạn đang bị khóa, không thể đặt vé." }),
+            "KHONG_CO_QUYEN" => StatusCode(StatusCodes.Status403Forbidden, new { maKetQua, message = "Bạn không có quyền thực hiện thao tác này." }),
+            "KHONG_TIM_THAY_SUAT" => NotFound(new { maKetQua, message = "Không tìm thấy suất chiếu." }),
+            "KHONG_TIM_THAY_KHACH_HANG" => NotFound(new { maKetQua, message = "Không tìm thấy thông tin khách hàng." }),
+            "THE_UU_DAI_KHONG_HOP_LE" => BadRequest(new { maKetQua, message = "Thẻ ưu đãi không tồn tại, đã hết hạn hoặc không thuộc tài khoản của bạn." }),
+            "GHE_KHONG_HOP_LE" => BadRequest(new { maKetQua, cacGheTrung = ketQua.CacGheTrung, message = "Ghế chọn không thuộc phòng của suất chiếu này." }),
+            "THONG_TIN_KHACH_KHONG_HOP_LE" => BadRequest(new { maKetQua, message = "Vui lòng nhập đầy đủ họ tên và số điện thoại hợp lệ (10 chữ số bắt đầu bằng 0)." }),
+            "DU_LIEU_KHONG_HOP_LE" => BadRequest(new { maKetQua, message = "Vui lòng chọn suất chiếu và ít nhất một ghế hợp lệ (không trùng ghế)." }),
+            _ => Problem("Không thể lập phiếu đặt vé.")
+        };
+    }
+
+    // Khách vãng lai bổ sung thông tin nhận vé tại Bước 3 (sau khi đã giữ ghế ngay ở Bước 1).
+    [HttpPut("phieu/{maDatVe:int}/khach-vang-lai")]
+    public async Task<IActionResult> CapNhatKhachVangLaiPhieuDat(
+        int maDatVe,
+        [FromBody] CapNhatKhachVangLaiRequest request,
+        CancellationToken cancellationToken)
+    {
+        var ketQua = await service.CapNhatKhachVangLaiPhieuDatAsync(maDatVe, request, cancellationToken);
+        var maKetQua = ketQua.MaKetQua;
+        return maKetQua switch
+        {
+            "OK" => Ok(ketQua),
+            "PHIEU_HET_HAN" => Conflict(new { maKetQua, message = "Phiếu giữ chỗ đã hết hạn hoặc không còn ở trạng thái đang giữ chỗ." }),
+            "VUOT_HAN_MUC_VE" => Conflict(new
+            {
+                maKetQua,
+                soVeDaDatHomNay = ketQua.SoVeDaDatHomNay,
+                veToiDaMoiNgay = ketQua.VeToiDaMoiNgay,
+                message = ketQua.SoVeDaDatHomNay is int daDat && ketQua.VeToiDaMoiNgay is int toiDa
+                    ? $"Số điện thoại này đã đặt {daDat}/{toiDa} vé trong ngày hôm nay. Không thể vượt quá {toiDa} vé/ngày."
+                    : "Số lượng vé vượt quá hạn mức tối đa trong ngày."
+            }),
+            "EMAIL_DA_CO_TAI_KHOAN" => Conflict(new { maKetQua, message = "Email này đã thuộc về một tài khoản CineMax. Vui lòng đăng nhập để đặt vé." }),
+            "THU_LAI" => Conflict(new { maKetQua, message = "Hệ thống đang xử lý nhiều yêu cầu cùng lúc. Vui lòng thử lại." }),
+            "TAI_KHOAN_BI_KHOA" => StatusCode(StatusCodes.Status403Forbidden, new { maKetQua, message = "Tài khoản này đang bị khóa, không thể đặt vé." }),
+            "KHONG_CO_QUYEN" => StatusCode(StatusCodes.Status403Forbidden, new { maKetQua, message = "Không thể cập nhật thông tin vãng lai cho phiếu này." }),
+            "KHONG_TIM_THAY_PHIEU" => NotFound(new { maKetQua, message = "Không tìm thấy phiếu đặt vé." }),
+            "THONG_TIN_KHACH_KHONG_HOP_LE" => BadRequest(new { maKetQua, message = "Vui lòng nhập đầy đủ họ tên và số điện thoại hợp lệ (10 chữ số bắt đầu bằng 0)." }),
+            _ => Problem("Không thể cập nhật thông tin người nhận vé.")
+        };
+    }
+
+    [Authorize(AuthenticationSchemes = AuthController.CustomerScheme)]
+    [HttpGet("phieu/{maDatVe:int}")]
+    [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+    public async Task<IActionResult> DocChiTietPhieuDat(int maDatVe, CancellationToken cancellationToken)
+    {
+        if (!LayMaKhachHangTuUser(User, out var maKhachHang))
+            return Forbid();
+
+        var ketQua = await service.DocChiTietPhieuDatAsync(maDatVe, maKhachHang, cancellationToken);
+        return ketQua.MaKetQua switch
+        {
+            "OK" => Ok(ketQua.PhieuDat),
+            "KHONG_CO_QUYEN" => Forbid(),
+            "KHONG_TIM_THAY_PHIEU" => NotFound(new { maKetQua = ketQua.MaKetQua, message = "Không tìm thấy phiếu đặt vé." }),
+            _ => Problem("Không thể đọc chi tiết phiếu đặt vé.")
+        };
+    }
+
+    private static bool LayMaKhachHangTuUser(ClaimsPrincipal principal, out int maKhachHang) =>
+        int.TryParse(principal.FindFirstValue(ClaimTypes.NameIdentifier), CultureInfo.InvariantCulture, out maKhachHang)
+        && maKhachHang > 0;
 }

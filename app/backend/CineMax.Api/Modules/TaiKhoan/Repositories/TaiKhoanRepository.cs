@@ -10,6 +10,14 @@ public record TaiKhoanNhanVien(
     string TrangThai, string TrangThaiTaiKhoan, string MatKhauMaHoa,
     int? MaCumRap, string? TenCumRap, DateTime? BatDauSapToi, DateTime? KetThucSapToi, string? RapSapToi);
 
+// Một dòng do datve.sp_LayTaiKhoanKhachHang trả về (kèm chuỗi băm mật khẩu để Service so khớp).
+public sealed record TaiKhoanKhachHang(
+    int MaKhachHang, string HoTen, string? DienThoai, string? Email,
+    string TenDangNhap, string MatKhauMaHoa, string TrangThaiTaiKhoan);
+
+public sealed record PhienKhachHang(
+    int MaKhachHang, string HoTen, string TenDangNhap, string? DienThoai, string? Email);
+
 public class TaiKhoanRepository
 {
     public async Task<string?> LayLoaiNhanVienTrongPhienAsync(int maNhanVien, int? maCumRap, CancellationToken cancellationToken)
@@ -41,5 +49,47 @@ public class TaiKhoanRepository
             r.NullableInt("MaCumRap"),
             r.Field<string?>("TenCumRap"), r.NullableDate("BatDauSapToi"), r.NullableDate("KetThucSapToi"),
             r.Field<string?>("RapSapToi"));
+    }
+
+    public async Task<TaiKhoanKhachHang?> LayKhachHangTheoTenDangNhapAsync(string tenDangNhap, CancellationToken cancellationToken)
+    {
+        await using var connection = DbHelper.CreateConnection();
+        await using var command = new SqlCommand("datve.sp_LayTaiKhoanKhachHang", connection)
+        {
+            CommandType = CommandType.StoredProcedure
+        };
+        command.Parameters.Add("@TenDangNhap", SqlDbType.VarChar, 50).Value = tenDangNhap;
+        await connection.OpenAsync(cancellationToken);
+        await using var reader = await command.ExecuteReaderAsync(CommandBehavior.SingleRow, cancellationToken);
+        if (!await reader.ReadAsync(cancellationToken)) return null;
+
+        return new TaiKhoanKhachHang(
+            reader.GetInt32(0),
+            reader.GetString(1),
+            reader.IsDBNull(2) ? null : reader.GetString(2).Trim(),
+            reader.IsDBNull(3) ? null : reader.GetString(3),
+            reader.GetString(4),
+            reader.GetString(5),
+            reader.GetString(6));
+    }
+
+    public async Task<PhienKhachHang?> KiemTraPhienKhachHangAsync(int maKhachHang, CancellationToken cancellationToken)
+    {
+        await using var connection = DbHelper.CreateConnection();
+        await using var command = new SqlCommand("datve.sp_KiemTraPhienKhachHang", connection)
+        {
+            CommandType = CommandType.StoredProcedure
+        };
+        command.Parameters.Add("@MaKhachHang", SqlDbType.Int).Value = maKhachHang;
+        await connection.OpenAsync(cancellationToken);
+        await using var reader = await command.ExecuteReaderAsync(CommandBehavior.SingleRow, cancellationToken);
+        if (!await reader.ReadAsync(cancellationToken)) return null;
+
+        return new PhienKhachHang(
+            maKhachHang,
+            reader.GetString(1),
+            reader.GetString(2),
+            reader.IsDBNull(3) ? null : reader.GetString(3).Trim(),
+            reader.IsDBNull(4) ? null : reader.GetString(4));
     }
 }

@@ -2,6 +2,8 @@ using System.Security.Claims;
 using Microsoft.AspNetCore.Authentication;
 using CineMax.Api.Core.Database;
 using CineMax.Api.Hubs;
+using CineMax.Api.Modules.DatVe.Repositories;
+using CineMax.Api.Modules.DatVe.Services;
 using CineMax.Api.Modules.DichVu.Repositories;
 using CineMax.Api.Modules.DichVu.Services;
 using CineMax.Api.Modules.TaiKhoan.Controllers;
@@ -22,6 +24,8 @@ builder.Services.AddScoped<KhoRepository>();
 builder.Services.AddScoped<KhoService>();
 builder.Services.AddScoped<PhieuDichVuRepository>();
 builder.Services.AddScoped<PhieuDichVuService>();
+builder.Services.AddScoped<DatVeRepository>();
+builder.Services.AddScoped<DatVeService>();
 
 // Đăng nhập nhân viên: cookie + claims (vai trò). API trả 401/403 thay vì chuyển hướng trang.
 builder.Services.AddScoped<TaiKhoanRepository>();
@@ -44,6 +48,31 @@ builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationSc
                 int? maCumRap = int.TryParse(principal.FindFirstValue(AuthController.ClaimMaCumRap), out var rap) ? rap : null;
                 var loaiNV = await repository.LayLoaiNhanVienTrongPhienAsync(id, maCumRap, ctx.HttpContext.RequestAborted);
                 if (loaiNV != null && AuthService.LayVaiTro(loaiNV) is { } vaiTro && principal.IsInRole(vaiTro.ToString()))
+                    return;
+            }
+
+            ctx.RejectPrincipal();
+            await ctx.HttpContext.SignOutAsync(ctx.Scheme.Name);
+        };
+        options.Events.OnRedirectToLogin = ctx => { ctx.Response.StatusCode = StatusCodes.Status401Unauthorized; return Task.CompletedTask; };
+        options.Events.OnRedirectToAccessDenied = ctx => { ctx.Response.StatusCode = StatusCodes.Status403Forbidden; return Task.CompletedTask; };
+    })
+    .AddCookie(AuthController.CustomerScheme, options =>
+    {
+        options.Cookie.Name = "cinemax.kh";
+        options.Cookie.HttpOnly = true;
+        options.Cookie.SameSite = SameSiteMode.Lax;
+        options.Cookie.SecurePolicy = CookieSecurePolicy.SameAsRequest;
+        options.ExpireTimeSpan = TimeSpan.FromHours(12);
+        options.SlidingExpiration = true;
+        options.Events.OnValidatePrincipal = async ctx =>
+        {
+            var repository = ctx.HttpContext.RequestServices.GetRequiredService<TaiKhoanRepository>();
+            var principal = ctx.Principal;
+            if (principal != null && int.TryParse(principal.FindFirstValue(ClaimTypes.NameIdentifier), out var id) && id > 0)
+            {
+                var phien = await repository.KiemTraPhienKhachHangAsync(id, ctx.HttpContext.RequestAborted);
+                if (phien is not null)
                     return;
             }
 
