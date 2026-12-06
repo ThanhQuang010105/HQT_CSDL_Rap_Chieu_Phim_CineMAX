@@ -125,7 +125,10 @@ jobs:
       - name: Test counter sales and fulfillment on SQL Server
         run: node --test app/backend/Tests/CineMax.IntegrationTests/DichVu/service-counter.test.mjs
 
-      - name: Test opening stock and counter sales in Chromium
+      - name: Test manager product catalog on SQL Server
+        run: node --test app/backend/Tests/CineMax.IntegrationTests/DichVu/service-catalog.test.mjs
+
+      - name: Test staff workflows in Chromium
         working-directory: app/staff-web
         run: npm run test:e2e
 

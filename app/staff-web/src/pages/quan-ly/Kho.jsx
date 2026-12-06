@@ -1,11 +1,11 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { createPortal } from 'react-dom';
 import { docKho, nhapTonDauKy } from '../../api/kho';
 import Card from '../../components/Card';
 import ConfirmDialog from '../../components/ui/ConfirmDialog';
 import InlineError from '../../components/ui/InlineError';
 import Toast from '../../components/ui/Toast';
 import Tooltip from '../../components/ui/Tooltip';
+import TenRutGon from '../../components/ui/TenRutGon';
 import useUnsavedChanges from '../../components/ui/useUnsavedChanges';
 import { hopLe, laSoNguyenKhongAm, soLuongToiDa } from './soLuongNhapKho';
 
@@ -23,63 +23,6 @@ const trangThaiKho = {
   chuaKhoiTao: { nhan: 'Chưa khởi tạo', mau: 'text-amber-800' },
 };
 const layTrangThai = soLuong => soLuong === null ? 'chuaKhoiTao' : soLuong === 0 ? 'hetHang' : 'conHang';
-
-function viTriTenDayDu(phanTu) {
-  if (phanTu.scrollWidth <= phanTu.clientWidth) return null;
-  const khung = phanTu.getBoundingClientRect();
-  if (khung.bottom <= 0 || khung.top >= window.innerHeight) return null;
-  const width = Math.min(352, window.innerWidth - 24);
-  const left = Math.max(12, Math.min(khung.left, window.innerWidth - width - 12));
-  return window.innerHeight - khung.bottom >= 96
-    ? { left, width, top: khung.bottom + 6 }
-    : { left, width, bottom: window.innerHeight - khung.top + 6 };
-}
-
-function TenSanPham({ ten, coTheFocus }) {
-  const [viTri, setViTri] = useState(null);
-  const mocTen = useRef(null);
-  const dangHien = viTri !== null;
-
-  useEffect(() => {
-    if (!dangHien) return;
-    const capNhatKhiCuon = () => {
-      const phanTu = mocTen.current;
-      setViTri(document.activeElement === phanTu ? viTriTenDayDu(phanTu) : null);
-    };
-    function dongKhiEscape(event) {
-      if (event.key === 'Escape') setViTri(null);
-    }
-    window.addEventListener('scroll', capNhatKhiCuon, true);
-    window.addEventListener('resize', capNhatKhiCuon);
-    window.addEventListener('keydown', dongKhiEscape);
-    return () => {
-      window.removeEventListener('scroll', capNhatKhiCuon, true);
-      window.removeEventListener('resize', capNhatKhiCuon);
-      window.removeEventListener('keydown', dongKhiEscape);
-    };
-  }, [dangHien]);
-
-  function hienTen(event) {
-    setViTri(viTriTenDayDu(event.currentTarget));
-  }
-
-  return (
-    <>
-      <span ref={mocTen} tabIndex={coTheFocus ? 0 : undefined} onMouseEnter={hienTen} onFocus={hienTen}
-        onMouseLeave={event => { if (document.activeElement !== event.currentTarget) setViTri(null); }}
-        onBlur={() => setViTri(null)}
-        className="block truncate rounded-sm font-medium focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-brand">
-        {ten}
-      </span>
-      {viTri && createPortal(
-        <Tooltip aria-hidden="true" style={viTri} className="pointer-events-none fixed z-40">
-          {ten}
-        </Tooltip>,
-        document.body,
-      )}
-    </>
-  );
-}
 
 function TonHienTai({ cacMon, monTimThay, tuKhoa, onTim, onTaiLai, onNhapDauKy, dangTai, trangThaiTaiKho }) {
   const [trangThai, setTrangThai] = useState('');
@@ -180,7 +123,7 @@ function TonHienTai({ cacMon, monTimThay, tuKhoa, onTim, onTaiLai, onNhapDauKy, 
               return (
                 <tr key={maSanPham} className="hover:bg-brand/[0.035] focus-within:bg-brand/[0.035]">
                   <td className="break-all py-2 pl-2 pr-1 text-xs tabular-nums text-muted sm:pl-4">{maHienThi(maSanPham)}</td>
-                  <th scope="row" className="px-1 py-2.5 text-left sm:px-3"><TenSanPham ten={tenSanPham} coTheFocus /></th>
+                  <th scope="row" className="px-1 py-2.5 text-left sm:px-3"><TenRutGon ten={tenSanPham} coTheFocus /></th>
                   <td className="break-words px-1 py-2 text-xs text-muted sm:px-3 sm:text-sm">{donViTinh}</td>
                   <td className="px-1 py-2 text-right font-semibold tabular-nums sm:px-3"><span className="block truncate" title={soTon}>{soTon}</span></td>
                   <td className={'py-1 pl-1 pr-2 text-xs sm:pl-5 sm:pr-4 sm:text-[13px] ' + mau}>
@@ -218,7 +161,7 @@ function DanhSachSoLuong({ cacMon, soLuongNhap, className, hienTenDayDu }) {
           <li key={maSanPham} className="flex items-center justify-between gap-3 px-0.5 py-2.5">
             <div className="min-w-0 flex-1">
               {hienTenDayDu ? <p className="break-words font-medium">{tenSanPham}</p>
-                : <TenSanPham ten={tenSanPham} coTheFocus />}
+                : <TenRutGon ten={tenSanPham} coTheFocus />}
               <span className="block text-xs text-muted">{maHienThi(maSanPham)}</span>
             </div>
             {hopLe(giaTri) ? (
@@ -524,7 +467,7 @@ export default function Kho({ user, docBanNhap }) {
                       return (
                         <tr key={maSanPham}>
                           <th scope="row" className="py-1.5 pl-4 pr-3 text-left sm:pl-5">
-                            <TenSanPham ten={tenSanPham} />
+                            <TenRutGon ten={tenSanPham} />
                             <span className="block text-xs font-normal text-muted">{maHienThi(maSanPham)}</span>
                           </th>
                           <td className="break-words px-3 py-1.5 text-muted">{donViTinh}</td>

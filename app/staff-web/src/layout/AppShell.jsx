@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import Icon from '../components/Icon';
+import { HeaderActionsContext } from './HeaderActions';
 import { menuOf, homeOf } from './roles';
 
 /* ---------- Tiện ích hiển thị ---------- */
@@ -68,6 +69,7 @@ function Sidebar({ user, role, route, onLogout, onNavigate }) {
 /* ---------- Header + khung nội dung ---------- */
 export default function AppShell({ user, role, route, title, hidePageHeading, headerTitle, stickyHeader, onLogout, onNavigate, children }) {
   const [open, setOpen] = useState(false);
+  const [headerActions, setHeaderActions] = useState(null);
   const now = useToday();
   const close = () => setOpen(false);
   useEffect(close, [route]);
@@ -95,7 +97,10 @@ export default function AppShell({ user, role, route, title, hidePageHeading, he
             <p className={`truncate text-[13px] text-muted ${headerTitle ? 'mt-0.5' : 'mt-[5px]'}`}>{headerTitle ? tenRap : role.headerSub}</p>
           </div>
         </div>
-        <time dateTime={now.toISOString()} className="shrink-0 text-[13px] text-muted">{formatNgay(now)}</time>
+        <div className="flex shrink-0 items-center gap-4">
+          <time dateTime={now.toISOString()} className="shrink-0 text-[13px] text-muted">{formatNgay(now)}</time>
+          <div ref={setHeaderActions} className="staff-header-actions empty:hidden" />
+        </div>
       </header>
 
       <main className="flex-1 px-4 pb-10 pt-2 md:px-8">
@@ -109,7 +114,7 @@ export default function AppShell({ user, role, route, title, hidePageHeading, he
           </nav>
         )}
         <h1 className={hidePageHeading ? 'sr-only' : 'mb-3 mt-1 text-3xl font-bold leading-tight tracking-tight text-ink'}>{title}</h1>
-        {children}
+        <HeaderActionsContext.Provider value={headerActions}>{children}</HeaderActionsContext.Provider>
       </main>
     </div>
   </div>;

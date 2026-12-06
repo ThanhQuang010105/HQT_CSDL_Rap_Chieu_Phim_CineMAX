@@ -7,6 +7,32 @@
 @tailwind components;
 @tailwind utilities;
 
+@media (max-width: 639px) {
+  header:has(.staff-header-actions:not(:empty)) time {
+    display: none;
+  }
+}
+
+html:has(.staff-drawer[open]) {
+  overflow: hidden;
+  scrollbar-gutter: stable;
+}
+
+.staff-drawer[open] {
+  display: flex;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .staff-drawer[open] {
+    animation: staff-drawer-enter 180ms ease-out;
+  }
+}
+
+@keyframes staff-drawer-enter {
+  from { transform: translateX(100%); }
+  to { transform: translateX(0); }
+}
+
 html:has([data-pinned-staff-header]) {
   scroll-padding-top: 7.25rem;
 }
