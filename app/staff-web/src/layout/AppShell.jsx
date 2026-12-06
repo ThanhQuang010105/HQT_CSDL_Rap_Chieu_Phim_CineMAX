@@ -24,10 +24,8 @@ function useToday() {
 
 /* ---------- Sidebar ---------- */
 function Logo() {
-  return <div className="flex items-center gap-[10px]">
-    <span className="grid h-8 w-8 place-items-center rounded-lg bg-brand text-[19px] font-bold leading-none text-white">C</span>
-    <span className="text-2xl font-bold leading-none tracking-tight text-white">CineMax</span>
-  </div>;
+  return <img src="/cinemax-logo.svg" alt="CineMax" width="160" height="30"
+    className="block h-auto w-full max-w-[160px]" />;
 }
 
 function Sidebar({ user, role, route, onLogout, onNavigate }) {
