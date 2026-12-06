@@ -42,15 +42,13 @@ jobs:
       - name: Audit dependencies
         run: npm audit --audit-level=high
       - run: npm run lint
-      - name: Run staff unit tests with coverage
-        if: matrix.app == 'staff-web'
+      - name: Run web unit tests with coverage
         run: npm run test:coverage
-      - name: Upload staff coverage
-        if: matrix.app == 'staff-web'
+      - name: Upload web coverage
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: staff-web-coverage
-          path: app/staff-web/coverage.lcov
+          name: ${{ matrix.app }}-coverage
+          path: app/${{ matrix.app }}/coverage.lcov
           if-no-files-found: error
       - run: npm run build
 
@@ -124,6 +122,9 @@ jobs:
 
       - name: Test counter sales and fulfillment on SQL Server
         run: node --test app/backend/Tests/CineMax.IntegrationTests/DichVu/service-counter.test.mjs
+
+      - name: Test online booking and seat hold concurrency on SQL Server
+        run: node --test app/backend/Tests/CineMax.IntegrationTests/DatVe/create-booking.test.mjs
 
       - name: Test opening stock and counter sales in Chromium
         working-directory: app/staff-web

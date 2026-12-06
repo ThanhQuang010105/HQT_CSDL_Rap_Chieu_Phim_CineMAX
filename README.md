@@ -33,9 +33,9 @@ GitHub Actions chạy khi mở hoặc cập nhật Pull Request vào `develop` h
 
 | Job | Kiểm tra |
 |---|---|
-| Build customer-web, Build staff-web | Cài theo lockfile, quét thư viện npm, ESLint và build hai web. Web nhân viên chạy thêm unit test và xuất LCOV. |
+| Build customer-web, Build staff-web | Cài theo lockfile, quét thư viện npm, ESLint, chạy unit test xuất LCOV và build hai web. |
 | Build and test .NET | Quét NuGet (gồm thư viện phụ thuộc gián tiếp), phân tích C#, build Release, chạy unit test và xuất Cobertura. |
-| SQL Server integration and staff E2E | Dùng SQL Server thật để kiểm tra nhập tồn đầu kỳ (QL6), bán tại quầy và giao món (DV1–DV3). Chromium chạy luồng lưu tồn và luồng lập rồi hủy phiếu trước khi thu tiền. |
+| SQL Server integration and staff E2E | Dùng SQL Server thật để kiểm tra nhập tồn đầu kỳ (QL6), bán tại quầy và giao món (DV1–DV3), lập phiếu đặt vé & giữ ghế đồng thời (TV2). Chromium chạy luồng lưu tồn và luồng lập rồi hủy phiếu trước khi thu tiền. |
 
 Lỗi lint, lỗi test và cảnh báo thư viện mức cao hoặc nghiêm trọng làm job thất bại. Cảnh báo chất lượng mã .NET hiển thị trong log. Tải báo cáo coverage ở mục **Artifacts** của lần chạy. Coverage hiện dùng để đo mức kiểm thử ban đầu.
 
@@ -43,6 +43,7 @@ Chạy lint và unit test từ gốc repo sau khi cài dependencies cho hai web.
 
 ~~~powershell
 npm --prefix app/customer-web run lint
+npm --prefix app/customer-web run test:coverage
 npm --prefix app/staff-web run lint
 npm --prefix app/staff-web run test:coverage
 dotnet test app/backend/CineMax.sln --configuration Release --collect "XPlat Code Coverage"
@@ -53,6 +54,7 @@ Kiểm thử tích hợp và E2E dùng cùng một database kiểm thử mới. 
 ~~~powershell
 node --test app/backend/Tests/CineMax.IntegrationTests/DichVu/opening-stock.test.mjs
 node --test app/backend/Tests/CineMax.IntegrationTests/DichVu/service-counter.test.mjs
+node --test app/backend/Tests/CineMax.IntegrationTests/DatVe/create-booking.test.mjs
 npm --prefix app/staff-web exec -- playwright install chromium
 npm --prefix app/staff-web run test:e2e
 ~~~
@@ -88,6 +90,7 @@ Cần .NET 8 SDK/ASP.NET Core Runtime 8, Node.js 22.13 trở lên và npm. Chạ
    2. `sql/00_contracts/01_taoCSDL.sql` tạo bảng và ràng buộc.
    3. `sql/00_contracts/02_tep_anh.sql` tạo bảng metadata ảnh và các khóa ngoại.
    4. `sql/dv/01_nhan_vien_mau_va_dang_nhap.sql` tạo dữ liệu mẫu và các stored procedure xác thực nhân viên.
+   5. `sql/rap/01_giu_ghe.sql`, `sql/datve/01_khach_hang_va_suat_mau.sql`, `sql/datve/02_lap_phieu_giu_ghe.sql` cài stub giữ ghế, dữ liệu khách hàng/suất mẫu và các thủ tục lập phiếu đặt vé online.
 2. Kiểm tra connection string trong `app/backend/CineMax.Api/appsettings.json`. Chạy backend ở terminal riêng:
 
 ~~~powershell
@@ -175,5 +178,16 @@ Với database đã tồn tại, chạy [script nhập tồn đầu kỳ](sql/dv
 Đăng nhập bằng tài khoản quản lý đang trong ca, mở **Kho → Nhập đầu kỳ**, điền số lượng cho các sản phẩm chưa có dòng tồn rồi bấm **Lưu tồn đầu kỳ → Xác nhận lưu**. Bỏ trống những dòng chưa cần lưu. Nhập `0` để khởi tạo dòng kho với tồn bằng 0. Chỉ dòng có số lượng dương mới ghi biến động **Nhập đầu kỳ**.
 
 API `GET /api/dichvu/kho/ton-hien-tai` trả danh mục kho. API `GET /api/dichvu/kho/nhap-dau-ky` chỉ trả sản phẩm đang bán chưa có dòng tồn tại cụm rạp. API `POST /api/dichvu/kho/nhap-dau-ky` nhận `{"cacDong":[{"maSanPham":1,"soLuong":60}]}`. Cụm rạp lấy từ phiên quản lý. Nếu một dòng trong yêu cầu đã có tồn, SQL từ chối cả đợt nhập.
+
+## Đặt vé online & giữ ghế (TV2)
+
+Docker tự chạy `sql/rap/01_giu_ghe.sql`, `sql/datve/01_khach_hang_va_suat_mau.sql` và `sql/datve/02_lap_phieu_giu_ghe.sql` khi khởi tạo database mới. Với database đã có, chạy lần lượt 3 file này trong SSMS (nếu cần bổ sung suất mẫu cho ngày kế tiếp, chạy `EXEC datve.sp_BoSungSuatDemo;`).
+
+Tài khoản khách hàng mẫu (mật khẩu `CineMax@123`, cookie riêng `cinemax.kh`):
+- `kh.an01` — hoạt động, có thẻ ưu đãi Sinh viên (15%).
+- `kh.binh02` — hoạt động, có thẻ ưu đãi Thành viên (5%) và 1 thẻ hết hạn.
+- `kh.khoa03` — bị khóa (dùng để kiểm tra từ chối đăng nhập).
+
+Giá ghế theo PA2 (`THAM_SO_HE_THONG`): Thường = `GiaVe`, VIP = `GiaVe + PhuThuGheVIP` (+20.000đ), Đôi = `GiaVe * HeSoGheDoi` (x2, 1 ghế Đôi tính 1 vé trong hạn mức 6 vé/ngày). API: `POST /api/auth/khach-hang/login`, `POST /api/auth/khach-hang/logout`, `GET /api/auth/khach-hang/me`, `GET /api/datve/suat-chieu`, `GET /api/datve/suat-chieu/{id}/so-do-ghe`, `GET /api/datve/the-uu-dai`, `POST /api/datve/phieu`, `PUT /api/datve/phieu/{id}/khach-vang-lai`, `GET /api/datve/phieu/{id}`.
 
 [Xem thiết kế chi tiết](docs/kien-truc.md)
