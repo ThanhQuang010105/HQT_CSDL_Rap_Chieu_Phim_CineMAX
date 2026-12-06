@@ -23,6 +23,7 @@ if (builder.Environment.IsDevelopment())
 
 builder.Services.AddScoped<KhoRepository>();
 builder.Services.AddScoped<KhoService>();
+builder.Services.AddScoped<DanhMucRepository>();
 builder.Services.AddScoped<PhieuDichVuRepository>();
 builder.Services.AddScoped<PhieuDichVuService>();
 builder.Services.AddOptions<R2Options>().BindConfiguration("R2");
