@@ -69,11 +69,11 @@ jobs:
         with:
           dotnet-version: '8.0.x'
       - name: Restore and audit NuGet dependencies
-        run: dotnet restore CineMax.sln -p:NuGetAuditMode=all '-p:WarningsAsErrors=NU1900%3BNU1903%3BNU1904'
+        run: dotnet restore CineMax.sln -p:NuGetAuditMode=all -warnaserror
       - name: Build, analyze and run unit tests
         run: >
           dotnet test CineMax.sln --configuration Release --no-restore
-          -p:AnalysisLevel=8.0-recommended
+          -warnaserror
           --collect 'XPlat Code Coverage' --results-directory TestResults
       - name: Upload .NET coverage
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

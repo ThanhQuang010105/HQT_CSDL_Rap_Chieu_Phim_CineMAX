@@ -1,5 +1,6 @@
 FROM mcr.microsoft.com/dotnet/sdk:8.0 AS build
 WORKDIR /src
+COPY Directory.Build.props ./
 COPY CineMax.Api/CineMax.Api.csproj CineMax.Api/
 RUN dotnet restore CineMax.Api/CineMax.Api.csproj
 COPY CineMax.Api/ CineMax.Api/

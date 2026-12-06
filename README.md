@@ -37,7 +37,7 @@ GitHub Actions chạy khi mở hoặc cập nhật Pull Request vào `develop` h
 | Build and test .NET | Quét NuGet (gồm thư viện phụ thuộc gián tiếp), phân tích C#, build Release, chạy unit test và xuất Cobertura. |
 | SQL Server integration and staff E2E | Dùng SQL Server thật để kiểm tra nhập tồn đầu kỳ (QL6), bán tại quầy và giao món (DV1–DV3). Chromium chạy luồng lưu tồn và luồng lập rồi hủy phiếu trước khi thu tiền. |
 
-Lỗi lint, lỗi test và cảnh báo thư viện mức cao hoặc nghiêm trọng làm job thất bại. Cảnh báo chất lượng mã .NET hiển thị trong log. Tải báo cáo coverage ở mục **Artifacts** của lần chạy. Coverage hiện dùng để đo mức kiểm thử ban đầu.
+Lỗi lint, lỗi test và cảnh báo trong quá trình restore/build .NET làm job thất bại. Bộ phân tích backend cố định ở mức 8.0-recommended và áp dụng cho cả API, unit test và build Docker. Quét npm chặn lỗ hổng từ mức high. Tải báo cáo coverage ở mục **Artifacts** của lần chạy. Coverage hiện dùng để đo mức kiểm thử ban đầu.
 
 Chạy lint và unit test từ gốc repo sau khi cài dependencies cho hai web.
 
