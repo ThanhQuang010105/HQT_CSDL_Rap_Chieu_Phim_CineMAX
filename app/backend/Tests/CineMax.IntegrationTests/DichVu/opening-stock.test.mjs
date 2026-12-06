@@ -68,6 +68,33 @@ function dong(ten, soLuong) {
   return { maSanPham: maSanPhamTheoTen.get(ten), soLuong };
 }
 
+test('quản lý chỉnh ngưỡng theo rạp, cảnh báo cả khi bằng ngưỡng và giữ nguyên số tồn', async () => {
+  const ma = Number(runSql(`SET NOCOUNT ON;
+    INSERT dbo.SAN_PHAM (TenSanPham, LoaiSanPham, DonViTinh, DonGia)
+    VALUES (N'CI Ngưỡng tồn kho', N'Nước', N'Ly', 39000);
+    SELECT CONVERT(INT, SCOPE_IDENTITY());`));
+  const endpoint = `${path}/san-pham/${ma}/muc-ton-toi-thieu`;
+  const patch = (session, mucTonToiThieu) => request(endpoint, { ...session, method: 'PATCH', body: { mucTonToiThieu } });
+  assert.equal((await patch({}, 5)).status, 401);
+  assert.equal((await patch(admin, 5)).status, 403);
+  assert.equal((await patch(qlA1, 5)).status, 404);
+  const chuaNhap = (await docKho(qlA1, 'nhap-dau-ky')).find(mon => mon.maSanPham === ma);
+  assert.equal(chuaNhap.mucTonToiThieu, null);
+  assert.equal(chuaNhap.duoiNguong, null);
+  await readJson(await nhap(qlA1, { maSanPham: ma, soLuong: 5 }), 200);
+  for (const invalid of [null, -1, 1.5, 2147483648])
+    assert.equal((await patch(qlA1, invalid)).status, 400);
+  for (const [muc, duoiNguong] of [[0, false], [4, false], [5, true], [6, true]]) {
+    await readJson(await patch(qlA1, muc), 200);
+    const row = (await docKho(qlA1)).find(mon => mon.maSanPham === ma);
+    assert.equal(row.soLuongTon, 5);
+    assert.equal(row.mucTonToiThieu, muc);
+    assert.equal(row.duoiNguong, duoiNguong);
+  }
+  assert.equal((await patch(qlB, 100)).status, 404);
+  assert.deepEqual(bienDong(maRapA, ma), [`${qlA1.maNhanVien}|Nhập đầu kỳ|5`]);
+});
+
 test('yêu cầu chưa đăng nhập bị 401, vai trò quản trị bị 403', async () => {
   const item = dong(tenKhong, 7);
   assert.equal((await request(path + '/ton-hien-tai')).status, 401);
