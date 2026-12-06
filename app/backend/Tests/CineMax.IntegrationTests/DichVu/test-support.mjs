@@ -18,13 +18,14 @@ export function runSql(sql) {
 }
 
 export async function request(endpoint, { cookie, body, method = body === undefined ? 'GET' : 'POST' } = {}) {
+  const multipart = body instanceof FormData;
   return fetch(new URL(endpoint, api), {
     method,
     headers: {
-      ...(body === undefined ? {} : { 'content-type': 'application/json' }),
+      ...(body === undefined || multipart ? {} : { 'content-type': 'application/json' }),
       ...(cookie ? { cookie } : {}),
     },
-    body: body === undefined ? undefined : JSON.stringify(body),
+    body: body === undefined || multipart ? body : JSON.stringify(body),
     redirect: 'error',
     signal: AbortSignal.timeout(15_000),
   });
