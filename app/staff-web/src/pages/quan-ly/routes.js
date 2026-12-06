@@ -2,11 +2,13 @@
 // (Hủy suất nằm trong màn hình Lịch chiếu: xử lý sự cố suất chiếu).
 import DoanhThu from './DoanhThu';
 import Kho from './Kho';
+import DanhMuc from './DanhMuc';
 
 export default [
   { id: 'quan-ly/lich-chieu', title: 'Lịch chiếu', icon: 'doc' },
   { id: 'quan-ly/uu-dai', title: 'Ưu đãi', icon: 'doc' },
-  { id: 'quan-ly/quan-ly-dich-vu', title: 'Danh mục', icon: 'grid' },
+  { id: 'quan-ly/quan-ly-dich-vu', title: 'Danh mục', icon: 'grid', component: DanhMuc,
+    hidePageHeading: true, headerTitle: 'Quản lý danh mục', stickyHeader: true },
   { id: 'quan-ly/ton-kho', title: 'Kho', icon: 'doc', component: Kho, hidePageHeading: true, headerTitle: 'Quản lý kho', stickyHeader: true },
   { id: 'quan-ly/nhan-vien', title: 'Nhân sự', icon: 'doc' },
   { id: 'quan-ly/doanh-thu', title: 'Doanh thu', icon: 'bars', component: DoanhThu },

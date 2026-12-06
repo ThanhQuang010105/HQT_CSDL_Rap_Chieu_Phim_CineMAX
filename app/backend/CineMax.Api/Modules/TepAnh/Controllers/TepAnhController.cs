@@ -1,0 +1,63 @@
+using CineMax.Api.Modules.TaiKhoan;
+using CineMax.Api.Modules.TepAnh.DTOs;
+using CineMax.Api.Modules.TepAnh.Services;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+
+namespace CineMax.Api.Modules.TepAnh.Controllers;
+
+[ApiController]
+[Route("api/tep-anh")]
+[Authorize(Roles = nameof(VaiTro.QuanLy))]
+[Consumes("multipart/form-data")]
+[RequestSizeLimit(GioiHanRequest)]
+[RequestFormLimits(MultipartBodyLengthLimit = GioiHanRequest)]
+[ProducesResponseType<AnhDaTaiDto>(StatusCodes.Status200OK)]
+[ProducesResponseType(StatusCodes.Status401Unauthorized)]
+[ProducesResponseType(StatusCodes.Status403Forbidden)]
+public sealed class TepAnhController(TepAnhService service) : ControllerBase
+{
+    private const long GioiHanRequest = TepAnhService.GioiHanTep + 64 * 1024;
+
+    [HttpPost("san-pham/{ma:int:min(1)}")]
+    public Task<IActionResult> TaiAnhSanPham(int ma, IFormFile? file, CancellationToken cancellationToken) =>
+        TaiAnh(LoaiDoiTuongAnh.SanPham, ma, file, cancellationToken);
+
+    [HttpPost("combo/{ma:int:min(1)}")]
+    public Task<IActionResult> TaiAnhCombo(int ma, IFormFile? file, CancellationToken cancellationToken) =>
+        TaiAnh(LoaiDoiTuongAnh.Combo, ma, file, cancellationToken);
+
+    [HttpPut("combo/{ma:int:min(1)}")]
+    public Task<IActionResult> CapNhatAnhCombo(int ma, IFormFile? file, CancellationToken cancellationToken) =>
+        TaiAnh(LoaiDoiTuongAnh.Combo, ma, file, cancellationToken);
+
+    [HttpPost("phim/{ma:int:min(1)}/poster")]
+    public Task<IActionResult> TaiPoster(int ma, IFormFile? file, CancellationToken cancellationToken) =>
+        TaiAnh(LoaiDoiTuongAnh.Phim, ma, file, cancellationToken);
+
+    private async Task<IActionResult> TaiAnh(
+        LoaiDoiTuongAnh loai, int ma, IFormFile? file, CancellationToken cancellationToken)
+    {
+        // Cookie nội bộ dùng trên cùng origin, kể cả khi đi qua proxy Vite.
+        if (Request.Headers["Sec-Fetch-Site"].ToString() is "cross-site" or "same-site")
+            return StatusCode(StatusCodes.Status403Forbidden);
+
+        var ketQua = await service.TaiAnhAsync(loai, ma, file, cancellationToken);
+        if (ketQua.Anh is { } anh) return Ok(anh);
+
+        var (status, message) = ketQua.MaKetQua switch
+        {
+            MaKetQuaTaiAnh.ThieuTep => (400, "Chọn một file ảnh để tải lên."),
+            MaKetQuaTaiAnh.TepQuaLon => (413, "File ảnh vượt quá 5 MiB."),
+            MaKetQuaTaiAnh.DinhDangKhongHoTro => (415, "Chỉ hỗ trợ ảnh tĩnh JPEG, PNG hoặc WebP."),
+            MaKetQuaTaiAnh.AnhKhongHopLe => (400, "File ảnh bị lỗi hoặc không đọc được."),
+            MaKetQuaTaiAnh.KichThuocKhongHopLe => (400, "Mỗi cạnh tối đa 4.096 px và tổng kích thước tối đa 12 triệu điểm ảnh."),
+            MaKetQuaTaiAnh.KhongTimThay => (404, "Sản phẩm, combo hoặc phim không còn tồn tại."),
+            MaKetQuaTaiAnh.ChuaCauHinhR2 => (503, "Máy chủ chưa cấu hình nơi lưu ảnh R2."),
+            MaKetQuaTaiAnh.LoiTaiLenR2 => (502, "Không tải được ảnh lên R2. Vui lòng thử lại."),
+            MaKetQuaTaiAnh.ChuaXacNhanLuu => (503, "Chưa xác minh được kết quả lưu ảnh. Kiểm tra ảnh hiện tại trước khi tải lại."),
+            _ => (500, "Không lưu được thông tin ảnh.")
+        };
+        return StatusCode(status, new { maKetQua = ketQua.MaKetQua.ToString(), message });
+    }
+}

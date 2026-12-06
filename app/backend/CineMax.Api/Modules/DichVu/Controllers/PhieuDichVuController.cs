@@ -102,7 +102,7 @@ namespace CineMax.Api.Modules.DichVu.Controllers
             return coNhanVien && coCumRap && maNhanVien > 0 && maCumRap > 0;
         }
 
-        private IActionResult TraLoiThatBai(string maKetQua) => maKetQua switch
+        private ObjectResult TraLoiThatBai(string maKetQua) => maKetQua switch
         {
             KetQuaPhieuDichVu.DuLieuKhongHopLe => BadRequest(new { maKetQua, message = "Món hoặc số lượng trong phiếu không hợp lệ." }),
             "KHONG_DU_TON" => Conflict(new { maKetQua, message = "Một hoặc nhiều món không đủ tồn kho." }),

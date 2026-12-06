@@ -48,6 +48,11 @@ services:
         condition: service_completed_successfully
     environment:
       ConnectionStrings__CineMaxDB: 'Server=db,1433;Database=CineMaxDB;User ID=sa;Password="${CINEMAX_SQL_PASSWORD:?Set CINEMAX_SQL_PASSWORD in .env}";Encrypt=True;TrustServerCertificate=True;'
+      R2__AccountId: ${R2__AccountId:-}
+      R2__AccessKeyId: ${R2__AccessKeyId:-}
+      R2__SecretAccessKey: ${R2__SecretAccessKey:-}
+      R2__BucketName: ${R2__BucketName:-}
+      R2__PublicUrl: ${R2__PublicUrl:-}
     ports:
       - "127.0.0.1:5090:8080"
 

@@ -1,13 +1,13 @@
 # CineMax
 
-Hai frontend ReactJS + Tailwind dùng chung một API ASP.NET Core 8 và SQL Server. Backend có một project, chia theo bảy module. C# gọi stored procedure bằng ADO.NET.
+Hai frontend ReactJS + Tailwind dùng chung một API ASP.NET Core 8 và SQL Server. Backend có một project, chia theo module nghiệp vụ và có module Tệp ảnh dùng chung. C# gọi stored procedure bằng ADO.NET.
 
 | Đường dẫn | Nội dung |
 |---|---|
 | app/customer-web | Web khách hàng |
 | app/staff-web | Web nhân viên, quản lý, quản trị, kỹ thuật và demo T1/T2 |
 | app/backend/CineMax.sln | Solution của backend |
-| app/backend/CineMax.Api/Modules | TaiKhoan, Rap, DatVe, Quay, NhanSu, BaoCao, DichVu |
+| app/backend/CineMax.Api/Modules | TaiKhoan, Rap, DatVe, Quay, NhanSu, BaoCao, DichVu, TepAnh |
 | app/backend/Tests | Unit test .NET và kiểm thử tích hợp SQL Server |
 | app/_legacy-winforms | Mã phiên WinForms lưu tham khảo |
 | sql | Script chung và bốn thư mục schema theo phân công |
@@ -37,7 +37,7 @@ GitHub Actions chạy khi mở hoặc cập nhật Pull Request vào `develop` h
 | Build and test .NET | Quét NuGet (gồm thư viện phụ thuộc gián tiếp), phân tích C#, build Release, chạy unit test và xuất Cobertura. |
 | SQL Server integration and staff E2E | Dùng SQL Server thật để kiểm tra nhập tồn đầu kỳ (QL6), bán tại quầy và giao món (DV1–DV3), lập phiếu đặt vé & giữ ghế đồng thời (TV2). Chromium chạy luồng lưu tồn và luồng lập rồi hủy phiếu trước khi thu tiền. |
 
-Lỗi lint, lỗi test và cảnh báo thư viện mức cao hoặc nghiêm trọng làm job thất bại. Cảnh báo chất lượng mã .NET hiển thị trong log. Tải báo cáo coverage ở mục **Artifacts** của lần chạy. Coverage hiện dùng để đo mức kiểm thử ban đầu.
+Lỗi lint, lỗi test và cảnh báo trong quá trình restore/build .NET làm job thất bại. Bộ phân tích backend cố định ở mức 8.0-recommended và áp dụng cho cả API, unit test và build Docker. Quét npm chặn lỗ hổng từ mức high. Tải báo cáo coverage ở mục **Artifacts** của lần chạy. Coverage hiện dùng để đo mức kiểm thử ban đầu.
 
 Chạy lint và unit test từ gốc repo sau khi cài dependencies cho hai web.
 
@@ -49,12 +49,12 @@ npm --prefix app/staff-web run test:coverage
 dotnet test app/backend/CineMax.sln --configuration Release --collect "XPlat Code Coverage"
 ~~~
 
-Kiểm thử tích hợp và E2E dùng cùng một database kiểm thử mới. Để chạy lại trên máy, dùng Compose project có tiền tố `cinemax-ci-`, đợi endpoint `/api/dichvu/ping` trả thành công rồi chạy hai bộ test SQL Server theo thứ tự bên dưới để nạp dữ liệu cho Chromium. `CINEMAX_TEST_API` dùng để chỉ đến đúng API của project kiểm thử nếu đổi cổng mặc định. Tránh dùng volume chứa dữ liệu phát triển cho các ca kiểm thử này.
+Kiểm thử tích hợp và E2E dùng cùng một database kiểm thử mới. Dùng Node.js 22 trở lên và Compose project có tiền tố `cinemax-ci-`. Đợi endpoint `/api/dichvu/ping` trả thành công rồi chạy integration test trước E2E để chuẩn bị dữ liệu cho Chromium. Nếu đổi cổng API, đặt `CINEMAX_TEST_API` trỏ vào project kiểm thử.
+
+CI tự tìm mọi file `*.test.mjs` trong `app/backend/Tests/CineMax.IntegrationTests/`, kể cả các thư mục con. Mỗi bộ test tự chuẩn bị dữ liệu riêng. Các bộ chạy tuần tự vì dùng chung SQL Server kiểm thử.
 
 ~~~powershell
-node --test app/backend/Tests/CineMax.IntegrationTests/DichVu/opening-stock.test.mjs
-node --test app/backend/Tests/CineMax.IntegrationTests/DichVu/service-counter.test.mjs
-node --test app/backend/Tests/CineMax.IntegrationTests/DatVe/create-booking.test.mjs
+node --test --test-concurrency=1 "app/backend/Tests/CineMax.IntegrationTests/**/*.test.mjs"
 npm --prefix app/staff-web exec -- playwright install chromium
 npm --prefix app/staff-web run test:e2e
 ~~~
@@ -79,7 +79,7 @@ Compose chờ SQL Server sẵn sàng, tạo bảng và nạp dữ liệu đăng 
 - **Debug API trên máy** bằng cách dừng API trong Docker với `docker compose stop api`. Nếu chưa khởi tạo database, chạy `docker compose up db-init` và đợi thông báo dịch vụ `db-init` thoát với mã `0`. Cấu hình biến môi trường `ConnectionStrings__CineMaxDB` cho tiến trình .NET với server `127.0.0.1,14333`, database `CineMaxDB`, tài khoản SQL ở trên và `TrustServerCertificate=True`. Chạy API trên cổng `5090` như bước 2.
 - **Dừng môi trường** bằng `docker compose down`. Database được giữ trong volume `sql-data`. Khi schema thay đổi, áp dụng script cập nhật cho database đang dùng.
 
-Nếu `CineMaxDB` đã tồn tại, chạy [script metadata ảnh](sql/00_contracts/02_tep_anh.sql) trong SSMS để thêm bảng `TEP_ANH` và các khóa ngoại.
+Nếu `CineMaxDB` đã tồn tại, chạy [script metadata ảnh](sql/00_contracts/02_tep_anh.sql) rồi [script thủ tục gắn ảnh](sql/00_contracts/03_thu_tuc_tep_anh.sql) trong SSMS. Có thể chạy lại cả hai script trên cùng database.
 
 ## Chạy trên máy phát triển
 
@@ -88,9 +88,10 @@ Cần .NET 8 SDK/ASP.NET Core Runtime 8, Node.js 22.13 trở lên và npm. Chạ
 1. Với database mới, mở SSMS và chạy lần lượt các file sau, đợi mỗi file chạy thành công trước khi sang file kế tiếp.
    1. `sql/00_contracts/00_create_database.sql` tạo CineMaxDB và các schema.
    2. `sql/00_contracts/01_taoCSDL.sql` tạo bảng và ràng buộc.
-   3. `sql/00_contracts/02_tep_anh.sql` tạo bảng metadata ảnh và các khóa ngoại.
-   4. `sql/dv/01_nhan_vien_mau_va_dang_nhap.sql` tạo dữ liệu mẫu và các stored procedure xác thực nhân viên.
-   5. `sql/rap/01_giu_ghe.sql`, `sql/datve/01_khach_hang_va_suat_mau.sql`, `sql/datve/02_lap_phieu_giu_ghe.sql` cài stub giữ ghế, dữ liệu khách hàng/suất mẫu và các thủ tục lập phiếu đặt vé online.
+   3. `sql/00_contracts/02_tep_anh.sql` tạo bảng metadata ảnh Cloudflare R2 và liên kết với sản phẩm, combo và phim.
+   4. `sql/00_contracts/03_thu_tuc_tep_anh.sql` cài thủ tục tra và gắn ảnh.
+   5. `sql/dv/01_nhan_vien_mau_va_dang_nhap.sql` tạo dữ liệu mẫu và các stored procedure xác thực nhân viên.
+   6. `sql/rap/01_giu_ghe.sql`, `sql/datve/01_khach_hang_va_suat_mau.sql`, `sql/datve/02_lap_phieu_giu_ghe.sql` cài stub giữ ghế, dữ liệu khách hàng/suất mẫu và các thủ tục lập phiếu đặt vé online.
 2. Kiểm tra connection string trong `app/backend/CineMax.Api/appsettings.json`. Chạy backend ở terminal riêng:
 
 ~~~powershell
@@ -131,6 +132,22 @@ Giờ trong bảng là giờ Việt Nam. Khi chạy script mẫu, SQL tạo các
 
 API: `POST /api/auth/nhan-vien/login`, `POST /api/auth/logout`, `GET /api/auth/me` (cookie `cinemax.nv`). Sidebar và header của từng vai trò cấu hình ở `app/staff-web/src/layout/roles.js` và `src/pages/*/routes.js`.
 
+## API tải ảnh danh mục
+
+Điền năm biến `R2__*` trong `.env` theo [mẫu cấu hình](.env.example). Dùng khóa **Object Read & Write** giới hạn trong bucket ảnh. `R2__PublicUrl` là địa chỉ dùng để hiển thị ảnh, ví dụ URL `r2.dev` khi phát triển hoặc tên miền riêng của bucket. Chạy `docker compose up -d --build api` để dựng lại API với cấu hình mới. Khi chạy bằng `dotnet run`, đặt các biến môi trường cho tiến trình .NET.
+
+Đăng nhập bằng tài khoản **Quản lý đang trong ca**, sau đó gửi `POST` với kiểu `multipart/form-data` và trường `file`.
+
+| Endpoint | Ảnh được gắn |
+|---|---|
+| `/api/tep-anh/san-pham/{ma}` | Ảnh đại diện sản phẩm |
+| `/api/tep-anh/combo/{ma}` | Ảnh đại diện combo |
+| `/api/tep-anh/phim/{ma}/poster` | Poster phim |
+
+Để cập nhật ảnh đại diện combo, gửi `PUT /api/tep-anh/combo/{ma}` với cùng trường `file`. Đọc lại `objectKey` của ảnh mới từ phản hồi hoặc API danh mục combo.
+
+API nhận ảnh tĩnh JPEG, PNG hoặc WebP, tối đa 5 MiB. Mỗi cạnh tối đa 4.096 px và tổng tối đa 12 triệu điểm ảnh. Ảnh được chuyển sang WebP rồi tải lên R2. Khi thành công, API trả mã ảnh, URL và metadata. API trả `503` nếu chưa cấu hình R2.
+
 ## Cài SQL cho màn bán tại quầy
 
 Sau khi tạo bảng và nạp tài khoản mẫu bằng Compose hoặc SSMS, mở database `CineMaxDB` trong SSMS và thực hiện các bước sau.
@@ -160,6 +177,12 @@ GO
 ~~~
 
 Để thử, đăng nhập bằng tài khoản dịch vụ đang trong ca. Cụm rạp của ca cần có ít nhất một món đang bán với tồn kho dương. Mở **Bán tại quầy**, ghi lại số lượng có thể bán, lập phiếu mua riêng rồi hủy phiếu. Số lượng phải giảm khi lập phiếu và trở về mức ban đầu sau khi hủy.
+
+Để thử bán tại quầy, lập thêm một phiếu rồi chọn **Tiếp tục thanh toán**. Sau khi nhận tiền và giao món, bấm **Xác nhận thu tiền và giao món**. Hệ thống tạo hóa đơn và ghi **Đã giao** cùng thời điểm. Bấm **Phiếu mới** để phục vụ khách tiếp theo. Tồn kho được cập nhật khi lập phiếu.
+
+Màn **Giao hàng** dùng cho khách đến nhận món theo hóa đơn đã thanh toán. Nhập mã hóa đơn (ví dụ `HD-123`), đối chiếu món rồi bấm **Xác nhận đã giao**. Hóa đơn bán tại quầy vừa hoàn tất sẽ hiển thị trạng thái **Đã giao** khi tra cứu.
+
+Để demo chuyển khoản, chạy API với `ASPNETCORE_ENVIRONMENT=Development` và chọn **Chuyển khoản QR**. Nút **Mô phỏng thu tiền và giao món** tạo hóa đơn QR giả lập và ghi **Đã giao**. Chuyển khoản thực tế cần tích hợp cổng thanh toán.
 
 ## Build
 

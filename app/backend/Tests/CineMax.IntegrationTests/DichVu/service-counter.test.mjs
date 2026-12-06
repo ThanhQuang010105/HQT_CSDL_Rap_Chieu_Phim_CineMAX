@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { before, test } from 'node:test';
 import { setTimeout } from 'node:timers/promises';
-import { login, readJson, request, runSql } from './test-support.mjs';
+import { installServiceCounterProcedures, login, readJson, request, runSql } from './test-support.mjs';
 
 const path = '/api/dichvu';
 const choThu = 'Chờ thanh toán';
@@ -111,10 +111,7 @@ function kiemTraHoaDonDaThu(maHoaDon, soTien, phuongThuc) {
 }
 
 before(async () => {
-  const files = ['02_phieu_dich_vu.sql', '03_danh_muc_tai_quay.sql', '04_thanh_toan_va_giao_mon.sql'];
-  for (const file of files) {
-    runSql(readFileSync(new URL('../../../../../sql/dv/' + file, import.meta.url)));
-  }
+  installServiceCounterProcedures();
   const rows = runSql(readFileSync(new URL('./service-counter.fixture.sql', import.meta.url)));
   hoaDonMau = Object.fromEntries(rows.split(/\r?\n/).map(line => {
     const [ten, ...giaTri] = line.split('|');

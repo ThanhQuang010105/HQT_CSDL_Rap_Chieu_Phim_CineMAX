@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
+import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
 const repo = fileURLToPath(new URL('../../../../../', import.meta.url));
@@ -17,14 +18,21 @@ export function runSql(sql) {
   return result.stdout.trim();
 }
 
+export function installServiceCounterProcedures() {
+  for (const file of ['02_phieu_dich_vu.sql', '03_danh_muc_tai_quay.sql', '04_thanh_toan_va_giao_mon.sql']) {
+    runSql(readFileSync(new URL('../../../../../sql/dv/' + file, import.meta.url), 'utf8'));
+  }
+}
+
 export async function request(endpoint, { cookie, body, method = body === undefined ? 'GET' : 'POST' } = {}) {
+  const multipart = body instanceof FormData;
   return fetch(new URL(endpoint, api), {
     method,
     headers: {
-      ...(body === undefined ? {} : { 'content-type': 'application/json' }),
+      ...(body === undefined || multipart ? {} : { 'content-type': 'application/json' }),
       ...(cookie ? { cookie } : {}),
     },
-    body: body === undefined ? undefined : JSON.stringify(body),
+    body: body === undefined || multipart ? body : JSON.stringify(body),
     redirect: 'error',
     signal: AbortSignal.timeout(15_000),
   });

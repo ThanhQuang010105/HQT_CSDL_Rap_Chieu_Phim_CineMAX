@@ -44,7 +44,7 @@ public class TaiKhoanRepository
 
         var r = dt.Rows[0];
         return new TaiKhoanNhanVien(
-            r.Int("MaNhanVien"), r.Str("HoTen"), r.Str("LoaiNV"), r.Str("ChucVu"),
+            r.GetInt32("MaNhanVien"), r.Str("HoTen"), r.Str("LoaiNV"), r.Str("ChucVu"),
             r.Str("TrangThai"), r.Str("TrangThaiTaiKhoan"), r.Str("MatKhauMaHoa"),
             r.NullableInt("MaCumRap"),
             r.Field<string?>("TenCumRap"), r.NullableDate("BatDauSapToi"), r.NullableDate("KetThucSapToi"),
