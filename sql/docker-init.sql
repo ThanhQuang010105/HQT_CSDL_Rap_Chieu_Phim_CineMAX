@@ -7,6 +7,9 @@ GO
 :r /sql/00_contracts/02_tep_anh.sql
 :r /sql/dv/01_nhan_vien_mau_va_dang_nhap.sql
 :r /sql/dv/05_nhap_ton_dau_ky.sql
+:r /sql/rap/01_giu_ghe.sql
+:r /sql/datve/01_khach_hang_va_suat_mau.sql
+:r /sql/datve/02_lap_phieu_giu_ghe.sql
 
 COMMIT TRANSACTION;
 GO
