@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { login } from '../api/auth';
+import Icon from './Icon';
 
 const inputBase = 'h-12 w-full rounded-lg border border-line bg-white text-sm text-ink outline-none transition-shadow placeholder:text-muted/80 ';
 const inputFocus = 'focus:border-brand focus:ring-2 focus:ring-brand/20';
@@ -24,43 +25,73 @@ export default function LoginForm({ onSuccess }) {
     }
   }
 
-  return <div className="flex min-h-screen flex-col items-center justify-center px-4 py-10">
-    <div className="mb-6 flex items-center gap-[14px]">
-      <span className="grid h-11 w-11 place-items-center rounded-[10px] bg-brand text-[26px] font-bold leading-none text-white">C</span>
-      <span className="text-[32px] font-bold leading-none tracking-tight text-ink">CineMax</span>
+  return <main className="flex min-h-screen items-center justify-center bg-canvas px-4 py-6 sm:px-8 sm:py-10">
+    <div className="grid w-full max-w-[1080px] overflow-hidden rounded-3xl border border-line bg-white shadow-[0_16px_64px_-24px_rgba(17,29,50,0.24)] md:min-h-[620px] md:grid-cols-[44%_56%]">
+      <section className="relative isolate flex flex-col overflow-hidden bg-navy px-8 py-8 text-white sm:px-10 md:py-10">
+        <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10 opacity-40 [background:repeating-linear-gradient(128deg,transparent,transparent_58px,rgba(174,187,208,0.08)_59px,transparent_60px)]" />
+        <header>
+          <img src="/cinemax-logo.svg" alt="CineMax" width="256" height="48" className="h-auto w-[232px] max-w-full" />
+        </header>
+
+        <div aria-hidden="true" className="mx-auto mb-6 mt-9 hidden w-full max-w-[300px] md:block">
+          <div className="rounded-xl border-2 border-navy-line bg-[#1a2a43] p-3 shadow-lg">
+            <div className="flex aspect-[2/1] items-center justify-center rounded bg-navy-active">
+              <svg viewBox="0 0 48 48" className="h-14 w-14 text-[#d9aa52]" fill="currentColor"><path d="M12 6v36l30-18z" /></svg>
+            </div>
+          </div>
+          <div className="mx-auto mt-6 grid w-[90%] grid-cols-6 gap-x-3 gap-y-3">
+            {Array.from({ length: 18 }, (_, index) => <div key={index} className="h-[22px] rounded-t-[7px] bg-navy-line shadow-[inset_0_-6px_0_0_#26364f]" />)}
+          </div>
+        </div>
+
+        <div className="mt-7 md:mt-auto">
+          <h2 className="max-w-[340px] text-[23px] font-semibold leading-[1.5] tracking-tight sm:text-[26px]">Vận hành rạp chiếu phim trên một nền tảng.</h2>
+          <p className="mt-3 text-[13px] leading-6 text-navy-text">Bán vé · Dịch vụ · Quản lý · Nhân sự</p>
+        </div>
+        <p className="mt-8 hidden text-xs leading-5 text-navy-text md:block">CineMax Cinema Management System</p>
+      </section>
+
+      <section className="flex flex-col px-6 pb-7 pt-9 sm:px-10 md:px-12 md:pt-16 lg:px-[76px]">
+        <div className="flex flex-1 items-center">
+          <form onSubmit={submit} noValidate aria-labelledby="login-title" className="w-full">
+            <h1 id="login-title" className="text-[30px] font-bold leading-tight tracking-tight text-ink sm:text-[32px]">Đăng nhập</h1>
+            <p className="mb-8 mt-2 text-sm leading-6 text-muted">Chào mừng bạn trở lại CineMax.</p>
+
+            <label htmlFor="username" className="mb-2 block text-sm font-medium text-ink">Tên đăng nhập</label>
+            <div className="relative">
+              <span className="pointer-events-none absolute inset-y-0 left-3 flex items-center text-muted/70"><Icon name="user" className="h-5 w-5" /></span>
+              <input id="username" name="username" type="text" autoFocus autoComplete="username" spellCheck={false}
+                autoCapitalize="none" placeholder="Nhập tên đăng nhập" required maxLength={50}
+                className={inputBase + inputFocus + ' pl-11 pr-4'} />
+            </div>
+
+            <label htmlFor="password" className="mb-2 mt-5 block text-sm font-medium text-ink">Mật khẩu</label>
+            <div className="flex h-12 w-full items-center rounded-lg border border-line bg-white transition-shadow focus-within:border-brand focus-within:ring-2 focus-within:ring-brand/20">
+              <span className="ml-3 flex items-center text-muted/70"><Icon name="lock" className="h-5 w-5" /></span>
+              <input id="password" name="password" type={show ? 'text' : 'password'} autoComplete="current-password"
+                placeholder="Nhập mật khẩu" required maxLength={100}
+                className="h-full min-w-0 flex-1 bg-transparent pl-3 text-sm text-ink outline-none placeholder:text-muted/80" />
+              <button type="button" onClick={() => setShow(v => !v)} aria-pressed={show} aria-controls="password"
+                aria-label={show ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}
+                className="mr-0.5 flex h-11 w-11 shrink-0 items-center justify-center rounded-md text-muted hover:bg-canvas hover:text-brand focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/40">
+                <Icon name={show ? 'eyeOff' : 'eye'} className="h-5 w-5" />
+              </button>
+            </div>
+
+            {error && <div role="alert" className="mt-5 flex items-start gap-2 rounded-lg bg-danger-soft px-3 py-3 text-sm leading-6 text-danger">
+              <Icon name="cancel" className="mt-0.5 h-5 w-5" />
+              <span>{error}</span>
+            </div>}
+
+            <button type="submit" disabled={busy}
+              className="mt-7 h-[50px] w-full rounded-lg bg-brand text-sm font-semibold text-white transition-colors hover:bg-brand-dark focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/40 focus-visible:ring-offset-2 disabled:cursor-wait disabled:opacity-70">
+              {busy ? 'Đang đăng nhập…' : 'Đăng nhập'}
+            </button>
+            <p className="mt-6 text-center text-xs leading-5 text-muted">Dành cho nhân viên và quản lý CineMax</p>
+          </form>
+        </div>
+        <footer className="mt-8 text-center text-xs leading-5 text-muted">© {new Date().getFullYear()} CineMax</footer>
+      </section>
     </div>
-
-    <form onSubmit={submit} noValidate className="w-full max-w-[480px] rounded-xl border border-line bg-white p-8 sm:px-10 sm:pb-[37px] sm:pt-10">
-      <h1 className="mb-10 text-[28px] font-bold leading-tight tracking-tight text-ink">Đăng nhập</h1>
-
-      <label htmlFor="username" className="mb-[10px] block text-sm font-bold text-ink">Tên đăng nhập</label>
-      <input id="username" name="username" type="text" autoFocus autoComplete="username" spellCheck={false}
-        autoCapitalize="none" placeholder="Nhập tên đăng nhập" required maxLength={50}
-        className={inputBase + inputFocus + ' px-4'} />
-
-      <label htmlFor="password" className="mb-[10px] mt-[43px] block text-sm font-bold text-ink">Mật khẩu</label>
-      <div className={'flex h-12 w-full items-center rounded-lg border border-line bg-white transition-shadow focus-within:border-brand focus-within:ring-2 focus-within:ring-brand/20'}>
-        <input id="password" name="password" type={show ? 'text' : 'password'} autoComplete="current-password"
-          placeholder="Nhập mật khẩu" required maxLength={100}
-          className="h-full min-w-0 flex-1 rounded-l-lg bg-transparent px-4 text-sm text-ink outline-none placeholder:text-muted/80" />
-        <button type="button" onClick={() => setShow(v => !v)} aria-pressed={show}
-          className="my-2 flex h-8 w-[74px] shrink-0 items-center justify-center border-l border-line text-sm font-bold text-brand hover:text-brand-dark focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/40">
-          {show ? 'Ẩn' : 'Hiện'}
-        </button>
-      </div>
-
-      {error && <div role="alert" className="mt-[34px] flex items-center gap-3 rounded-lg bg-danger-soft px-4 py-[22px] text-sm text-danger">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" className="h-5 w-5 shrink-0" aria-hidden="true">
-          <circle cx="12" cy="12" r="9" /><path d="M12 7.5v5.5" /><circle cx="12" cy="16.5" r=".6" fill="currentColor" />
-        </svg>
-        <span>{error}</span>
-      </div>}
-
-      <button type="submit" disabled={busy}
-        className={'h-[52px] w-full rounded-lg bg-brand text-sm font-bold text-white transition-colors hover:bg-brand-dark focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/40 focus-visible:ring-offset-2 disabled:cursor-wait disabled:opacity-70 ' + (error ? 'mt-[28px]' : 'mt-[46px]')}>
-        {busy ? 'Đang đăng nhập…' : 'Đăng nhập'}
-      </button>
-      <p className="mt-[15px] text-center text-[13px] text-muted">Nhấn Enter để đăng nhập</p>
-    </form>
-  </div>;
+  </main>;
 }
