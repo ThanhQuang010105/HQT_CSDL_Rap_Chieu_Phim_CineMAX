@@ -5,6 +5,7 @@ import { before, test } from 'node:test';
 import { installServiceCounterProcedures, login, readJson, request, runSql } from './test-support.mjs';
 
 const catalog = '/api/dichvu/quan-ly/danh-muc/san-pham';
+const comboCatalog = '/api/dichvu/quan-ly/danh-muc/combo';
 const counter = '/api/dichvu/danh-muc';
 const nuoc = 'CI Danh mục Nước ngọt';
 const sanPhamMoi = {
@@ -181,4 +182,142 @@ test('QL4 · sửa giá, ngừng bán lẻ và bán lại mà vẫn giữ combo 
       },
     }), 200);
   }
+});
+
+test('QL5 · chỉ quản lý được xem, tạo, sửa và đổi trạng thái combo', async () => {
+  const { maSanPham } = await findProduct(nuoc);
+  const body = { tenCombo: 'CI Combo phân quyền', giaCombo: 75000, thanhPhan: [{ maSanPham, soLuong: 2 }] };
+  const operations = [
+    [comboCatalog, 'GET'],
+    [`${comboCatalog}/1`, 'GET'],
+    [comboCatalog, 'POST', body],
+    [`${comboCatalog}/1`, 'PUT', body],
+    [`${comboCatalog}/1/trang-thai`, 'PATCH', { trangThai: 'Ngừng bán' }],
+  ];
+  for (const [path, method, payload] of operations) {
+    assert.equal((await request(path, { method, body: payload })).status, 401);
+    for (const session of [clerk, admin]) {
+      assert.equal((await request(path, { ...session, method, body: payload })).status, 403);
+    }
+  }
+});
+
+test('QL5 · chỉ quản lý được cập nhật ảnh combo và tệp sai giữ ảnh hiện tại', async () => {
+  const { maSanPham } = await readJson(await request(catalog, {
+    ...manager, body: { ...sanPhamMoi, tenSanPham: 'CI Sản phẩm cho combo thử ảnh ' + randomUUID() },
+  }), 201);
+  const { maCombo } = await readJson(await request(comboCatalog, {
+    ...manager, body: { tenCombo: 'CI Combo thử ảnh', giaCombo: 65000, thanhPhan: [{ maSanPham, soLuong: 2 }] },
+  }), 201);
+  const objectKey = `dich-vu/combo/${maCombo}/anh-cu.webp`;
+  const maAnh = Number(runSql(`
+    SET NOCOUNT ON;
+    BEGIN TRANSACTION;
+    EXEC dbo.sp_GanTepAnh @LoaiDoiTuong = 2, @MaDoiTuong = ${maCombo},
+        @Bucket = 'cinemax-ci', @ObjectKey = '${objectKey}', @LoaiMime = 'image/webp',
+        @DungLuongByte = 500, @ChieuRongPx = 64, @ChieuCaoPx = 64, @TenTepGoc = N'anh-cu.webp';
+    COMMIT TRANSACTION;
+  `));
+  assert.ok(maAnh > 0);
+
+  const url = `/api/tep-anh/combo/${maCombo}`;
+  const file = new FormData();
+  file.append('file', new Blob(['không phải ảnh'], { type: 'text/plain' }), 'tep.txt');
+  assert.equal((await request(url, { method: 'PUT', body: file })).status, 401);
+  assert.equal((await request(url, { ...clerk, method: 'PUT', body: file })).status, 403);
+  assert.equal((await request(url, { ...manager, method: 'PUT', body: file })).status, 415);
+
+  const combo = await readJson(await request(`${comboCatalog}/${maCombo}`, manager), 200);
+  assert.equal(combo.maAnhDaiDien, maAnh);
+  assert.equal(combo.objectKey, objectKey);
+});
+
+test('QL5 · quản lý thành phần, lọc theo trạng thái và bảo toàn combo khi sửa sai', async () => {
+  const { maSanPham } = await findProduct(nuoc);
+  const { maSanPham: maLy } = await readJson(await request(catalog, {
+    ...manager, body: { ...sanPhamMoi, tenSanPham: 'CI Ly cho combo ' + randomUUID() },
+  }), 201);
+  const body = {
+    tenCombo: 'CI Combo hai món ' + randomUUID(), giaCombo: 75000, moTa: '  Combo thử nghiệm  ',
+    thanhPhan: [{ maSanPham, soLuong: 2 }, { maSanPham: maLy, soLuong: 1 }, { maSanPham, soLuong: 3 }],
+  };
+  const created = await request(comboCatalog, { ...manager, body });
+  const { maCombo } = await readJson(created, 201);
+  const path = `${comboCatalog}/${maCombo}`;
+  assert.equal(new URL(created.headers.get('location')).pathname, path);
+  const readCombo = () => request(path, manager).then(res => readJson(res, 200));
+  const saveCombo = payload => request(path, { ...manager, method: 'PUT', body: payload });
+  const setComboStatus = trangThai => request(`${path}/trang-thai`, { ...manager, method: 'PATCH', body: { trangThai } });
+  const listCombos = trangThai => request(`${comboCatalog}?${new URLSearchParams({ tuKhoa: body.tenCombo, trangThai })}`, manager)
+    .then(res => readJson(res, 200));
+
+  const original = await readCombo();
+  assert.equal(original.trangThai, 'Đang bán');
+  assert.equal(original.moTa, 'Combo thử nghiệm');
+  assert.equal(original.giaComboVanBan, '75000.00');
+  assert.equal(original.objectKey, null);
+  assert.deepEqual(original.thanhPhan.map(row => [row.maSanPham, row.soLuong]), [[maSanPham, 5], [maLy, 1]]);
+  assert.deepEqual(await listCombos('Đang bán'), [original]);
+  for (const invalid of [
+    { giaCombo: 0 }, { giaCombo: 75000.001 }, { thanhPhan: [] }, { thanhPhan: [null] },
+    { thanhPhan: [{ maSanPham, soLuong: 0 }] },
+    { thanhPhan: [{ maSanPham: 2147483647, soLuong: 1 }] },
+    { thanhPhan: [{ maSanPham, soLuong: 2147483647 }, { maSanPham, soLuong: 1 }] },
+  ]) {
+    const invalidBody = { ...body, tenCombo: 'CI Combo không được lưu', ...invalid };
+    assert.equal((await saveCombo(invalidBody)).status, 400);
+    assert.equal((await request(comboCatalog, { ...manager, body: invalidBody })).status, 400);
+  }
+  assert.deepEqual(await readCombo(), original);
+  const duLieuLoi = new URLSearchParams({ tuKhoa: 'CI Combo không được lưu' });
+  assert.deepEqual(await readJson(await request(`${comboCatalog}?${duLieuLoi}`, manager), 200), []);
+
+  await readJson(await setComboStatus('Ngừng bán'), 200);
+  assert.deepEqual(await listCombos('Đang bán'), []);
+  await readJson(await saveCombo({ ...body, giaCombo: 79000, moTa: '', thanhPhan: [{ maSanPham: maLy, soLuong: 2 }] }), 200);
+  const changed = await readCombo();
+  assert.equal(changed.trangThai, 'Ngừng bán');
+  assert.equal(changed.giaCombo, 79000);
+  assert.equal(changed.moTa, null);
+  assert.deepEqual(changed.thanhPhan.map(row => [row.maSanPham, row.soLuong]), [[maLy, 2]]);
+  assert.deepEqual(await listCombos('Ngừng bán'), [changed]);
+  assert.equal((await setComboStatus('Hủy')).status, 400);
+  await readJson(await setComboStatus('Đang bán'), 200);
+  assert.equal((await readCombo()).trangThai, 'Đang bán');
+  assert.equal((await request(`${comboCatalog}/2147483647`, manager)).status, 404);
+  assert.equal((await request(`${comboCatalog}/2147483647`, { ...manager, method: 'PUT', body })).status, 404);
+  assert.equal((await request(`${comboCatalog}/2147483647/trang-thai`, {
+    ...manager, method: 'PATCH', body: { trangThai: 'Đang bán' },
+  })).status, 404);
+});
+
+test('QL5 · đổi công thức và ngừng bán vẫn hoàn đúng tồn đã trừ cho phiếu cũ', async () => {
+  const { maSanPham } = await findProduct(nuoc);
+  const body = {
+    tenCombo: 'CI Combo đổi công thức ' + randomUUID(), giaCombo: 65000,
+    thanhPhan: [{ maSanPham, soLuong: 2 }],
+  };
+  const { maCombo } = await readJson(await request(comboCatalog, { ...manager, body }), 201);
+  const path = `${comboCatalog}/${maCombo}`;
+  const stock = () => Number(runSql(`SET NOCOUNT ON;
+    SELECT k.SoLuongTon FROM dbo.TON_KHO k
+    JOIN dbo.CUM_RAP r ON r.MaCumRap = k.MaCumRap
+    WHERE k.MaSanPham = ${maSanPham} AND r.TenCumRap = N'CineMax CI Danh mục';`));
+  const initialStock = stock();
+  assert.ok(initialStock >= 2);
+  const buy = () => request('/api/dichvu/phieu', { ...clerk, body: { mon: [{ maCombo, soLuong: 1 }] } });
+  const { maDonHang } = await readJson(await buy(), 201);
+  assert.equal(stock(), initialStock - 2);
+  await readJson(await request(path, {
+    ...manager, method: 'PUT', body: { ...body, giaCombo: 89000, thanhPhan: [{ maSanPham, soLuong: 1 }] },
+  }), 200);
+  await readJson(await request(`${path}/trang-thai`, {
+    ...manager, method: 'PATCH', body: { trangThai: 'Ngừng bán' },
+  }), 200);
+  const taiQuay = await readJson(await request(counter, clerk), 200);
+  assert.ok(!taiQuay.some(row => row.maCombo === maCombo));
+  assert.equal((await buy()).status, 400);
+  assert.equal(runSql(`SET NOCOUNT ON; SELECT DonGia FROM dbo.CHI_TIET_DON_HANG WHERE MaDonHang = ${maDonHang};`), '65000.00');
+  await readJson(await request(`/api/dichvu/phieu/${maDonHang}/huy`, { ...clerk, method: 'POST' }), 200);
+  assert.equal(stock(), initialStock);
 });

@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { randomUUID } from 'node:crypto';
 
 test('QL4 · quản lý thấy combo liên quan và không mất bản nháp khi bấm ra ngoài', async ({ page }) => {
   const mon = 'CI Danh mục Nước ngọt';
@@ -41,4 +42,79 @@ test('QL4 · quản lý thấy combo liên quan và không mất bản nháp khi
   await edit.click();
   await expect(name).toHaveValue(mon);
   await expect(save).toBeDisabled();
+});
+
+test('QL5 · tạo combo, gộp món trùng, đổi thông tin và trạng thái từ danh mục', async ({ page }) => {
+  const token = randomUUID();
+  const mon = 'CI Nước ngọt cho combo ' + token;
+  const ten = 'CI Combo qua giao diện ' + token;
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await page.goto('/');
+  await page.getByLabel('Tên đăng nhập').fill('ci.ql.catalog');
+  await page.getByLabel('Mật khẩu', { exact: true }).fill('CineMax@123');
+  await page.getByRole('button', { name: 'Đăng nhập', exact: true }).click();
+  await page.getByRole('link', { name: 'Danh mục', exact: true }).click();
+  const seeded = await page.request.post('/api/dichvu/quan-ly/danh-muc/san-pham', {
+    data: { tenSanPham: mon, loaiSanPham: 'Nước', donViTinh: 'Ly', donGia: 39000 },
+  });
+  expect(seeded.status()).toBe(201);
+  const tabs = page.getByRole('group', { name: 'Danh mục dịch vụ' });
+  await tabs.getByRole('button', { name: 'Combo', exact: true }).click();
+  const search = page.getByRole('searchbox', { name: 'Tìm tên combo' });
+  await search.fill(ten);
+  await page.getByRole('button', { name: 'Thêm combo', exact: true }).click();
+  const create = page.getByRole('dialog', { name: 'Thêm combo', exact: true });
+  await create.getByLabel('Tên combo').fill(ten);
+  await create.getByLabel('Giá bán').fill('79.000');
+  await create.getByRole('button', { name: 'Lưu combo' }).click();
+  await expect(create.getByText('Combo cần ít nhất một món.')).toBeVisible();
+  await create.getByRole('button', { name: 'Thêm món' }).click();
+  await create.getByRole('searchbox', { name: 'Tìm theo tên hoặc mã sản phẩm' }).fill(mon);
+  const chon = create.getByRole('button', { name: `Thêm ${mon}`, exact: true });
+  await chon.click();
+  await chon.click();
+  const soLuong = create.getByLabel(`Số lượng ${mon}`);
+  await expect(soLuong).toHaveCount(1);
+  await expect(soLuong).toHaveValue('2');
+  await soLuong.fill('0');
+  await expect(soLuong).toHaveAttribute('aria-invalid', 'true');
+  await soLuong.fill('2');
+  await create.getByRole('button', { name: 'Đóng chọn món' }).click();
+  await create.getByRole('button', { name: 'Lưu combo' }).click();
+
+  const edit = page.getByRole('dialog', { name: 'Chỉnh sửa combo', exact: true });
+  await expect(edit.getByText('Đã thêm combo.')).toBeVisible();
+  await edit.locator('input[type="file"]').setInputFiles({ name: 'loi.txt', mimeType: 'text/plain', buffer: Buffer.from('Không phải ảnh') });
+  await expect(edit.getByRole('alert')).toHaveText(/Chỉ hỗ trợ ảnh JPG/);
+  await edit.getByRole('button', { name: 'Đóng form' }).click();
+
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const row = page.getByRole('row', { name: new RegExp(ten) });
+  await expect(row).toContainText('79.000 đ');
+  const gia = page.getByRole('columnheader', { name: 'Giá bán' });
+  await gia.getByRole('button').click();
+  await expect(gia).toHaveAttribute('aria-sort', 'ascending');
+  await gia.getByRole('button').click();
+  await expect(gia).toHaveAttribute('aria-sort', 'descending');
+  await row.getByRole('rowheader').click();
+  await expect(edit.getByLabel(`Số lượng ${mon}`)).toHaveValue('2');
+  await edit.getByRole('button', { name: `Tăng ${mon}`, exact: true }).click();
+  await edit.getByRole('button', { name: 'Lưu thay đổi' }).click();
+  await expect(edit.getByText('Đã lưu thay đổi combo.')).toBeVisible();
+  const trangThai = edit.getByRole('switch', { name: 'Trạng thái bán' });
+  await trangThai.click();
+  await page.getByRole('dialog', { name: 'Ngừng bán combo?' }).getByRole('button', { name: 'Ngừng bán', exact: true }).click();
+  await expect(trangThai).not.toBeChecked();
+  await edit.getByRole('button', { name: 'Đóng form' }).click();
+
+  const filter = page.getByRole('group', { name: 'Lọc nhanh theo trạng thái bán' });
+  await filter.getByRole('button', { name: 'Đang bán (0)', exact: true }).click();
+  await expect(row).toHaveCount(0);
+  await filter.getByRole('button', { name: 'Ngừng bán (1)', exact: true }).click();
+  await expect(row).toBeVisible();
+  await row.getByRole('button', { name: `Sửa ${ten}` }).click();
+  await expect(edit.getByLabel(`Số lượng ${mon}`)).toHaveValue('3');
+  await trangThai.click();
+  await page.getByRole('dialog', { name: 'Bán lại combo?' }).getByRole('button', { name: 'Bán lại', exact: true }).click();
+  await expect(trangThai).toBeChecked();
 });
