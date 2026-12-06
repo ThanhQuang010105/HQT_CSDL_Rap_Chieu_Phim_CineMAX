@@ -48,11 +48,12 @@ npm --prefix app/staff-web run test:coverage
 dotnet test app/backend/CineMax.sln --configuration Release --collect "XPlat Code Coverage"
 ~~~
 
-Kiểm thử tích hợp và E2E dùng cùng một database kiểm thử mới. Để chạy lại trên máy, dùng Compose project có tiền tố `cinemax-ci-`, đợi endpoint `/api/dichvu/ping` trả thành công rồi chạy hai bộ test SQL Server theo thứ tự bên dưới để nạp dữ liệu cho Chromium. `CINEMAX_TEST_API` dùng để chỉ đến đúng API của project kiểm thử nếu đổi cổng mặc định. Tránh dùng volume chứa dữ liệu phát triển cho các ca kiểm thử này.
+Kiểm thử tích hợp và E2E dùng cùng một database kiểm thử mới. Dùng Node.js 22 trở lên và Compose project có tiền tố `cinemax-ci-`. Đợi endpoint `/api/dichvu/ping` trả thành công rồi chạy integration test trước E2E để chuẩn bị dữ liệu cho Chromium. Nếu đổi cổng API, đặt `CINEMAX_TEST_API` trỏ vào project kiểm thử.
+
+CI tự tìm mọi file `*.test.mjs` trong `app/backend/Tests/CineMax.IntegrationTests/`, kể cả các thư mục con. Mỗi bộ test tự chuẩn bị dữ liệu riêng. Các bộ chạy tuần tự vì dùng chung SQL Server kiểm thử.
 
 ~~~powershell
-node --test app/backend/Tests/CineMax.IntegrationTests/DichVu/opening-stock.test.mjs
-node --test app/backend/Tests/CineMax.IntegrationTests/DichVu/service-counter.test.mjs
+node --test --test-concurrency=1 "app/backend/Tests/CineMax.IntegrationTests/**/*.test.mjs"
 npm --prefix app/staff-web exec -- playwright install chromium
 npm --prefix app/staff-web run test:e2e
 ~~~
