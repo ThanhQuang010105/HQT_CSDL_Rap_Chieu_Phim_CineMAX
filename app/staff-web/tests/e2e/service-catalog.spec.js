@@ -1,9 +1,9 @@
 import { expect, test } from '@playwright/test';
 
 test('QL4 · quản lý thấy combo liên quan và không mất bản nháp khi bấm ra ngoài', async ({ page }) => {
-  const mon = 'CI DV Nước ngọt';
+  const mon = 'CI Danh mục Nước ngọt';
   await page.goto('/');
-  await page.getByLabel('Tên đăng nhập').fill('ci.ql.a1');
+  await page.getByLabel('Tên đăng nhập').fill('ci.ql.catalog');
   await page.getByLabel('Mật khẩu', { exact: true }).fill('CineMax@123');
   await page.getByRole('button', { name: 'Đăng nhập', exact: true }).click();
   await expect(page).toHaveURL(/#quan-ly\/lich-chieu$/);

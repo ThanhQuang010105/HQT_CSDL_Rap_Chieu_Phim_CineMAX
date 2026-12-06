@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
+import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
 const repo = fileURLToPath(new URL('../../../../../', import.meta.url));
@@ -15,6 +16,12 @@ export function runSql(sql) {
   if (result.error) throw result.error;
   assert.equal(result.status, 0, [result.stdout, result.stderr].filter(Boolean).join('\n'));
   return result.stdout.trim();
+}
+
+export function installServiceCounterProcedures() {
+  for (const file of ['02_phieu_dich_vu.sql', '03_danh_muc_tai_quay.sql', '04_thanh_toan_va_giao_mon.sql']) {
+    runSql(readFileSync(new URL('../../../../../sql/dv/' + file, import.meta.url), 'utf8'));
+  }
 }
 
 export async function request(endpoint, { cookie, body, method = body === undefined ? 'GET' : 'POST' } = {}) {

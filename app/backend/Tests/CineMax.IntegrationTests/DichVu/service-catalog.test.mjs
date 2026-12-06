@@ -1,12 +1,12 @@
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
+import { readFileSync } from 'node:fs';
 import { before, test } from 'node:test';
-import { login, readJson, request, runSql } from './test-support.mjs';
+import { installServiceCounterProcedures, login, readJson, request, runSql } from './test-support.mjs';
 
-// Chạy sau opening-stock và service-counter vì dùng tài khoản và dữ liệu quầy từ hai bộ đó.
 const catalog = '/api/dichvu/quan-ly/danh-muc/san-pham';
 const counter = '/api/dichvu/danh-muc';
-const nuoc = 'CI DV Nước ngọt';
+const nuoc = 'CI Danh mục Nước ngọt';
 const sanPhamMoi = {
   tenSanPham: 'CI Danh mục Ly ' + randomUUID(),
   loaiSanPham: 'Souvenir',
@@ -19,9 +19,11 @@ let clerk;
 let admin;
 
 before(async () => {
+  installServiceCounterProcedures();
+  runSql(readFileSync(new URL('./service-catalog.fixture.sql', import.meta.url), 'utf8'));
   [manager, clerk, admin] = await Promise.all([
-    login('ci.ql.a1', 'QuanLy'),
-    login('ci.dv.a1', 'DichVu'),
+    login('ci.ql.catalog', 'QuanLy'),
+    login('ci.dv.catalog', 'DichVu'),
     login('admin', 'QuanTri'),
   ]);
 });
@@ -135,11 +137,17 @@ test('QL4 · sửa giá, ngừng bán lẻ và bán lại mà vẫn giữ combo 
       ORDER BY h.MaHoaDon, ct.MaChiTiet;
     `);
   }
+  const { maDonHang } = await readJson(await request('/api/dichvu/phieu', {
+    ...clerk, body: { mon: [{ maSanPham: sp.maSanPham, soLuong: 1 }] },
+  }), 201);
+  await readJson(await request(`/api/dichvu/phieu/${maDonHang}/thanh-toan`, {
+    ...clerk, body: { phuongThuc: 'Tiền mặt', soTien: sp.donGia },
+  }), 200);
   const history = giaHoaDonDaThu();
   assert.ok(history, 'Phải có hóa đơn đã thanh toán chứa món lẻ này');
   const docQuay = () => request(counter, clerk).then(res => readJson(res, 200));
   const before = await docQuay();
-  const combo = before.find(row => row.ten === 'CI DV Combo Đôi');
+  const combo = before.find(row => row.ten === 'CI Danh mục Combo Nước');
   assert.ok(combo?.soLuongCoTheBan > 0);
   assert.ok(sp.soComboDangBan > 0);
 

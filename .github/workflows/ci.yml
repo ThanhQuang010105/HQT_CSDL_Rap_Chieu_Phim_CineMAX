@@ -119,14 +119,8 @@ jobs:
             --retry 12 --retry-all-errors --retry-delay 2 \
             http://127.0.0.1:5090/api/dichvu/ping | jq -e '.ok == true'
 
-      - name: Test opening-stock API and SQL Server
-        run: node --test app/backend/Tests/CineMax.IntegrationTests/DichVu/opening-stock.test.mjs
-
-      - name: Test counter sales and fulfillment on SQL Server
-        run: node --test app/backend/Tests/CineMax.IntegrationTests/DichVu/service-counter.test.mjs
-
-      - name: Test manager product catalog on SQL Server
-        run: node --test app/backend/Tests/CineMax.IntegrationTests/DichVu/service-catalog.test.mjs
+      - name: Run API and SQL Server integration tests
+        run: node --test --test-concurrency=1 "app/backend/Tests/CineMax.IntegrationTests/**/*.test.mjs"
 
       - name: Test staff workflows in Chromium
         working-directory: app/staff-web
