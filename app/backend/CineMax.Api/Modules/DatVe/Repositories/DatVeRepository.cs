@@ -257,6 +257,30 @@ public sealed class DatVeRepository
         return new KetQuaDocChiTietPhieuDat("OK", phieuDat);
     }
 
+    public async Task<(int SoPhieuDaXuLy, int SoGheDaTra)> DonDepGiuChoHetHanAsync(CancellationToken cancellationToken)
+    {
+        await using var connection = DbHelper.CreateConnection();
+        await using var command = new SqlCommand("datve.sp_DonDepGiuChoHetHan", connection)
+        {
+            CommandType = CommandType.StoredProcedure
+        };
+        command.Parameters.Add("@MaSuatChieu", SqlDbType.Int).Value = DBNull.Value;
+        command.Parameters.Add("@MaDatVe", SqlDbType.Int).Value = DBNull.Value;
+        command.Parameters.Add("@TraVeResultSet", SqlDbType.Bit).Value = true;
+
+        var soPhieuParam = command.Parameters.Add("@SoPhieuDaXuLy", SqlDbType.Int);
+        soPhieuParam.Direction = ParameterDirection.Output;
+        var soGheParam = command.Parameters.Add("@SoGheDaTra", SqlDbType.Int);
+        soGheParam.Direction = ParameterDirection.Output;
+
+        await connection.OpenAsync(cancellationToken);
+        await using var reader = await command.ExecuteReaderAsync(cancellationToken);
+        if (await reader.ReadAsync(cancellationToken))
+            return (reader.GetInt32(0), reader.GetInt32(1));
+
+        return (0, 0);
+    }
+
     private static async Task<ChiTietPhieuDatDto> DocChiTietTuReaderAsync(
         SqlDataReader reader, CancellationToken cancellationToken)
     {

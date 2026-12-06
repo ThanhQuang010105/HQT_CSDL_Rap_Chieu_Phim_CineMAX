@@ -30,6 +30,7 @@ builder.Services.AddScoped<PhieuDichVuRepository>();
 builder.Services.AddScoped<PhieuDichVuService>();
 builder.Services.AddScoped<DatVeRepository>();
 builder.Services.AddScoped<DatVeService>();
+builder.Services.AddHostedService<DonDepGiuChoBackgroundService>();
 builder.Services.AddOptions<R2Options>().BindConfiguration("R2");
 builder.Services.AddSingleton<KhoAnhR2>();
 builder.Services.AddScoped<TepAnhRepository>();

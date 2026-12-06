@@ -299,3 +299,93 @@ test('khách vãng lai giữ ghế ngay ở Bước 1 (MaKhachHang = NULL) rồi
   assert.equal(ganKhach.phieuDat.tenKhachHang, 'Lê Vãng Lai Bước 3');
   assert.equal(ganKhach.phieuDat.dienThoai, '0908123456');
 });
+
+test('phiếu giữ chỗ hết hạn tự giải phóng phiếu, hóa đơn, vé và trả ghế về Trống để khách khác đặt lại', async () => {
+  const gheQuaSoDo = maGhe('A10');
+  const gheDatTrucTiep = maGhe('A11');
+
+  // Kịch bản 1: Phiếu hết hạn -> đọc sơ đồ ghế thấy ghế Trống (0) và khách khác đặt lại thành công.
+  const phieuCu1 = await readJson(
+    await request('/api/datve/phieu', {
+      cookie: kh1.cookie,
+      body: { maSuatChieu: maSuatMo, danhSachMaGhe: [gheQuaSoDo] },
+    }),
+    200,
+  );
+  const maDatVe1 = phieuCu1.phieuDat.maDatVe;
+
+  runSql(`
+    SET ANSI_NULLS ON;
+    SET QUOTED_IDENTIFIER ON;
+    SET NOCOUNT ON;
+    UPDATE dbo.DAT_VE
+    SET ThoiGianHetHan = DATEADD(MINUTE, -2, CONVERT(DATETIME2(0), SYSUTCDATETIME() AT TIME ZONE 'UTC' AT TIME ZONE 'SE Asia Standard Time'))
+    WHERE MaDatVe = ${maDatVe1};
+    GO
+  `);
+
+  const soDoSauHetHan = await readJson(await request(`/api/datve/suat-chieu/${maSuatMo}/so-do-ghe`), 200);
+  const trangThaiB5 = soDoSauHetHan.danhSachGhe.find((g) => g.maGhe === gheQuaSoDo)?.trangThaiGhe;
+  assert.equal(trangThaiB5, 0, 'Ghế thuộc phiếu hết hạn phải trở về trạng thái Trống (0)');
+
+  const chiTietCu1 = await readJson(
+    await request(`/api/datve/phieu/${maDatVe1}`, { cookie: kh1.cookie }),
+    200,
+  );
+  assert.equal(chiTietCu1.trangThaiPhieu, 'Hết hạn');
+  assert.equal(chiTietCu1.trangThaiHoaDon, 'Đã hủy');
+  assert.equal(chiTietCu1.soGiayConLai, 0);
+  assert.equal(chiTietCu1.danhSachVe[0].trangThai, 'Đã hủy');
+
+  const phieuMoi1 = await readJson(
+    await request('/api/datve/phieu', {
+      cookie: kh2.cookie,
+      body: { maSuatChieu: maSuatMo, danhSachMaGhe: [gheQuaSoDo] },
+    }),
+    200,
+  );
+  assert.equal(phieuMoi1.maKetQua, 'OK');
+  assert.equal(phieuMoi1.phieuDat.maKhachHang, kh2.maKhachHang);
+  assert.equal(phieuMoi1.phieuDat.danhSachVe[0].maGhe, gheQuaSoDo);
+
+  // Kịch bản 2: Khách khác đặt lại trực tiếp ghế vừa hết hạn (không gọi đọc sơ đồ trước).
+  const phieuCu2 = await readJson(
+    await request('/api/datve/phieu', {
+      body: { maSuatChieu: maSuatMo, danhSachMaGhe: [gheDatTrucTiep] },
+    }),
+    200,
+  );
+  const maDatVe2 = phieuCu2.phieuDat.maDatVe;
+
+  runSql(`
+    SET ANSI_NULLS ON;
+    SET QUOTED_IDENTIFIER ON;
+    SET NOCOUNT ON;
+    UPDATE dbo.DAT_VE
+    SET ThoiGianHetHan = DATEADD(MINUTE, -2, CONVERT(DATETIME2(0), SYSUTCDATETIME() AT TIME ZONE 'UTC' AT TIME ZONE 'SE Asia Standard Time'))
+    WHERE MaDatVe = ${maDatVe2};
+    GO
+  `);
+
+  const phieuMoi2 = await readJson(
+    await request('/api/datve/phieu', {
+      cookie: kh2.cookie,
+      body: { maSuatChieu: maSuatMo, danhSachMaGhe: [gheDatTrucTiep] },
+    }),
+    200,
+  );
+  assert.equal(phieuMoi2.maKetQua, 'OK');
+  assert.equal(phieuMoi2.phieuDat.maKhachHang, kh2.maKhachHang);
+
+  const trangThaiDb2 = runSql(`
+    SET NOCOUNT ON;
+    SELECT CONCAT(dv.TrangThai, '|', hd.TrangThai, '|', v.TrangThai, '|', ttg.TrangThaiGhe)
+    FROM dbo.DAT_VE dv
+    JOIN dbo.HOA_DON hd ON hd.MaHoaDon = dv.MaHoaDon
+    JOIN dbo.VE v ON v.MaDatVe = dv.MaDatVe
+    JOIN dbo.TRANG_THAI_GHE ttg ON ttg.MaSuatChieu = v.MaSuatChieu AND ttg.MaGhe = v.MaGhe
+    WHERE dv.MaDatVe = ${maDatVe2};
+    GO
+  `);
+  assert.equal(trangThaiDb2.trim(), 'Hết hạn|Đã hủy|Đã hủy|1');
+});

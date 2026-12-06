@@ -27,6 +27,9 @@ AS
 BEGIN
     SET NOCOUNT ON;
 
+    IF @@TRANCOUNT = 0
+        EXEC datve.sp_DonDepGiuChoHetHan @MaSuatChieu = NULL, @MaDatVe = NULL, @TraVeResultSet = 0;
+
     DECLARE @LucNay DATETIME2(0) = CONVERT(DATETIME2(0), SYSUTCDATETIME() AT TIME ZONE 'UTC' AT TIME ZONE 'SE Asia Standard Time');
     DECLARE @PhutDongBan INT = COALESCE((SELECT CAST(GiaTri AS INT) FROM dbo.THAM_SO_HE_THONG WHERE TenThamSo = 'PhutDongBanTruocGio'), 15);
     DECLARE @PhuThuGheVIP DECIMAL(18,2) = COALESCE((SELECT CAST(GiaTri AS DECIMAL(18,2)) FROM dbo.THAM_SO_HE_THONG WHERE TenThamSo = 'PhuThuGheVIP'), 20000);
@@ -78,6 +81,9 @@ CREATE OR ALTER PROCEDURE datve.sp_DocSuatVaSoDoGhe
 AS
 BEGIN
     SET NOCOUNT ON;
+
+    IF @@TRANCOUNT = 0 AND @MaSuatChieu IS NOT NULL AND @MaSuatChieu > 0
+        EXEC datve.sp_DonDepGiuChoHetHan @MaSuatChieu = @MaSuatChieu, @MaDatVe = NULL, @TraVeResultSet = 0;
 
     DECLARE @LucNay DATETIME2(0) = CONVERT(DATETIME2(0), SYSUTCDATETIME() AT TIME ZONE 'UTC' AT TIME ZONE 'SE Asia Standard Time');
     DECLARE @ThoiGianGiuGhe INT = COALESCE((SELECT CAST(GiaTri AS INT) FROM dbo.THAM_SO_HE_THONG WHERE TenThamSo = 'ThoiGianGiuGhe'), 10);
@@ -178,6 +184,9 @@ CREATE OR ALTER PROCEDURE datve.sp_DocChiTietPhieuDat
 AS
 BEGIN
     SET NOCOUNT ON;
+
+    IF @@TRANCOUNT = 0 AND @MaDatVe IS NOT NULL AND @MaDatVe > 0
+        EXEC datve.sp_DonDepGiuChoHetHan @MaSuatChieu = NULL, @MaDatVe = @MaDatVe, @TraVeResultSet = 0;
 
     DECLARE @LucNay DATETIME2(0) = CONVERT(DATETIME2(0), SYSUTCDATETIME() AT TIME ZONE 'UTC' AT TIME ZONE 'SE Asia Standard Time');
     DECLARE @TimThay BIT = 0, @ChuPhieu INT = NULL;

@@ -110,11 +110,19 @@ BEGIN
     DECLARE @MaDatVe INT = NULL;
     DECLARE @TuMoGiaoTac BIT = CASE WHEN @@TRANCOUNT = 0 THEN 1 ELSE 0 END;
 
+    -- Giai phong truoc cac phieu da het han cua suat chieu nay trong giao tac doc lap
+    -- de ke ca luot dat moi that bai (vd. vuot han muc), ghe het han van duoc tra ve Trong (0).
     BEGIN TRY
         IF @TuMoGiaoTac = 1
+        BEGIN
+            EXEC datve.sp_DonDepGiuChoHetHan @MaSuatChieu = @MaSuatChieu, @MaDatVe = NULL, @TraVeResultSet = 0;
             BEGIN TRANSACTION;
+        END
         ELSE
+        BEGIN
             SAVE TRANSACTION sp_TaoPhieuDat_Save;
+            EXEC datve.sp_DonDepGiuChoHetHan @MaSuatChieu = @MaSuatChieu, @MaDatVe = NULL, @TraVeResultSet = 0;
+        END;
 
         -- Doc tham so he thong trong giao tac (HOLDLOCK) de gia & han muc nhat quan suot phien.
         DECLARE @ThoiGianGiuGhe INT = COALESCE((SELECT CAST(GiaTri AS INT) FROM dbo.THAM_SO_HE_THONG WITH (HOLDLOCK) WHERE TenThamSo = 'ThoiGianGiuGhe'), 10);

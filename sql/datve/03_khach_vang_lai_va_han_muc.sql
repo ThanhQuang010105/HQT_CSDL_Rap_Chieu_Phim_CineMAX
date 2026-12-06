@@ -177,7 +177,10 @@ BEGIN
 
     BEGIN TRY
         IF @TuMoGiaoTac = 1
+        BEGIN
+            EXEC datve.sp_DonDepGiuChoHetHan @MaSuatChieu = NULL, @MaDatVe = @MaDatVe, @TraVeResultSet = 0;
             BEGIN TRANSACTION;
+        END
         ELSE
             SAVE TRANSACTION sp_CapNhatKhachVL_Save;
 

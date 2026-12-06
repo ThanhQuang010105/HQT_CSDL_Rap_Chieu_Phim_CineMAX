@@ -11,7 +11,9 @@ GO
 :r /sql/dv/06_quan_ly_danh_muc.sql
 :r /sql/dv/07_quan_ly_combo.sql
 :r /sql/rap/01_giu_ghe.sql
+:r /sql/rap/02_tra_ghe.sql
 :r /sql/datve/01_khach_hang_va_suat_mau.sql
+:r /sql/datve/05_don_dep_giu_cho_het_han.sql
 :r /sql/datve/02_tra_cuu_dat_ve.sql
 :r /sql/datve/03_khach_vang_lai_va_han_muc.sql
 :r /sql/datve/04_lap_phieu_giu_ghe.sql
