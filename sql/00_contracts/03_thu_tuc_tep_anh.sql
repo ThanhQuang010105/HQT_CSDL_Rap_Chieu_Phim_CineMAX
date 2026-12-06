@@ -1,0 +1,54 @@
+USE CineMaxDB;
+GO
+
+CREATE OR ALTER PROCEDURE dbo.sp_KiemTraDoiTuongGanAnh
+    @LoaiDoiTuong TINYINT,
+    @MaDoiTuong INT
+AS
+BEGIN
+    SET NOCOUNT ON;
+
+    SELECT CONVERT(BIT, CASE
+        WHEN @LoaiDoiTuong = 1 AND EXISTS (SELECT 1 FROM dbo.SAN_PHAM WHERE MaSanPham = @MaDoiTuong) THEN 1
+        WHEN @LoaiDoiTuong = 2 AND EXISTS (SELECT 1 FROM dbo.COMBO WHERE MaCombo = @MaDoiTuong) THEN 1
+        WHEN @LoaiDoiTuong = 3 AND EXISTS (SELECT 1 FROM dbo.PHIM WHERE MaPhim = @MaDoiTuong) THEN 1
+        ELSE 0 END) AS TonTai;
+END;
+GO
+
+CREATE OR ALTER PROCEDURE dbo.sp_GanTepAnh
+    @LoaiDoiTuong TINYINT,
+    @MaDoiTuong INT,
+    @Bucket VARCHAR(63),
+    @ObjectKey VARCHAR(512),
+    @LoaiMime VARCHAR(100),
+    @DungLuongByte BIGINT,
+    @ChieuRongPx INT,
+    @ChieuCaoPx INT,
+    @TenTepGoc NVARCHAR(255)
+AS
+BEGIN
+    SET NOCOUNT ON;
+    SET XACT_ABORT ON;
+
+    -- Repository giữ giao tác để phân biệt lỗi ghi và trường hợp mất kết nối lúc COMMIT.
+    IF @@TRANCOUNT = 0
+        THROW 51000, N'Cần giao tác để ghi và gắn ảnh.', 1;
+    IF @LoaiDoiTuong IS NULL OR @LoaiDoiTuong NOT IN (1, 2, 3)
+        THROW 51001, N'Loại đối tượng gắn ảnh không hợp lệ.', 1;
+
+    INSERT dbo.TEP_ANH (Bucket, ObjectKey, LoaiMime, DungLuongByte, ChieuRongPx, ChieuCaoPx, TenTepGoc)
+    VALUES (@Bucket, @ObjectKey, @LoaiMime, @DungLuongByte, @ChieuRongPx, @ChieuCaoPx, @TenTepGoc);
+
+    DECLARE @MaAnh INT = CONVERT(INT, SCOPE_IDENTITY());
+
+    IF @LoaiDoiTuong = 1
+        UPDATE dbo.SAN_PHAM SET MaAnhDaiDien = @MaAnh WHERE MaSanPham = @MaDoiTuong;
+    ELSE IF @LoaiDoiTuong = 2
+        UPDATE dbo.COMBO SET MaAnhDaiDien = @MaAnh WHERE MaCombo = @MaDoiTuong;
+    ELSE
+        UPDATE dbo.PHIM SET MaAnhPoster = @MaAnh WHERE MaPhim = @MaDoiTuong;
+
+    SELECT CASE WHEN @@ROWCOUNT = 1 THEN @MaAnh END AS MaAnh;
+END;
+GO

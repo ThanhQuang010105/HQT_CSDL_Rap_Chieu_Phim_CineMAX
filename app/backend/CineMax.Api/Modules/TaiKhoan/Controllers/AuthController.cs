@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Security.Claims;
 using CineMax.Api.Modules.TaiKhoan.Services;
 using Microsoft.AspNetCore.Authentication;
@@ -42,12 +43,12 @@ namespace CineMax.Api.Modules.TaiKhoan.Controllers
 
             var claims = new List<Claim>
             {
-                new(ClaimTypes.NameIdentifier, nguoiDung!.MaNhanVien.ToString()),
+                new(ClaimTypes.NameIdentifier, nguoiDung!.MaNhanVien.ToString(CultureInfo.InvariantCulture)),
                 new(ClaimTypes.Name, nguoiDung.HoTen),
                 new(ClaimTypes.Role, nguoiDung.VaiTro.ToString()),
             };
             if (nguoiDung.TenCumRap is not null) claims.Add(new Claim(ClaimCumRap, nguoiDung.TenCumRap));
-            if (nguoiDung.MaCumRap is not null) claims.Add(new Claim(ClaimMaCumRap, nguoiDung.MaCumRap.Value.ToString()));
+            if (nguoiDung.MaCumRap is not null) claims.Add(new Claim(ClaimMaCumRap, nguoiDung.MaCumRap.Value.ToString(CultureInfo.InvariantCulture)));
 
             var identity = new ClaimsIdentity(claims, CookieAuthenticationDefaults.AuthenticationScheme);
             await HttpContext.SignInAsync(CookieAuthenticationDefaults.AuthenticationScheme, new ClaimsPrincipal(identity));
@@ -67,7 +68,7 @@ namespace CineMax.Api.Modules.TaiKhoan.Controllers
         [Authorize]
         [HttpGet("me")]
         public IActionResult Me() => Ok(DuLieuNguoiDung(
-            int.Parse(User.FindFirst(ClaimTypes.NameIdentifier)!.Value),
+            int.Parse(User.FindFirst(ClaimTypes.NameIdentifier)!.Value, CultureInfo.InvariantCulture),
             User.FindFirst(ClaimTypes.Name)!.Value,
             Enum.Parse<VaiTro>(User.FindFirst(ClaimTypes.Role)!.Value),
             User.FindFirst(ClaimCumRap)?.Value));
