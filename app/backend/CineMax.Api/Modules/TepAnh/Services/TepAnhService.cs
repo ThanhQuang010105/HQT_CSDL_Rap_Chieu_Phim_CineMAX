@@ -6,7 +6,7 @@ using SkiaSharp;
 
 namespace CineMax.Api.Modules.TepAnh.Services;
 
-public sealed class TepAnhService(TepAnhRepository repository, KhoAnhR2 khoAnh, ILogger<TepAnhService> logger)
+public sealed partial class TepAnhService(TepAnhRepository repository, KhoAnhR2 khoAnh, ILogger<TepAnhService> logger)
 {
     public const long GioiHanTep = 5 * 1024 * 1024;
     private const int GioiHanCanh = 4096;
@@ -41,7 +41,7 @@ public sealed class TepAnhService(TepAnhRepository repository, KhoAnhR2 khoAnh, 
         }
         catch (SqlException error)
         {
-            logger.LogError(error, "Không tra được đối tượng {LoaiDoiTuong}/{MaDoiTuong} để gắn ảnh.", loai, ma);
+            GhiLoiTraDoiTuong(logger, error, loai, ma);
             return new(MaKetQuaTaiAnh.LoiLuuMetadata);
         }
         if (!khoAnh.DaCauHinh) return new(MaKetQuaTaiAnh.ChuaCauHinhR2);
@@ -76,7 +76,7 @@ public sealed class TepAnhService(TepAnhRepository repository, KhoAnhR2 khoAnh, 
         }
         catch (Exception error) when (error is Amazon.Runtime.AmazonServiceException or HttpRequestException or IOException or OperationCanceledException)
         {
-            logger.LogWarning("Tải ảnh lên R2 thất bại cho {ObjectKey}. Loại lỗi {LoaiLoi}.", objectKey, error.GetType().Name);
+            GhiLoiTaiLen(logger, objectKey, error.GetType().Name);
             await ThuXoaAnhAsync(objectKey);
             cancellationToken.ThrowIfCancellationRequested();
             return new(MaKetQuaTaiAnh.LoiTaiLenR2);
@@ -95,12 +95,12 @@ public sealed class TepAnhService(TepAnhRepository repository, KhoAnhR2 khoAnh, 
         }
         catch (CommitTepAnhKhongRoException error)
         {
-            logger.LogError(error, "Cần đối chiếu metadata của {ObjectKey} sau khi mất kết quả COMMIT.", objectKey);
+            GhiLoiCommit(logger, error, objectKey);
             return new(MaKetQuaTaiAnh.ChuaXacNhanLuu);
         }
         catch (Exception error) when (error is SqlException or InvalidOperationException or OperationCanceledException)
         {
-            logger.LogError(error, "Không ghi được metadata ảnh cho {ObjectKey}.", objectKey);
+            GhiLoiMetadata(logger, error, objectKey);
             await ThuXoaAnhAsync(objectKey);
             cancellationToken.ThrowIfCancellationRequested();
             return new(MaKetQuaTaiAnh.LoiLuuMetadata);
@@ -135,6 +135,27 @@ public sealed class TepAnhService(TepAnhRepository repository, KhoAnhR2 khoAnh, 
         return anhDaXoay.Encode(SKEncodedImageFormat.Webp, 85);
     }
 
+    [LoggerMessage(EventId = 1001, Level = LogLevel.Error,
+        Message = "Không tra được đối tượng {LoaiDoiTuong}/{MaDoiTuong} để gắn ảnh.")]
+    private static partial void GhiLoiTraDoiTuong(
+        ILogger logger, Exception error, LoaiDoiTuongAnh loaiDoiTuong, int maDoiTuong);
+
+    [LoggerMessage(EventId = 1002, Level = LogLevel.Warning,
+        Message = "Tải ảnh lên R2 thất bại cho {ObjectKey}. Loại lỗi {LoaiLoi}.")]
+    private static partial void GhiLoiTaiLen(ILogger logger, string objectKey, string loaiLoi);
+
+    [LoggerMessage(EventId = 1003, Level = LogLevel.Error,
+        Message = "Cần đối chiếu metadata của {ObjectKey} sau khi mất kết quả COMMIT.")]
+    private static partial void GhiLoiCommit(ILogger logger, Exception error, string objectKey);
+
+    [LoggerMessage(EventId = 1004, Level = LogLevel.Error,
+        Message = "Không ghi được metadata ảnh cho {ObjectKey}.")]
+    private static partial void GhiLoiMetadata(ILogger logger, Exception error, string objectKey);
+
+    [LoggerMessage(EventId = 1005, Level = LogLevel.Warning,
+        Message = "Chưa dọn được ảnh {ObjectKey} trên R2. Loại lỗi {LoaiLoi}.")]
+    private static partial void GhiLoiDonDep(ILogger logger, string objectKey, string loaiLoi);
+
     private async Task ThuXoaAnhAsync(string objectKey)
     {
         try
@@ -144,7 +165,7 @@ public sealed class TepAnhService(TepAnhRepository repository, KhoAnhR2 khoAnh, 
         }
         catch (Exception error) when (error is Amazon.Runtime.AmazonServiceException or HttpRequestException or IOException or OperationCanceledException)
         {
-            logger.LogWarning("Chưa dọn được ảnh {ObjectKey} trên R2. Loại lỗi {LoaiLoi}.", objectKey, error.GetType().Name);
+            GhiLoiDonDep(logger, objectKey, error.GetType().Name);
         }
     }
 }
