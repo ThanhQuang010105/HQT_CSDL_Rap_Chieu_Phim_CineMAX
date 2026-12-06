@@ -21,3 +21,10 @@ async function goiDichVu(duongDan, { method = 'GET', body, signal } = {}) {
 export const layDanhMuc = signal => goiDichVu('danh-muc', { signal });
 export const lapPhieuDichVu = mon => goiDichVu('phieu', { method: 'POST', body: { mon } });
 export const huyPhieuDichVu = maDonHang => goiDichVu(`phieu/${maDonHang}/huy`, { method: 'POST' });
+export const layPhieuThanhToan = (maDonHang, signal) => goiDichVu(`phieu/${maDonHang}/thanh-toan`, { signal });
+export const xacNhanThanhToan = (maDonHang, phuongThuc, soTien) => goiDichVu(`phieu/${maDonHang}/thanh-toan`, {
+  method: 'POST',
+  body: { phuongThuc, soTien },
+});
+export const layDonGiaoMon = maHoaDon => goiDichVu(`hoa-don/${maHoaDon}/giao-mon`);
+export const xacNhanGiaoMon = maHoaDon => goiDichVu(`hoa-don/${maHoaDon}/giao-mon`, { method: 'POST' });
