@@ -69,7 +69,7 @@ public sealed class LichChieuController(RapService service) : ControllerBase
             "THU_LAI" => Conflict(new { maKetQua, message = "Lịch đang được cập nhật. Vui lòng thử lại." }),
             "THOI_GIAN_DA_QUA" => BadRequest(new { maKetQua, message = "Giờ bắt đầu đã qua." }),
             "NGOAI_GIO_MO_CUA" => BadRequest(new { maKetQua, message = "Giờ bắt đầu nằm ngoài giờ mở cửa của rạp." }),
-            "GIA_KHONG_PHU_HOP" => BadRequest(new { maKetQua, message = "Khung giá không khớp loại phòng hoặc không áp dụng cho ngày chiếu." }),
+            "GIA_KHONG_PHU_HOP" => BadRequest(new { maKetQua, message = "Khung giá không khớp loại phòng, giờ chiếu hoặc ngày chiếu." }),
             "DU_LIEU_KHONG_HOP_LE" => BadRequest(new { maKetQua, message = "Chọn đủ phim, phòng, khung giá, ngày và giờ bắt đầu." }),
             _ => Problem("Không tạo được suất chiếu.")
         };

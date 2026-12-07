@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { locBangGia, maSuat, ngayGio, ngoaiGioMoCua, sangGio, timSuatTrung, tinhKhoangSuat } from '../../src/pages/quan-ly/lich-chieu/tinhLich.js';
 
-const thamSo = { phutDonDep: 15, phutDongBanTruocGio: 15, gioMoCua: 480, gioDongCua: 1440 };
+const thamSo = { phutDonDep: 15, phutDongBanTruocGio: 15, gioMoCua: 480, gioDongCua: 1440, gioBatDauSuatToi: 1020 };
 const suat = (batDau, ketThuc, them = {}) => ({
   maSuatChieu: 1, maPhong: 3, trangThai: 'Mở bán',
   thoiGianBatDau: `2026-12-08T${batDau}:00`, thoiGianKetThuc: `2026-12-08T${ketThuc}:00`, ...them,
@@ -36,13 +36,30 @@ test('giờ bắt đầu ngoài giờ mở cửa', () => {
   assert.equal(ngoaiGioMoCua(tinhKhoangSuat('08:00', 90, thamSo), thamSo), false);
 });
 
-test('chỉ liệt kê khung giá cùng loại phòng và còn áp dụng', () => {
-  const bangGia = [
-    { maGia: 1, loaiPhong: '3D', ngayApDung: '2026-01-01', ngayKetThuc: null },
-    { maGia: 2, loaiPhong: 'IMAX', ngayApDung: '2026-01-01', ngayKetThuc: null },
-    { maGia: 3, loaiPhong: '3D', ngayApDung: '2026-01-01', ngayKetThuc: '2026-12-01' },
-  ];
-  assert.deepEqual(locBangGia(bangGia, '3D', '2026-12-08').map(gia => gia.maGia), [1]);
+const dongGia = (maGia, khungGio, loaiNgay, them = {}) => ({
+  maGia, khungGio, loaiNgay, loaiPhong: '2D Standard', ngayApDung: '2026-01-01', ngayKetThuc: null, ...them,
+});
+const bangGia = [
+  dongGia(1, 'Suất sớm', 'Ngày thường'),
+  dongGia(2, 'Suất tối', 'Ngày thường'),
+  dongGia(3, 'Suất tối', 'Lễ'),
+  dongGia(4, 'Suất tối', 'Cuối tuần'),
+  dongGia(5, 'Suất sớm', 'Cuối tuần'),
+  dongGia(6, 'Suất tối', 'Cuối tuần', { loaiPhong: 'IMAX' }),
+  dongGia(7, 'Suất tối', 'Cuối tuần', { ngayKetThuc: '2026-12-01' }),
+];
+const maGiaDung = (ngay, gio) => locBangGia(bangGia, '2D Standard', ngay, gio, thamSo).map(gia => gia.maGia);
+
+test('20:00 thứ Bảy không được chọn giá suất sớm ngày thường', () => {
+  assert.deepEqual(maGiaDung('2026-12-12', '20:00'), [4, 3]);
+});
+
+test('khung giá đổi theo mốc 17:00 và cuối tuần, giá Lễ xếp cuối', () => {
+  assert.deepEqual(maGiaDung('2026-12-11', '16:59'), [1]);
+  assert.deepEqual(maGiaDung('2026-12-11', '17:00'), [2, 3]);
+  assert.deepEqual(maGiaDung('2026-12-13', '10:00'), [5]);
+  assert.deepEqual(maGiaDung('2026-12-14', '10:00'), [1]);
+  assert.deepEqual(maGiaDung('2026-12-12', ''), []);
 });
 
 test('mã suất và ngày giờ hiển thị ở màn hình sự cố', () => {

@@ -66,7 +66,7 @@ export default function LichChieu({ user }) {
   const cacSuat = dangTaiLich ? [] : lich.cacSuat;
   const phim = duLieu?.phim.find(item => String(item.maPhim) === maPhim);
   const phong = duLieu?.phong.find(item => String(item.maPhong) === maPhong);
-  const cacGia = phong && ngay ? locBangGia(duLieu.bangGia, phong.loaiPhong, ngay) : [];
+  const cacGia = phong && ngay ? locBangGia(duLieu.bangGia, phong.loaiPhong, ngay, gio, duLieu.thamSo) : [];
   const giaChon = cacGia.find(gia => String(gia.maGia) === maGia) ?? cacGia[0];
   const khoang = tinhKhoangSuat(gio, phim?.thoiLuong, duLieu?.thamSo);
   const suatTrung = phong && timSuatTrung(cacSuat, phong.maPhong, khoang, ngay);
@@ -100,6 +100,7 @@ export default function LichChieu({ user }) {
       });
       setThongBao(`Đã tạo suất ${gio} phim ${phim.tenPhim} tại ${phong.tenPhong}.`);
       setGio('');
+      setMaGia('');
     } catch (loi) {
       setLoiLuu(loi.message);
     } finally {
@@ -186,14 +187,14 @@ export default function LichChieu({ user }) {
           <div>
             <label htmlFor="khung-gia" className={kieuNhan}>Khung giá</label>
             <select id="khung-gia" aria-describedby="ghi-chu-gia" required className={kieuO} value={giaChon?.maGia ?? ''} onChange={event => setMaGia(event.target.value)} disabled={!cacGia.length}>
-              {!cacGia.length && <option value="">{phong ? 'Chưa có khung giá phù hợp' : 'Chọn phòng trước'}</option>}
+              {!cacGia.length && <option value="">{!phong || !gio ? 'Chọn phòng và giờ bắt đầu trước' : 'Chưa có khung giá phù hợp'}</option>}
               {cacGia.map(gia => (
                 <option key={gia.maGia} value={gia.maGia}>
                   {gia.loaiPhong} · {gia.khungGio} · {gia.loaiNgay} · {dinhDangSo.format(gia.giaVe)}đ
                 </option>
               ))}
             </select>
-            <p id="ghi-chu-gia" className="mt-1.5 text-xs text-muted">Chỉ hiển thị khung giá cùng loại với phòng chiếu.</p>
+            <p id="ghi-chu-gia" className="mt-1.5 text-xs text-muted">Chỉ hiển thị khung giá đúng loại phòng, giờ và ngày chiếu.</p>
           </div>
 
           <div className="grid grid-cols-2 gap-3">

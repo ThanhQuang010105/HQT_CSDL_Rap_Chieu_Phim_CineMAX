@@ -34,8 +34,18 @@ export const timSuatTrung = (cacSuat, maPhong, khoang, ngay) => khoang && cacSua
 export const ngoaiGioMoCua = (khoang, thamSo) =>
   Boolean(khoang) && (khoang.batDau < thamSo.gioMoCua || khoang.batDau >= thamSo.gioDongCua);
 
-export const locBangGia = (bangGia, loaiPhong, ngay) => bangGia.filter(gia =>
-  gia.loaiPhong === loaiPhong && gia.ngayApDung <= ngay && (!gia.ngayKetThuc || gia.ngayKetThuc >= ngay));
+// Cùng quy tắc với rap.sp_TaoSuatChieu. Giá "Lễ" xếp cuối để không bị chọn mặc định.
+export function locBangGia(bangGia, loaiPhong, ngay, gioBatDau, thamSo) {
+  const phut = sangPhut(gioBatDau);
+  if (phut === null) return [];
+  const khungGio = phut >= thamSo.gioBatDauSuatToi ? 'Suất tối' : 'Suất sớm';
+  const loaiNgay = [0, 6].includes(new Date(`${ngay}T00:00:00Z`).getUTCDay()) ? 'Cuối tuần' : 'Ngày thường';
+  return bangGia
+    .filter(gia => gia.loaiPhong === loaiPhong && gia.khungGio === khungGio &&
+      (gia.loaiNgay === loaiNgay || gia.loaiNgay === 'Lễ') &&
+      gia.ngayApDung <= ngay && (!gia.ngayKetThuc || gia.ngayKetThuc >= ngay))
+    .sort((a, b) => Number(a.loaiNgay === 'Lễ') - Number(b.loaiNgay === 'Lễ'));
+}
 
 // "2026-11-20T19:00:00" -> "20/11 19:00"
 export const ngayGio = thoiGian => `${thoiGian.slice(8, 10)}/${thoiGian.slice(5, 7)} ${gioCua(thoiGian)}`;

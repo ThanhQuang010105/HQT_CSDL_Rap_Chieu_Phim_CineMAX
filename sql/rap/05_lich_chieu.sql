@@ -60,7 +60,11 @@ GO
    Han dong dang ky = bat dau - PhutDongBanTruocGio.
    Gio bat dau phai nam trong [GioMoCua, GioDongCua) va chua qua.
    Khong chong gio voi suat "Mo ban" khac cung phong.
-   Dong gia phai cung loai phong va con ap dung vao ngay chieu.
+   Dong gia phai cung loai phong, con ap dung vao ngay chieu va dung:
+     - khung gio: bat dau tu GioBatDauSuatToi (mac dinh 17:00) la "Suat toi",
+       som hon la "Suat som";
+     - loai ngay: thu Bay, Chu nhat la "Cuoi tuan", con lai "Ngay thuong".
+       Gia "Le" do quan ly tu chon vi chua co bang ngay le.
    Ma ket qua: OK, KHONG_CO_QUYEN, DU_LIEU_KHONG_HOP_LE, PHONG_BAO_TRI,
      GIA_KHONG_PHU_HOP, THOI_GIAN_DA_QUA, NGOAI_GIO_MO_CUA, TRUNG_LICH,
      TRUNG_SUAT_DA_HUY, PHONG_CHUA_CO_GHE, THU_LAI. */
@@ -107,9 +111,19 @@ BEGIN
             SET @MaKetQua = 'DU_LIEU_KHONG_HOP_LE';
         IF @MaKetQua = 'OK' AND @TrangThaiPhong = N'Bảo trì'
             SET @MaKetQua = 'PHONG_BAO_TRI';
+        DECLARE @GioSuatToi INT = COALESCE((SELECT CAST(GiaTri AS INT) FROM dbo.THAM_SO_HE_THONG WHERE TenThamSo = 'GioBatDauSuatToi'), 1020);
+        DECLARE @KhungGio NVARCHAR(20) = CASE
+            WHEN DATEPART(HOUR, @ThoiGianBatDau) * 60 + DATEPART(MINUTE, @ThoiGianBatDau) >= @GioSuatToi
+            THEN N'Suất tối' ELSE N'Suất sớm' END;
+        -- 01/01/1900 la thu Hai: du 5, 6 la thu Bay, Chu nhat (khong phu thuoc DATEFIRST).
+        DECLARE @LoaiNgay NVARCHAR(20) = CASE
+            WHEN DATEDIFF(DAY, '19000101', @ThoiGianBatDau) % 7 >= 5
+            THEN N'Cuối tuần' ELSE N'Ngày thường' END;
+
         IF @MaKetQua = 'OK' AND NOT EXISTS (
             SELECT 1 FROM dbo.BANG_GIA WITH (HOLDLOCK)
             WHERE MaGia = @MaGia AND LoaiPhong = @LoaiPhong
+              AND KhungGio = @KhungGio AND LoaiNgay IN (@LoaiNgay, N'Lễ')
               AND NgayApDung <= CAST(@ThoiGianBatDau AS DATE)
               AND (NgayKetThuc IS NULL OR NgayKetThuc >= CAST(@ThoiGianBatDau AS DATE))
         )
@@ -212,7 +226,8 @@ BEGIN
         COALESCE((SELECT CAST(GiaTri AS INT) FROM dbo.THAM_SO_HE_THONG WHERE TenThamSo = 'PhutDonDep'), 15) AS PhutDonDep,
         COALESCE((SELECT CAST(GiaTri AS INT) FROM dbo.THAM_SO_HE_THONG WHERE TenThamSo = 'PhutDongBanTruocGio'), 15) AS PhutDongBanTruocGio,
         COALESCE((SELECT CAST(GiaTri AS INT) FROM dbo.THAM_SO_HE_THONG WHERE TenThamSo = 'GioMoCua'), 480) AS GioMoCua,
-        COALESCE((SELECT CAST(GiaTri AS INT) FROM dbo.THAM_SO_HE_THONG WHERE TenThamSo = 'GioDongCua'), 1440) AS GioDongCua;
+        COALESCE((SELECT CAST(GiaTri AS INT) FROM dbo.THAM_SO_HE_THONG WHERE TenThamSo = 'GioDongCua'), 1440) AS GioDongCua,
+        COALESCE((SELECT CAST(GiaTri AS INT) FROM dbo.THAM_SO_HE_THONG WHERE TenThamSo = 'GioBatDauSuatToi'), 1020) AS GioBatDauSuatToi;
 END;
 GO
 

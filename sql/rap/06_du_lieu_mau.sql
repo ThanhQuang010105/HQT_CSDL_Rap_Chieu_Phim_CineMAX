@@ -48,7 +48,10 @@ FROM (VALUES
     (N'2D Standard', N'Suất tối', N'Ngày thường', 90000),
     (N'2D Standard', N'Suất tối', N'Cuối tuần', 105000),
     (N'3D', N'Suất sớm', N'Ngày thường', 100000),
-    (N'3D', N'Suất tối', N'Ngày thường', 120000)
+    (N'3D', N'Suất tối', N'Ngày thường', 120000),
+    (N'2D Standard', N'Suất sớm', N'Cuối tuần', 90000),
+    (N'3D', N'Suất sớm', N'Cuối tuần', 120000),
+    (N'3D', N'Suất tối', N'Cuối tuần', 140000)
 ) AS g (LoaiPhong, KhungGio, LoaiNgay, GiaVe)
 WHERE NOT EXISTS (
     SELECT 1 FROM dbo.BANG_GIA x

@@ -42,7 +42,7 @@ public sealed class RapRepository
         await SangTapKeTiepAsync(reader, cancellationToken);
         if (!await reader.ReadAsync(cancellationToken))
             throw new InvalidOperationException("Thủ tục lập lịch chưa trả tham số.");
-        var thamSo = new ThamSoLapLich(reader.GetInt32(0), reader.GetInt32(1), reader.GetInt32(2), reader.GetInt32(3));
+        var thamSo = new ThamSoLapLich(reader.GetInt32(0), reader.GetInt32(1), reader.GetInt32(2), reader.GetInt32(3), reader.GetInt32(4));
 
         return new(maKetQua, new(phim, phong, bangGia, thamSo));
     }

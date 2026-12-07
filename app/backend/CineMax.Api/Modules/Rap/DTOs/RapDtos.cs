@@ -11,7 +11,7 @@ public sealed record DongGia(
     int MaGia, string LoaiPhong, string KhungGio, string LoaiNgay, decimal GiaVe,
     DateOnly NgayApDung, DateOnly? NgayKetThuc);
 
-public sealed record ThamSoLapLich(int PhutDonDep, int PhutDongBanTruocGio, int GioMoCua, int GioDongCua);
+public sealed record ThamSoLapLich(int PhutDonDep, int PhutDongBanTruocGio, int GioMoCua, int GioDongCua, int GioBatDauSuatToi);
 
 public sealed record DuLieuLapLich(
     IReadOnlyList<PhimLapLich> Phim, IReadOnlyList<PhongLapLich> Phong,
