@@ -172,6 +172,8 @@ Sau khi tạo bảng và nạp tài khoản mẫu bằng Compose hoặc SSMS, m�
 3. Chạy [`sql/dv/03_danh_muc_tai_quay.sql`](sql/dv/03_danh_muc_tai_quay.sql) để cài thủ tục lấy danh mục món lẻ và combo tại cụm rạp.
 4. Chạy [`sql/dv/04_thanh_toan_va_giao_mon.sql`](sql/dv/04_thanh_toan_va_giao_mon.sql) để cài thủ tục xác nhận thu tiền, tạo hóa đơn và giao món.
 
+`GET /api/dichvu/danh-muc` trả `objectKey` của ảnh đại diện trên từng món lẻ hoặc combo. Mục chưa có ảnh trả `null`. Với database đang dùng, chạy lại script ở bước 3 sau khi cài metadata ảnh và trước khi cập nhật API.
+
 ~~~sql
 USE CineMaxDB;
 GO

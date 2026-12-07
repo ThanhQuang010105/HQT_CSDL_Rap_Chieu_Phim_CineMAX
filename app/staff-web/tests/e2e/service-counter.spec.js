@@ -36,6 +36,9 @@ test('DV2 · thu đủ tiền mặt thì xuất hóa đơn, ghi đã giao và m�
   await page.getByRole('article').filter({ hasText: tenMon })
     .getByRole('button', { name: 'Thêm ' + tenMon }).click();
 
+  await expect(page.getByRole('heading', { name: 'Danh mục sản phẩm' })).toBeVisible();
+  await expect(page.getByRole('list', { name: 'Món trong phiếu' })).toContainText(tenMon);
+
   // Đơn chưa lập phải được giữ khi nhân viên chọn tiếp tục nhập.
   await page.getByRole('link', { name: 'Giao hàng', exact: true }).click();
   const canhBao = page.getByRole('dialog', { name: 'Bạn có thay đổi chưa lưu' });

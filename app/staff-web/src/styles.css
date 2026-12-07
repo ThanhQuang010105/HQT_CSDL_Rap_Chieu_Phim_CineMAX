@@ -26,6 +26,16 @@ html:has(.staff-drawer[open]) {
   .staff-drawer[open] {
     animation: staff-drawer-enter 180ms ease-out;
   }
+
+  .staff-login-panel,
+  .staff-login-error {
+    animation: staff-login-fade-in 160ms ease-out;
+  }
+}
+
+@keyframes staff-login-fade-in {
+  from { opacity: 0.8; }
+  to { opacity: 1; }
 }
 
 @keyframes staff-drawer-enter {

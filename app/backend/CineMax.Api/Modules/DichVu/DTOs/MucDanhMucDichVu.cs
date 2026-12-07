@@ -9,7 +9,8 @@ public sealed record MucDanhMucDichVu(
     string LoaiSanPham,
     int SoLuongCoTheBan,
     int? MucTonToiThieu,
-    IReadOnlyList<ThanhPhanCombo> ThanhPhan);
+    IReadOnlyList<ThanhPhanCombo> ThanhPhan,
+    string? ObjectKey = null);
 
 public sealed record ThanhPhanCombo(
     int MaSanPham,

@@ -30,35 +30,34 @@ function Logo() {
 }
 
 function Sidebar({ user, role, route, onLogout, onNavigate }) {
-  return <aside className="flex h-full w-[208px] flex-col bg-navy text-navy-text">
+  return <aside className="staff-sidebar flex h-full w-[208px] flex-col bg-navy text-navy-text">
     <div className="px-6 pt-[26px]"><Logo /></div>
 
-    <p className="px-6 pb-[18px] pt-[36px] text-xs font-bold uppercase tracking-[0.04em] text-navy-text">{role.section}</p>
+    <p className="px-6 pb-3 pt-8 text-[11px] font-medium uppercase tracking-[0.06em]">{role.section}</p>
 
     <nav aria-label={role.section} className="flex flex-col gap-1 px-3">
       {menuOf(role).map(item => {
         const active = item.id === route;
         return <a key={item.id} href={'#' + item.id} onClick={event => onNavigate(event, item.id)} aria-current={active ? 'page' : undefined}
-          className={'relative flex min-h-11 items-center gap-[14px] rounded-lg py-2 pl-[14px] pr-3 text-sm leading-tight outline-none transition-colors focus-visible:ring-2 focus-visible:ring-navy-accent '
-            + (active ? 'bg-navy-active font-semibold text-white' : 'hover:bg-navy-active/50 hover:text-white')}>
-          {active && <span className="absolute inset-y-0 left-0 w-[3px] rounded-l-lg bg-navy-accent" />}
-          <Icon name={item.icon} className="h-[18px] w-[18px] shrink-0" />
+          className={'flex min-h-11 items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium leading-tight transition-colors hover:bg-navy-active hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-navy-accent '
+            + (active ? 'bg-navy-active text-white' : '')}>
+          <Icon name={item.icon} className={'staff-nav-icon h-[18px] w-[18px]' + (active ? ' text-gold' : '')} />
           <span>{item.title}</span>
         </a>;
       })}
     </nav>
 
     <div className="mt-auto px-6 pb-6">
-      <div className="border-t border-navy-line pt-6">
+      <div className="border-t border-navy-line pt-4">
         <div className="flex items-center gap-[10px]">
-          <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-navy-line text-xs font-bold text-white" aria-hidden="true">{initials(user.hoTen)}</span>
+          <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-navy-active text-xs font-semibold text-white" aria-hidden="true">{initials(user.hoTen)}</span>
           <div className="min-w-0 leading-tight">
             <p className="break-words text-[13px] font-semibold text-white">{user.hoTen}</p>
             <p className="mt-[3px] truncate text-[13px]">{user.tenVaiTro}</p>
           </div>
         </div>
         <button type="button" onClick={onLogout}
-          className="mt-4 flex h-9 w-full items-center justify-center gap-2 rounded-lg border border-navy-line text-[13px] font-semibold transition-colors hover:bg-navy-active hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-navy-accent">
+          className="-ml-2 mt-3 flex min-h-9 items-center gap-2 rounded-lg px-2 text-[13px] font-medium transition-colors hover:bg-navy-active hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-navy-accent">
           <Icon name="logout" className="h-4 w-4" />Đăng xuất
         </button>
       </div>
@@ -76,7 +75,7 @@ export default function AppShell({ user, role, route, title, hidePageHeading, he
 
   const tenRap = role.showCumRap && user.tenCumRap ? user.tenCumRap : 'CineMax';
 
-  return <div className="flex min-h-screen">
+  return <div className="staff-shell flex min-h-screen">
     {/* Sidebar cố định từ màn hình md; nhỏ hơn thì trượt ra khi bấm nút menu */}
     <div className={'fixed inset-y-0 left-0 z-30 transition-transform md:sticky md:top-0 md:h-screen md:translate-x-0 md:shrink-0 ' + (open ? 'translate-x-0' : '-translate-x-full')}>
       <Sidebar user={user} role={role} route={route} onLogout={onLogout} onNavigate={(event, id) => {
@@ -88,7 +87,7 @@ export default function AppShell({ user, role, route, title, hidePageHeading, he
 
     <div className="flex min-w-0 flex-1 flex-col">
       <header data-pinned-staff-header={stickyHeader ? '' : undefined}
-        className={`flex h-14 shrink-0 items-center justify-between gap-4 border-b border-line bg-white px-4 md:px-8 ${stickyHeader ? 'sticky top-0 z-10' : ''}`}>
+        className={`staff-topbar flex h-14 shrink-0 items-center justify-between gap-4 border-b border-line bg-white px-4 md:px-8 ${stickyHeader ? 'sticky top-0 z-10' : ''}`}>
         <div className="flex min-w-0 items-center gap-3">
           <button type="button" onClick={() => setOpen(true)} aria-label="Mở menu"
             className="grid h-9 w-9 place-items-center rounded-lg border border-line text-ink md:hidden"><Icon name="menu" className="h-5 w-5" /></button>
@@ -103,7 +102,7 @@ export default function AppShell({ user, role, route, title, hidePageHeading, he
         </div>
       </header>
 
-      <main className="flex-1 px-4 pb-10 pt-2 md:px-8">
+      <main className="staff-main flex-1 px-4 pb-10 pt-2 md:px-8">
         {!hidePageHeading && (
           <nav aria-label="Breadcrumb">
             <ol className="flex items-center gap-8 text-[13px] text-muted">
