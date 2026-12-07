@@ -11,6 +11,7 @@ GO
 :r /sql/dv/06_quan_ly_danh_muc.sql
 :r /sql/dv/07_quan_ly_combo.sql
 :r /sql/dv/08_nguong_ton_kho.sql
+:r /sql/dv/09_kiem_ke.sql
 
 COMMIT TRANSACTION;
 GO
