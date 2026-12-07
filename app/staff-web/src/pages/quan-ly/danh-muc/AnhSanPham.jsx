@@ -1,13 +1,10 @@
 import React, { useState } from 'react';
 import Icon from '../../../components/Icon';
-
-const gocAnh = (import.meta.env.R2__PublicUrl ?? '').trim().replace(/\/+$/, '');
+import urlAnhR2 from '../../../components/urlAnhR2';
 
 export default function AnhSanPham({ objectKey, className = '' }) {
   const [urlLoi, setUrlLoi] = useState(null);
-  const url = gocAnh && objectKey
-    ? `${gocAnh}/${objectKey.split('/').map(encodeURIComponent).join('/')}`
-    : null;
+  const url = urlAnhR2(objectKey);
 
   return (
     <div className={'grid shrink-0 place-items-center overflow-hidden rounded-lg border border-line bg-canvas text-muted ' + className}>

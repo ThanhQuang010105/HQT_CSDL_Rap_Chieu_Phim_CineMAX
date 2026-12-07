@@ -6,7 +6,7 @@ export const dialogSecondary = dialogButton + ' border border-line bg-white text
 export const dialogPrimary = dialogButton + ' bg-brand text-white hover:bg-brand-dark disabled:bg-line disabled:text-muted';
 export const dialogDanger = dialogButton + ' bg-danger text-white hover:bg-danger/90 disabled:bg-line disabled:text-muted';
 
-export default function Dialog({ open, title, description, tone, onDismiss, busy = false, children, footer }) {
+export default function Dialog({ open, title, description, tone, onDismiss, busy = false, children, footer, className = '' }) {
   const modal = useRef(null);
   const titleId = useId();
   const descriptionId = useId();
@@ -22,7 +22,7 @@ export default function Dialog({ open, title, description, tone, onDismiss, busy
   return createPortal(
     <dialog ref={modal} aria-labelledby={titleId} aria-describedby={description ? descriptionId : undefined}
       onCancel={event => { event.preventDefault(); if (!busy) onDismiss(); }}
-      className="fixed inset-0 m-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-lg flex-col overflow-auto rounded-2xl border border-line bg-white p-5 text-ink shadow-xl backdrop:bg-ink/40 open:flex sm:p-6">
+      className={`fixed inset-0 m-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-lg flex-col overflow-auto rounded-2xl border border-line bg-white p-5 text-ink shadow-xl backdrop:bg-ink/40 open:flex sm:p-6 ${className}`}>
       <button type="button" aria-label="Đóng hộp thoại" disabled={busy} onClick={onDismiss}
         className="absolute right-3 top-3 grid h-9 w-9 place-items-center rounded-md text-muted hover:bg-canvas hover:text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand disabled:opacity-50">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true" className="h-4 w-4"><path d="m6 6 12 12M18 6 6 18" /></svg>

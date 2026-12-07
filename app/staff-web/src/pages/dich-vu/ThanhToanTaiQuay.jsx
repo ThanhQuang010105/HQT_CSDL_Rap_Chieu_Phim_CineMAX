@@ -29,7 +29,7 @@ function MaQrGiaLap({ phieu }) {
   );
 }
 
-export function HoaDonDichVu({ phieu }) {
+export function HoaDonDichVu({ phieu, mucTheoMa }) {
   function noiDungHoaDon(dangIn = false) {
     return (
       <>
@@ -40,7 +40,7 @@ export function HoaDonDichVu({ phieu }) {
           {' · '}{phieu.phuongThuc === 'QR' ? 'Chuyển khoản QR giả lập' : phieu.phuongThuc}
         </p>
         <div className={dangIn ? 'mt-4 border-y border-line' : 'mt-3'}>
-          <ChiTietPhieu cacDong={phieu.cacDong} hienThanhPhan={!dangIn} compact={!dangIn} />
+          <ChiTietPhieu cacDong={phieu.cacDong} mucTheoMa={mucTheoMa} hienThanhPhan={!dangIn} compact={!dangIn} />
         </div>
         {dangIn && (
           <p className="mt-3 flex justify-between gap-3 text-base font-bold">
@@ -76,17 +76,17 @@ export default function ThanhToanTaiQuay({ dialogRef, phieu, choPhepQrGiaLap, da
 
   return (
     <dialog ref={dialogRef} aria-labelledby="thu-tien-tieu-de" onCancel={event => { if (dangXuLy) event.preventDefault(); }}
-      className="max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-md overflow-y-auto rounded-xl border border-line bg-white p-6 text-ink shadow-lg backdrop:bg-ink/40">
+      className="pos-premium-dialog max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-md overflow-y-auto rounded-xl border border-line bg-white p-6 text-ink shadow-lg backdrop:bg-ink/40">
       <form onSubmit={event => { event.preventDefault(); if (duTien) onXacNhan(phuongThuc); }}>
         <h2 id="thu-tien-tieu-de" className="text-xl font-bold">Thanh toán phiếu #{phieu.maDonHang}</h2>
-        <p className="mt-3 flex justify-between gap-3 rounded-lg bg-brand/5 px-3 py-3 font-semibold">
+        <p className="pos-pay-total mt-3 flex justify-between gap-3 rounded-lg bg-brand/5 px-3 py-3 font-semibold">
           <span>Tổng phải thu</span><span className="whitespace-nowrap tabular-nums text-brand">{dinhDangTien(phieu.tongTien)}</span>
         </p>
         <fieldset disabled={dangXuLy} className="mt-4">
           <legend className="text-sm font-semibold">Phương thức thanh toán</legend>
           <div className="mt-2 flex flex-wrap gap-2">
             {[['Tiền mặt', 'Tiền mặt'], ['QR', 'Chuyển khoản QR']].map(([ma, nhan]) => (
-              <label key={ma} className="flex min-h-11 items-center gap-2 rounded-lg border border-line px-3 text-sm has-[:checked]:border-brand has-[:checked]:bg-brand/5">
+              <label key={ma} className="pos-pay-method flex min-h-11 items-center gap-2 rounded-lg border border-line px-3 text-sm has-[:checked]:border-brand has-[:checked]:bg-brand/5">
                 <input type="radio" name="phuong-thuc-dv" value={ma} checked={ma === phuongThuc}
                   disabled={ma === 'QR' && !choPhepQrGiaLap} onChange={() => setPhuongThuc(ma)} />
                 <Icon name={ma === 'QR' ? 'qr' : 'cash'} />

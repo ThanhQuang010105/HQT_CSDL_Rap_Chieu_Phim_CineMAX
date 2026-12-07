@@ -1,13 +1,16 @@
 const maHienThi = (tienTo, ma) => tienTo + String(ma).padStart(3, '0');
 const donVi = giaTri => giaTri.toLocaleLowerCase('vi-VN');
 
+export const maDanhMuc = ({ maSanPham, maCombo }) => maCombo != null
+  ? maHienThi('CB', maCombo) : maHienThi('SP', maSanPham);
+
 export function chuanHoaDanhMuc(items) {
   const ton = {};
   const mucTonToiThieu = {};
   const mucTheoMa = {};
   const danhMuc = items.map(item => {
-    const laCombo = item.maCombo !== null;
-    const ma = laCombo ? maHienThi('CB', item.maCombo) : maHienThi('SP', item.maSanPham);
+    const laCombo = item.maCombo != null;
+    const ma = maDanhMuc(item);
     const thanhPhan = laCombo ? item.thanhPhan.map(part => {
       const maThanhPhan = maHienThi('SP', part.maSanPham);
       ton[maThanhPhan] = part.soLuongTon;
@@ -24,6 +27,7 @@ export function chuanHoaDanhMuc(items) {
       maSanPham: item.maSanPham,
       maCombo: item.maCombo,
       loaiSanPham: item.loaiSanPham,
+      objectKey: item.objectKey ?? null,
       ten: item.ten,
       gia: item.donGia,
       donVi: donVi(item.donViTinh),
