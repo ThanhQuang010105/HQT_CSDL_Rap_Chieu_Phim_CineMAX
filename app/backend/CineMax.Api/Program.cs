@@ -4,6 +4,8 @@ using CineMax.Api.Core.Database;
 using CineMax.Api.Hubs;
 using CineMax.Api.Modules.DichVu.Repositories;
 using CineMax.Api.Modules.DichVu.Services;
+using CineMax.Api.Modules.Rap.Repositories;
+using CineMax.Api.Modules.Rap.Services;
 using CineMax.Api.Modules.TaiKhoan.Controllers;
 using CineMax.Api.Modules.TaiKhoan.Repositories;
 using CineMax.Api.Modules.TaiKhoan.Services;
@@ -21,6 +23,8 @@ if (builder.Environment.IsDevelopment())
     builder.Services.AddSwaggerGen();
 }
 
+builder.Services.AddScoped<RapRepository>();
+builder.Services.AddScoped<RapService>();
 builder.Services.AddScoped<KhoRepository>();
 builder.Services.AddScoped<KhoService>();
 builder.Services.AddScoped<DanhMucRepository>();

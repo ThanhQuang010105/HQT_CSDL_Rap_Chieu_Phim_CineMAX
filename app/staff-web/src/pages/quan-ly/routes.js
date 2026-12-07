@@ -3,9 +3,10 @@
 import DoanhThu from './DoanhThu';
 import Kho from './Kho';
 import DanhMuc from './DanhMuc';
+import LichChieu from './LichChieu';
 
 export default [
-  { id: 'quan-ly/lich-chieu', title: 'Lịch chiếu', icon: 'doc' },
+  { id: 'quan-ly/lich-chieu', title: 'Lịch chiếu', icon: 'doc', component: LichChieu, hidePageHeading: true },
   { id: 'quan-ly/uu-dai', title: 'Ưu đãi', icon: 'doc' },
   { id: 'quan-ly/quan-ly-dich-vu', title: 'Danh mục', icon: 'grid', component: DanhMuc,
     hidePageHeading: true, headerTitle: 'Quản lý danh mục', stickyHeader: true },

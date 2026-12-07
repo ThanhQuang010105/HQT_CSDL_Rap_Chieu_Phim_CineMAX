@@ -12,6 +12,14 @@ GO
 :r /sql/dv/07_quan_ly_combo.sql
 :r /sql/dv/08_nguong_ton_kho.sql
 :r /sql/dv/09_kiem_ke.sql
+:r /sql/datve/01_huy_ve_theo_suat_tam.sql
+:r /sql/rap/01_giu_ghe.sql
+:r /sql/rap/02_tra_ghe.sql
+:r /sql/rap/03_ban_ghe.sql
+:r /sql/rap/04_so_do_ghe_va_gia_ve.sql
+:r /sql/rap/05_lich_chieu.sql
+:r /sql/rap/06_du_lieu_mau.sql
+:r /sql/rap/07_su_co_suat_chieu.sql
 
 COMMIT TRANSACTION;
 GO

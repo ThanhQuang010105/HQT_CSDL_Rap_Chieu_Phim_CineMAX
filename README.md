@@ -15,9 +15,12 @@ Hai frontend ReactJS + Tailwind dùng chung một API ASP.NET Core 8 và SQL Ser
 | demo | Video và ảnh trình bày |
 
 ## Thành viên & Schema
-| Thành viên | Schema | Kịch bản tranh chấp |
+
+Bảng dữ liệu nằm trong schema `dbo`. Bốn schema `rap`, `datve`, `quay`, `dv` là **của stored procedure, không phải của bảng**: nhìn tiền tố để biết ai viết SP. Chi tiết ở [Quy ước CSDL và stored procedure](docs/quy-uoc-nhom.md).
+
+| Thành viên | Schema của SP | Kịch bản tranh chấp |
 |------------|--------|----------------------|
-| TV1 (Nhóm trưởng) | rap   | Lost Update #1 (Giữ ghế) |
+| TV1 (Nhóm trưởng) | rap   | Dirty Read (Trạng thái ghế) |
 | TV2 | datve | Phantom Read (6 vé/ngày) |
 | TV3 | quay  | Unrepeatable Read + Deadlock |
 | TV4 | dv    | Lost Update #2 (Tồn kho) + Deadlock phụ |
