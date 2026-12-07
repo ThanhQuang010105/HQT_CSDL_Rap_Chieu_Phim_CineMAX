@@ -114,8 +114,8 @@ Cùng nguyên tắc này, khi thu ngân xác nhận thanh toán vé tại quầy
 4. GẮN CẤU TRÚC VỚI CÁC KỊCH BẢN TRANH CHẤP
 ================================================================================
 
-1. Lost Update #1 (Rap – TV1):
-   Khách online và nhân viên tại quầy cùng giữ một ghế của cùng suất.
+1. Dirty Read (Rap – TV1):
+   Giao tác bán vé đổi ghế sang Đã bán nhưng chưa commit. Giao tác thống kê của quản lý đọc bằng READ UNCOMMITTED nên thấy ghế đã bán, sau đó giao tác bán rollback vì suất chiếu đã hủy.
 
 2. Phantom Read (DatVe – TV2):
    Hai thiết bị dùng cùng tài khoản để đặt thêm vé khi gần chạm hạn mức 6 vé/ngày.
