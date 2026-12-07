@@ -222,6 +222,20 @@ Với database đã tồn tại, chạy [script nhập tồn đầu kỳ](sql/dv
 
 API `GET /api/dichvu/kho/ton-hien-tai` trả danh mục kho. API `GET /api/dichvu/kho/nhap-dau-ky` chỉ trả sản phẩm đang bán chưa có dòng tồn tại cụm rạp. API `POST /api/dichvu/kho/nhap-dau-ky` nhận `{"cacDong":[{"maSanPham":1,"soLuong":60}]}`. Cụm rạp lấy từ phiên quản lý. Nếu một dòng trong yêu cầu đã có tồn, SQL từ chối cả đợt nhập.
 
+## Báo cáo doanh thu (QL9)
+
+API `GET /api/bao-cao/doanh-thu?tuNgay=2026-11-17&denNgay=2026-11-19` nhận hai ngày định dạng `YYYY-MM-DD` và lấy cụm rạp từ phiên quản lý đang trực. Có thể truyền thêm `maCumRap` để xác nhận cụm đang lọc. Mã rạp khác phiên trả `403`.
+
+Kết quả gồm kỳ và tên cụm rạp, `tongQuan` và `chiTietTheoNgay`. Cả hai có doanh thu vé, doanh thu dịch vụ và tổng doanh thu tính theo VND. Chi tiết chỉ gồm các ngày có giao dịch hợp lệ. Kỳ trống trả tổng bằng 0 và danh sách rỗng.
+
+Số liệu dựa trên giao dịch thành công của hóa đơn đã thanh toán, tính theo ngày thu tiền và bao gồm hai đầu kỳ. Với hóa đơn chung, tiền món lấy từ đơn dịch vụ đã thanh toán hoặc đã giao, phần tiền thu còn lại là vé sau ưu đãi. Kết quả có `daTruHoanTien: false` trong khi nhóm chốt quy tắc khấu trừ hoàn tiền.
+
+Thêm `kemXepHang=true` để lấy `xepHang.topPhim`, `xepHang.topDichVu` và `xepHang.doanhThuDichVuChuaPhanBo`. Mỗi danh sách có tối đa 5 mục. Xếp hạng phân bổ tiền thực thu của từng nguồn theo tỷ lệ giá vé hoặc thành tiền dòng món đã lưu. Một combo chỉ được tính ở dòng bán combo. Phiếu dịch vụ thiếu dòng chi tiết vẫn có trong tổng kỳ và được ghi riêng vào doanh thu chưa phân bổ.
+
+Trong **Doanh thu**, chọn kỳ nhanh hoặc một khoảng ngày tùy chỉnh. KPI, biểu đồ, bảng và file CSV dùng cùng kỳ đã tải. KPI lấy thêm kỳ liền trước có cùng số ngày để so sánh. Khi giá trị kỳ trước bằng 0, thẻ hiển thị số tiền kỳ trước. Biểu đồ dùng vàng nâu cho vé và vàng thương hiệu cho dịch vụ. Dùng phím mũi tên khi focus trên một cột để xem số tiền đầy đủ.
+
+Database mới cài thủ tục qua `sql/docker-init.sql`. Với database hiện có, chạy [script báo cáo doanh thu](sql/dv/10_bao_cao_doanh_thu.sql) sau khi đã cài thủ tục xác thực nhân viên.
+
 ## SQL kiểm kê kho
 
 Database đang dùng chạy [script kiểm kê](sql/dv/09_kiem_ke.sql) sau script xác thực nhân viên và metadata ảnh. Script thêm `TON_KHO.PhienBan` kiểu `ROWVERSION`, chạy lại được. Database mới được cài qua `sql/docker-init.sql`.

@@ -12,6 +12,7 @@ export default [
     hidePageHeading: true, headerTitle: 'Quản lý danh mục', stickyHeader: true },
   { id: 'quan-ly/ton-kho', title: 'Kho', icon: 'doc', component: Kho, hidePageHeading: true, headerTitle: 'Quản lý kho', stickyHeader: true },
   { id: 'quan-ly/nhan-vien', title: 'Nhân sự', icon: 'doc' },
-  { id: 'quan-ly/doanh-thu', title: 'Doanh thu', icon: 'bars', component: DoanhThu },
+  { id: 'quan-ly/doanh-thu', title: 'Doanh thu', icon: 'bars', component: DoanhThu,
+    hidePageHeading: true, headerTitle: 'Quản lý doanh thu', stickyHeader: true },
   { id: 'quan-ly/huy-suat', title: 'Hủy suất', menu: false },
 ];
