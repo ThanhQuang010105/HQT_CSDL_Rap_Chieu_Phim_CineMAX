@@ -26,6 +26,8 @@ const ICONS = {
   arrowRight: <path d="M5 12h14m-6-6 6 6-6 6" />,
   chevronDown: <path d="m6 9 6 6 6-6" />,
   search: <><circle cx="10.5" cy="10.5" r="6" /><path d="m15 15 5 5" /></>,
+  warning: <><path d="M10.3 4.8a2 2 0 0 1 3.4 0l7 12A2 2 0 0 1 19 20H5a2 2 0 0 1-1.7-3.2z" /><path d="M12 9v4m0 3h.01" /></>,
+  note: <path d="M20 11.5a8 8 0 0 1-8 8 8.1 8.1 0 0 1-3.3-.7L4 20l1.2-4.7A8 8 0 1 1 20 11.5Z" />,
   refresh: <path d="M20 4v5h-5M4 20v-5h5M20 9a8 8 0 0 0-14-3M4 15a8 8 0 0 0 14 3" />,
   trash: <path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 10v7M14 10v7" />,
   cancel: <><circle cx="12" cy="12" r="8.5" /><path d="m9 9 6 6m0-6-6 6" /></>,

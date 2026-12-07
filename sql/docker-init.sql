@@ -18,6 +18,7 @@ GO
 :r /sql/datve/03_khach_vang_lai_va_han_muc.sql
 :r /sql/datve/04_lap_phieu_giu_ghe.sql
 :r /sql/dv/08_nguong_ton_kho.sql
+:r /sql/dv/09_kiem_ke.sql
 
 COMMIT TRANSACTION;
 GO

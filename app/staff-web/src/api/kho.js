@@ -20,5 +20,7 @@ async function goiKho(duongDan, { method = 'GET', cacDong, body = cacDong ? { ca
 
 export const docKho = (nhapDauKy, signal) => goiKho(nhapDauKy ? 'nhap-dau-ky' : 'ton-hien-tai', { signal });
 export const nhapTonDauKy = cacDong => goiKho('nhap-dau-ky', { method: 'POST', cacDong });
+export const docKhoKiemKe = signal => goiKho('kiem-ke', { signal });
+export const luuKiemKe = cacDong => goiKho('kiem-ke', { method: 'POST', cacDong });
 export const capNhatNguongTon = (maSanPham, mucTonToiThieu) =>
   goiKho(`san-pham/${maSanPham}/muc-ton-toi-thieu`, { method: 'PATCH', body: { mucTonToiThieu } });
