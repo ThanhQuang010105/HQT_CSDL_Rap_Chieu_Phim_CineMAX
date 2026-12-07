@@ -12,6 +12,7 @@ GO
 :r /sql/dv/07_quan_ly_combo.sql
 :r /sql/dv/08_nguong_ton_kho.sql
 :r /sql/dv/09_kiem_ke.sql
+:r /sql/dv/10_bao_cao_doanh_thu.sql
 :r /sql/datve/01_huy_ve_theo_suat_tam.sql
 :r /sql/rap/01_giu_ghe.sql
 :r /sql/rap/02_tra_ghe.sql
