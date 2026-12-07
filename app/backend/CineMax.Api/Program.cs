@@ -2,6 +2,8 @@ using System.Security.Claims;
 using Microsoft.AspNetCore.Authentication;
 using CineMax.Api.Core.Database;
 using CineMax.Api.Hubs;
+using CineMax.Api.Modules.BaoCao.Repositories;
+using CineMax.Api.Modules.BaoCao.Services;
 using CineMax.Api.Modules.DichVu.Repositories;
 using CineMax.Api.Modules.DichVu.Services;
 using CineMax.Api.Modules.Rap.Repositories;
@@ -25,6 +27,8 @@ if (builder.Environment.IsDevelopment())
 
 builder.Services.AddScoped<RapRepository>();
 builder.Services.AddScoped<RapService>();
+builder.Services.AddScoped<BaoCaoDoanhThuRepository>();
+builder.Services.AddScoped<BaoCaoDoanhThuService>();
 builder.Services.AddScoped<KhoRepository>();
 builder.Services.AddScoped<KhoService>();
 builder.Services.AddScoped<DanhMucRepository>();
