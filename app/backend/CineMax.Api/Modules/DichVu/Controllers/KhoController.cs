@@ -11,8 +11,51 @@ namespace CineMax.Api.Modules.DichVu.Controllers;
 [ApiController]
 [Route("api/dichvu/kho")]
 [Authorize(Roles = nameof(VaiTro.QuanLy))]
+[ProducesResponseType(StatusCodes.Status401Unauthorized)]
+[ProducesResponseType(StatusCodes.Status403Forbidden)]
 public sealed class KhoController(KhoService service) : ControllerBase
 {
+    [HttpGet("kiem-ke")]
+    [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+    [ProducesResponseType(typeof(IReadOnlyList<MucKhoKiemKe>), StatusCodes.Status200OK)]
+    public async Task<IActionResult> DocKhoKiemKe(CancellationToken cancellationToken)
+    {
+        if (!LayCumRap(out var maCumRap) ||
+            !int.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var maNhanVien) || maNhanVien <= 0)
+            return Forbid();
+
+        var ketQua = await service.DocKhoKiemKeAsync(maCumRap, maNhanVien, cancellationToken);
+        return ketQua.MaKetQua switch
+        {
+            "OK" => Ok(ketQua.CacDong),
+            "KHONG_CO_QUYEN" => Forbid(),
+            _ => Problem("Không tải được danh sách kiểm kê.")
+        };
+    }
+
+    [HttpPost("kiem-ke")]
+    [ProducesResponseType(typeof(KetQuaLuuKiemKe), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status409Conflict)]
+    public async Task<IActionResult> LuuKiemKe(LuuKiemKeRequest request, CancellationToken cancellationToken)
+    {
+        if (!LayCumRap(out var maCumRap) ||
+            !int.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var maNhanVien) || maNhanVien <= 0)
+            return Forbid();
+
+        var ketQua = await service.LuuKiemKeAsync(maCumRap, maNhanVien, request, cancellationToken);
+        var maKetQua = ketQua.MaKetQua;
+        return maKetQua switch
+        {
+            "OK" => Ok(ketQua),
+            "KHONG_CO_QUYEN" => Forbid(),
+            "TON_DA_THAY_DOI" => Conflict(new { maKetQua, message = "Tồn kho đã thay đổi. Vui lòng tải lại và đối chiếu số đếm trước khi lưu lại." }),
+            "THU_LAI" => Conflict(new { maKetQua, message = "Kho đang được cập nhật. Vui lòng thử lưu lại." }),
+            "DU_LIEU_KHONG_HOP_LE" => BadRequest(new { maKetQua, message = "Nhập số lượng nguyên từ 0 trở lên, mỗi sản phẩm một dòng, giữ phiên bản đã đọc và ghi chú tối đa 300 ký tự." }),
+            _ => Problem("Không lưu được kiểm kê.")
+        };
+    }
+
     [HttpGet("ton-hien-tai")]
     [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
     public Task<IActionResult> DocTonHienTai(CancellationToken cancellationToken) =>

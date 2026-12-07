@@ -41,6 +41,57 @@ html:has([data-pinned-staff-header]) {
   scrollbar-gutter: stable;
 }
 
+.kiem-ke-toolbar {
+  container: kiem-ke-toolbar / inline-size;
+}
+
+.kiem-ke-tools {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 0.5rem;
+}
+
+.kiem-ke-filters {
+  grid-area: 2 / 1 / 3 / -1;
+}
+
+.kiem-ke-refresh {
+  grid-area: 1 / 2;
+}
+
+.kiem-ke-refresh:only-child {
+  grid-column: 1;
+}
+
+@container kiem-ke-toolbar (min-width: 42rem) {
+  .kiem-ke-tools[data-kiem-ke-loc="co-ban"] {
+    grid-template-columns: minmax(0, 1fr) auto auto;
+  }
+
+  .kiem-ke-tools[data-kiem-ke-loc="co-ban"] .kiem-ke-filters {
+    grid-area: 1 / 2;
+  }
+
+  .kiem-ke-tools[data-kiem-ke-loc="co-ban"] .kiem-ke-refresh {
+    grid-area: 1 / 3;
+  }
+}
+
+@container kiem-ke-toolbar (min-width: 51rem) {
+  .kiem-ke-tools[data-kiem-ke-loc="day-du"] {
+    grid-template-columns: minmax(0, 1fr) auto auto;
+  }
+
+  .kiem-ke-tools[data-kiem-ke-loc="day-du"] .kiem-ke-filters {
+    grid-area: 1 / 2;
+  }
+
+  .kiem-ke-tools[data-kiem-ke-loc="day-du"] .kiem-ke-refresh {
+    grid-area: 1 / 3;
+  }
+}
+
 @media (forced-colors: none) {
   @supports selector(::-webkit-scrollbar) {
     .kho-bang-scroll::-webkit-scrollbar {

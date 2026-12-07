@@ -217,4 +217,55 @@ Với database đã tồn tại, chạy [script nhập tồn đầu kỳ](sql/dv
 
 API `GET /api/dichvu/kho/ton-hien-tai` trả danh mục kho. API `GET /api/dichvu/kho/nhap-dau-ky` chỉ trả sản phẩm đang bán chưa có dòng tồn tại cụm rạp. API `POST /api/dichvu/kho/nhap-dau-ky` nhận `{"cacDong":[{"maSanPham":1,"soLuong":60}]}`. Cụm rạp lấy từ phiên quản lý. Nếu một dòng trong yêu cầu đã có tồn, SQL từ chối cả đợt nhập.
 
+## SQL kiểm kê kho
+
+Database đang dùng chạy [script kiểm kê](sql/dv/09_kiem_ke.sql) sau script xác thực nhân viên và metadata ảnh. Script thêm `TON_KHO.PhienBan` kiểu `ROWVERSION`, chạy lại được. Database mới được cài qua `sql/docker-init.sql`.
+
+| Thủ tục | Đầu vào | Đầu ra |
+| --- | --- | --- |
+| `dv.sp_DocKhoKiemKe` | `@MaCumRap INT`, `@MaNhanVien INT` | `MaKetQua`. Khi `OK`, result set tiếp theo trả sản phẩm đã khởi tạo tồn, đơn vị tính, trạng thái bán, ảnh, số tồn, ngưỡng và `PhienBan BINARY(8)`. |
+| `dv.sp_LuuKiemKe` | `@MaCumRap INT`, `@MaNhanVien INT`, `@CacDong dv.DongKiemKe READONLY` | `MaKetQua`, `SoDong`, `SoDongChenhLech`. |
+
+Mỗi dòng `dv.DongKiemKe` gồm `MaSanPham INT`, `SoLuongThucTe INT >= 0`, `PhienBan BINARY(8)` lấy từ lần đọc và `GhiChu NVARCHAR(300) NULL`. Chỉ truyền các dòng muốn lưu. Quản lý phải đang trực tại cụm rạp. Sản phẩm ngừng bán có tồn vẫn được kiểm kê.
+
+SQL cập nhật tồn thực tế và ghi chênh lệch dương vào biến động `Kiểm kê tăng` hoặc `Kiểm kê giảm` trong cùng giao tác. Dòng không chênh lệch không phát sinh biến động. Ngưỡng tồn được giữ nguyên.
+
+| Mã kết quả | Xử lý |
+| --- | --- |
+| `OK` | Đã xử lý toàn bộ dòng. Đọc lại danh sách để lấy phiên bản mới. |
+| `KHONG_CO_QUYEN` | Kiểm tra vai trò, tài khoản và ca làm tại cụm rạp. |
+| `DU_LIEU_KHONG_HOP_LE` | Danh sách rỗng. Kiểu bảng cũng chặn số âm, giá trị NULL và mã sản phẩm trùng. |
+| `TON_DA_THAY_DOI` | Có dòng đã thay đổi hoặc không còn tồn tại. Toàn bộ đợt được hoàn tác. Tải lại và đối chiếu số đếm trước khi lưu lại. |
+| `THU_LAI` | Giao tác độc lập gặp deadlock hoặc hết thời gian chờ khóa và đã được hoàn tác. |
+
+Nếu bên gọi đã mở giao tác, thủ tục dùng savepoint. Bên gọi chịu trách nhiệm commit hoặc rollback giao tác ngoài, kể cả xử lý ngoại lệ SQL được trả lên.
+
+### API kiểm kê
+
+Hai endpoint dùng phiên đăng nhập của quản lý đang trực. Nhân viên và cụm rạp được lấy từ cookie.
+
+| Endpoint | Kết quả |
+| --- | --- |
+| `GET /api/dichvu/kho/kiem-ke` | Danh sách tồn đã khởi tạo tại cụm rạp, gồm cả sản phẩm ngừng bán và tồn bằng 0. Mỗi dòng có thông tin ảnh, `soLuongTon`, `mucTonToiThieu` và `phienBan` dạng Base64. Phản hồi có `Cache-Control: no-store`. |
+| `POST /api/dichvu/kho/kiem-ke` | Lưu số đếm thực tế cho các dòng gửi lên. Trả `maKetQua`, `soDong`, `soDongChenhLech`. |
+
+Request lưu có cấu trúc dưới đây. Khi sử dụng, chép nguyên `phienBan` của từng sản phẩm từ kết quả GET.
+
+~~~json
+{
+  "cacDong": [
+    {
+      "maSanPham": 1,
+      "soLuongThucTe": 0,
+      "phienBan": "AAAAAAAAAAE=",
+      "ghiChu": "Kiểm đếm thực tế tại quầy"
+    }
+  ]
+}
+~~~
+
+Số đếm nhận số nguyên từ `0` đến `2147483647`. Mỗi sản phẩm xuất hiện một lần, phiên bản giải mã thành đúng 8 byte, ghi chú tối đa 300 ký tự và có thể bỏ trống. Các dòng không gửi lên được giữ nguyên.
+
+API trả `200` khi thành công, `400` khi dữ liệu sai, `401` khi thiếu hoặc hết phiên, `403` khi sai quyền, `409` khi `TON_DA_THAY_DOI` hoặc `THU_LAI`. Với `TON_DA_THAY_DOI`, tải lại và đối chiếu số đếm trước khi gửi lại.
+
 [Xem thiết kế chi tiết](docs/kien-truc.md)

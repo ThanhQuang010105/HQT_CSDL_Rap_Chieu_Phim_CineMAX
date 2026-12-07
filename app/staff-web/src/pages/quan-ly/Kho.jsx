@@ -1,6 +1,10 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { docKho, nhapTonDauKy } from '../../api/kho';
 import FormNguongTon from './kho/FormNguongTon';
+import KiemKe from './kho/KiemKe';
+import OSoLuongKho from './kho/OSoLuongKho';
+import useKiemKe from './kho/useKiemKe';
+import { boDau, dinhDangSo, khopTuKhoa, kieuNutChinh, kieuNutPhu, kieuOQuanLy, maHienThi } from './kho/giaoDienKho';
 import AnhSanPham from './danh-muc/AnhSanPham';
 import SkeletonDanhMuc from './danh-muc/SkeletonDanhMuc';
 import Icon from '../../components/Icon';
@@ -8,19 +12,9 @@ import Card from '../../components/Card';
 import ConfirmDialog from '../../components/ui/ConfirmDialog';
 import InlineError from '../../components/ui/InlineError';
 import Toast from '../../components/ui/Toast';
-import Tooltip from '../../components/ui/Tooltip';
 import TenRutGon from '../../components/ui/TenRutGon';
 import useUnsavedChanges from '../../components/ui/useUnsavedChanges';
-import { hopLe, laSoNguyenKhongAm, soLuongToiDa } from './soLuongNhapKho';
-
-const kieuOQuanLy = 'min-h-11 rounded-lg border border-line bg-white px-3 text-sm focus:outline-none focus:ring-2 focus:ring-brand focus:ring-offset-1';
-const kieuNut = 'inline-flex min-h-11 items-center justify-center rounded-lg px-4 text-sm font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand disabled:cursor-not-allowed';
-const kieuNutChinh = `${kieuNut} bg-brand text-white hover:bg-brand-dark disabled:bg-line disabled:text-muted`;
-const kieuNutPhu = `${kieuNut} border border-line bg-white text-ink hover:bg-canvas`;
-const dinhDangSo = new Intl.NumberFormat('vi-VN');
-
-const maHienThi = ma => `SP${String(ma).padStart(3, '0')}`;
-const boDau = chu => chu.toLocaleLowerCase('vi-VN').normalize('NFD').replace(/\p{Mark}/gu, '').replaceAll('đ', 'd');
+import { hopLe } from './soLuongNhapKho';
 const trangThaiKho = {
   conHang: { nhan: 'Còn hàng', mau: 'bg-emerald-50 text-emerald-800' },
   duoiNguong: { nhan: 'Dưới ngưỡng', mau: 'bg-amber-50 text-amber-800' },
@@ -203,13 +197,13 @@ function DanhSachSoLuong({ cacMon, soLuongNhap, className, hienTenDayDu }) {
 }
 
 export default function Kho({ user, docBanNhap }) {
-  const [dangNhapDauKy, setDangNhapDauKy] = useState(false);
+  const [tab, setTab] = useState('ton');
+  const dangNhapDauKy = tab === 'dauKy';
   const [ketQuaDoc, setKetQuaDoc] = useState({});
   const [tuKhoaTon, setTuKhoaTon] = useState('');
   const [tuKhoaNhap, setTuKhoaNhap] = useState('');
   const [trangThaiNhap, setTrangThaiNhap] = useState('tatCa');
   const [maDongDangSua, setMaDongDangSua] = useState(null);
-  const [maAnCanhBao, setMaAnCanhBao] = useState(null);
   const [maMoTrucTiep, setMaMoTrucTiep] = useState(null);
   const [soLuongNhap, setSoLuongNhap] = useState({});
   const [dotDoc, setDotDoc] = useState([false]);
@@ -220,6 +214,10 @@ export default function Kho({ user, docBanNhap }) {
   const tieuDeNhap = useRef(null);
   const oTimNhap = useRef(null);
   const bangNhap = useRef(null);
+  const kiemKe = useKiemKe(({ soDong, soDongChenhLech }) => {
+    setThongBao({ text: `Đã lưu kiểm kê cho ${dinhDangSo.format(soDong)} sản phẩm. ${dinhDangSo.format(soDongChenhLech)} sản phẩm có chênh lệch.` });
+    setDotDoc([false]);
+  });
 
   useEffect(() => {
     const controller = new AbortController();
@@ -258,8 +256,7 @@ export default function Kho({ user, docBanNhap }) {
   const tuKhoa = dangNhapDauKy ? tuKhoaNhap : tuKhoaTon;
   const setTuKhoa = dangNhapDauKy ? setTuKhoaNhap : setTuKhoaTon;
   const tim = boDau(tuKhoa.trim());
-  const monTimThay = cacMon.filter(mon =>
-    boDau(`${maHienThi(mon.maSanPham)} ${mon.maSanPham} ${mon.tenSanPham}`).includes(tim));
+  const monTimThay = cacMon.filter(mon => khopTuKhoa(mon, tim));
   const monDangNhap = dangNhapDauKy ? cacMon.filter(mon => soLuongNhap[mon.maSanPham]) : [];
   const soDongHopLe = monDangNhap.filter(mon => hopLe(soLuongNhap[mon.maSanPham])).length;
   const monTrongBoLoc = trangThaiNhap === 'tatCa' ? monTimThay : monTimThay.filter(({ maSanPham }) =>
@@ -271,7 +268,9 @@ export default function Kho({ user, docBanNhap }) {
     ? danhSachChoNhap.filter(({ maSanPham }) => !!soLuongNhap[maSanPham]).length
     : Object.values(soLuongNhap).filter(Boolean).length;
   const daHoanTat = !dangTai && !loiTai && cacMon.length === 0;
-  const soChuaKhoiTao = dangNhapDauKy ? cacMon.length : cacMon.filter(mon => mon.soLuongTon === null).length;
+  const soChuaKhoiTao = tab === 'kiemKe'
+    ? ketQuaDoc[true]?.cacMon?.length ?? ketQuaDoc[false]?.cacMon?.filter(mon => mon.soLuongTon === null).length ?? 0
+    : dangNhapDauKy ? cacMon.length : cacMon.filter(mon => mon.soLuongTon === null).length;
 
   useEffect(() => {
     if (!dangNhapDauKy || dangTai || maMoTrucTiep === null) return;
@@ -280,22 +279,26 @@ export default function Kho({ user, docBanNhap }) {
     setMaMoTrucTiep(null);
   }, [dangNhapDauKy, dangTai, maMoTrucTiep]);
 
+  const soDongKiemKe = Object.keys(kiemKe.banNhap).length;
   useUnsavedChanges(docBanNhap, {
-    hasDraft: soDongBanNhap > 0,
-    busy: dangLuu,
-    title: 'Bản nháp nhập đầu kỳ',
-    summary: `${soDongBanNhap} sản phẩm đã nhập`,
-    description: 'Các dòng nhập tồn đầu kỳ sẽ bị bỏ khi bạn rời trang này.',
+    hasDraft: soDongBanNhap > 0 || soDongKiemKe > 0,
+    busy: dangLuu || kiemKe.dangLuu,
+    title: soDongKiemKe > 0 ? 'Bản nháp kho' : 'Bản nháp nhập đầu kỳ',
+    summary: soDongKiemKe > 0
+      ? [soDongBanNhap > 0 && `${soDongBanNhap} sản phẩm nhập đầu kỳ`, `${soDongKiemKe} sản phẩm kiểm kê`].filter(Boolean).join(' · ')
+      : `${soDongBanNhap} sản phẩm đã nhập`,
+    description: soDongKiemKe > 0 ? 'Các dòng chưa lưu sẽ bị bỏ khi bạn rời trang Kho.' : 'Các dòng nhập tồn đầu kỳ sẽ bị bỏ khi bạn rời trang này.',
     cancelLabel: 'Tiếp tục nhập',
   });
 
   const taiLai = () => setDotDoc([dangNhapDauKy]);
 
-  function chonTab(nhap) {
-    if (dangNhapDauKy === nhap) return;
+  function chonTab(tabMoi) {
+    if (tabMoi === tab) return;
     setMaDongDangSua(null);
-    setDangNhapDauKy(nhap);
-    if (nhap || dotDoc.length !== 2) setDotDoc([nhap]);
+    setTab(tabMoi);
+    if (tabMoi === 'kiemKe') kiemKe.taiLai();
+    else if (tabMoi === 'dauKy' || dotDoc.length !== 2) setDotDoc([tabMoi === 'dauKy']);
     window.scrollTo(0, 0);
   }
 
@@ -303,7 +306,7 @@ export default function Kho({ user, docBanNhap }) {
     setTuKhoaNhap(maSanPham == null ? '' : maHienThi(maSanPham));
     setTrangThaiNhap('tatCa');
     setMaMoTrucTiep(maSanPham ?? null);
-    chonTab(true);
+    chonTab('dauKy');
   }
 
   function locDongNhap(trangThai) {
@@ -313,15 +316,10 @@ export default function Kho({ user, docBanNhap }) {
 
   function capNhatSoLuong(maSanPham, giaTri) {
     setSoLuongNhap(cu => ({ ...cu, [maSanPham]: giaTri.trim() }));
-    setMaAnCanhBao(null);
     setThongBao(cu => cu?.loi ? null : cu);
   }
 
-  function dieuHuongONhap(event, maSanPham) {
-    if (event.key === 'Escape') {
-      setMaAnCanhBao(maSanPham);
-      return;
-    }
+  function dieuHuongONhap(event) {
     if (event.key !== 'Enter') return;
     event.preventDefault();
     const oTiepTheo = event.currentTarget.closest('tr')?.nextElementSibling?.querySelector('input');
@@ -365,14 +363,14 @@ export default function Kho({ user, docBanNhap }) {
     <div className="space-y-4">
       <div className="sticky top-14 z-[9] -mt-2 flex flex-wrap gap-5 border-b border-line bg-canvas pt-2"
         role="group" aria-label="Màn hình kho">
-        {[{ nhan: 'Tồn hiện tại', nhap: false }, { nhan: 'Nhập đầu kỳ', nhap: true }].map(({ nhan, nhap }) => (
-          <button key={nhan} type="button" aria-pressed={dangNhapDauKy === nhap} disabled={dangLuu}
-            aria-describedby={nhap && soChuaKhoiTao > 0 ? 'so-san-pham-cho-nhap' : undefined}
-            className={`-mb-px inline-flex min-h-11 items-center gap-1.5 border-b-[3px] px-0.5 text-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand disabled:cursor-not-allowed ${dangNhapDauKy === nhap
+        {[{ nhan: 'Tồn hiện tại', ma: 'ton' }, { nhan: 'Nhập đầu kỳ', ma: 'dauKy' }, { nhan: 'Kiểm kê', ma: 'kiemKe' }].map(({ nhan, ma }) => (
+          <button key={ma} type="button" aria-pressed={tab === ma} disabled={dangLuu || kiemKe.dangLuu}
+            aria-describedby={ma === 'dauKy' && soChuaKhoiTao > 0 ? 'so-san-pham-cho-nhap' : undefined}
+            className={`-mb-px inline-flex min-h-11 items-center gap-1.5 border-b-[3px] px-0.5 text-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand disabled:cursor-not-allowed ${tab === ma
               ? 'border-brand font-bold text-brand' : 'border-transparent font-medium text-muted hover:text-brand'}`}
-            onClick={() => chonTab(nhap)}>
+            onClick={() => chonTab(ma)}>
             {nhan}
-            {nhap && soChuaKhoiTao > 0 && (
+            {ma === 'dauKy' && soChuaKhoiTao > 0 && (
               <>
                 <span aria-hidden="true" title={soChuaKhoiTao + ' sản phẩm chưa khởi tạo'}
                   className="rounded-full bg-brand/10 px-1.5 text-xs leading-5 tabular-nums text-brand">{dinhDangSo.format(soChuaKhoiTao)}</span>
@@ -383,9 +381,11 @@ export default function Kho({ user, docBanNhap }) {
         ))}
       </div>
 
-      {thongBao?.loi && <InlineError>{thongBao.text}</InlineError>}
+      {tab === 'dauKy' && thongBao?.loi && <InlineError>{thongBao.text}</InlineError>}
       <Toast message={!thongBao?.loi && thongBao?.text} onDismiss={dongToast} />
-      {!dangNhapDauKy ? (
+      {tab === 'kiemKe' ? (
+        <KiemKe kho={kiemKe} tenCumRap={user.tenCumRap} onNhapDauKy={() => moNhapDauKy()} />
+      ) : tab === 'ton' ? (
         <TonHienTai cacMon={cacMon} monTimThay={monTimThay} tuKhoa={tuKhoa} onTim={setTuKhoa}
           onTaiLai={taiLai} onNhapDauKy={moNhapDauKy} dangTai={dangTai} trangThaiTaiKho={giuTonTrongLucTai ? null : trangThaiTaiKho} />
       ) : (
@@ -460,7 +460,7 @@ export default function Kho({ user, docBanNhap }) {
                 </svg>
                 <h3 className="text-base font-semibold">Đã hoàn tất khởi tạo tồn kho</h3>
                 <p className="mt-1 text-sm text-muted">Tất cả sản phẩm tại cụm rạp này đã được khởi tạo tồn đầu kỳ.</p>
-                <button type="button" className={kieuNutPhu + ' mt-4'} onClick={() => { setTuKhoa(''); chonTab(false); }}>Xem tồn kho hiện tại</button>
+                <button type="button" className={kieuNutPhu + ' mt-4'} onClick={() => { setTuKhoa(''); chonTab('ton'); }}>Xem tồn kho hiện tại</button>
               </div>
             ) : monTrongBoLoc.length === 0 ? (
               <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line px-4 py-3 sm:px-5">
@@ -497,9 +497,6 @@ export default function Kho({ user, docBanNhap }) {
                   <tbody className="[&>tr:not(:last-child)>*]:border-b [&>tr>*]:border-line">
                     {monTrongBoLoc.map(({ maSanPham, tenSanPham, donViTinh, objectKey }) => {
                       const giaTri = soLuongNhap[maSanPham] ?? '';
-                      const daNhap = hopLe(giaTri);
-                      const sai = !!giaTri && !daNhap;
-                      const maCanhBao = 'loi-so-luong-' + maSanPham;
                       return (
                         <tr key={maSanPham}>
                           <th scope="row" className="py-1.5 pl-4 pr-3 text-left sm:pl-5">
@@ -513,37 +510,10 @@ export default function Kho({ user, docBanNhap }) {
                           </th>
                           <td className="break-words px-3 py-1.5 text-muted">{donViTinh}</td>
                           <td className="py-1.5 pl-2 pr-4 sm:pr-5">
-                            <div className="group/so-luong relative flex items-center gap-2"
-                              onMouseEnter={() => setMaAnCanhBao(null)}>
-                              <input id={'nhap-ton-dau-ky-' + maSanPham} value={giaTri} placeholder="Nhập SL" inputMode="numeric" disabled={dangLuu}
-                                aria-label={'Số lượng đầu kỳ ' + tenSanPham} aria-invalid={sai || undefined}
-                                aria-describedby={sai ? maCanhBao : undefined}
-                                onFocus={event => { setMaDongDangSua(maSanPham); setMaAnCanhBao(null); event.currentTarget.select(); }}
-                                onBlur={() => setMaDongDangSua(null)} onKeyDown={event => dieuHuongONhap(event, maSanPham)}
-                                onChange={event => capNhatSoLuong(maSanPham, event.target.value)}
-                                className={kieuOQuanLy + ' min-w-0 w-full !px-2 text-right font-semibold tabular-nums placeholder:font-normal placeholder:text-muted disabled:bg-canvas ' + (
-                                  sai ? '!border-danger !bg-danger-soft text-danger focus:ring-danger' : daNhap ? '!border-emerald-600 !bg-emerald-50/50' : '')} />
-                              <span className="grid h-4 w-4 shrink-0 place-items-center" aria-hidden="true">
-                                {sai ? (
-                                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round"
-                                    className="h-4 w-4 text-danger"><circle cx="12" cy="12" r="9" /><path d="M12 8v5m0 3h.01" /></svg>
-                                ) : daNhap && (
-                                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round"
-                                    className="h-4 w-4 text-emerald-700"><path d="m5 12 4 4L19 6" /></svg>
-                                )}
-                              </span>
-                              {sai && (
-                                <div
-                                  className={'invisible absolute right-full top-1/2 z-[1] w-36 -translate-y-1/2 pr-2 sm:w-56 ' +
-                                    (maAnCanhBao === maSanPham ? '' : 'group-hover/so-luong:visible group-focus-within/so-luong:visible')}>
-                                  <Tooltip id={maCanhBao} tone="danger">
-                                    {laSoNguyenKhongAm(giaTri)
-                                      ? `Số lượng tối đa là ${dinhDangSo.format(soLuongToiDa)}.`
-                                      : 'Nhập số nguyên từ 0 trở lên.'}
-                                  </Tooltip>
-                                </div>
-                              )}
-                            </div>
+                            <OSoLuongKho id={'nhap-ton-dau-ky-' + maSanPham} value={giaTri} disabled={dangLuu}
+                              aria-label={'Số lượng đầu kỳ ' + tenSanPham} onFocus={() => setMaDongDangSua(maSanPham)}
+                              onBlur={() => setMaDongDangSua(null)} onKeyDown={dieuHuongONhap}
+                              onChange={event => capNhatSoLuong(maSanPham, event.target.value)} />
                           </td>
                         </tr>
                       );
