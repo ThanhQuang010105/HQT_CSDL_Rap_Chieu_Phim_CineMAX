@@ -7,8 +7,9 @@
    xac nhan ghe thuoc phieu do truoc khi goi.
    Ghe bi danh dau bao tri sau khi da giu van ban duoc (KeHoach muc 4.2:
    ghe da co ve thi giu nguyen).
+   Phong dang bao tri thi KHONG chot ban, ke ca ghe da giu truoc do.
    Ma ket qua: OK, DU_LIEU_KHONG_HOP_LE, KHONG_TIM_THAY_SUAT, SUAT_DA_HUY,
-               GHE_KHONG_HOP_LE, GHE_CHUA_GIU, THU_LAI.
+               PHONG_BAO_TRI, GHE_KHONG_HOP_LE, GHE_CHUA_GIU, THU_LAI.
    Doi tham so hoac ma ket qua phai bao TV2, TV3 (KeHoach muc 5).
    ===================================================================== */
 USE CineMaxDB;
@@ -53,7 +54,7 @@ BEGIN
     END;
 
     DECLARE @TuMoGiaoTac BIT = CASE WHEN @@TRANCOUNT = 0 THEN 1 ELSE 0 END;
-    DECLARE @TrangThaiSuat NVARCHAR(20);
+    DECLARE @TrangThaiSuat NVARCHAR(20), @TrangThaiPhong NVARCHAR(20);
 
     BEGIN TRY
         IF @TuMoGiaoTac = 1
@@ -62,15 +63,19 @@ BEGIN
             SAVE TRANSACTION rap_BanGhe_Save;
 
         -- Khoa SUAT_CHIEU truoc, TRANG_THAI_GHE sau (cung thu tu voi rap.sp_GiuGhe).
-        -- HOLDLOCK: khong cho huy suat chen vao giua luc dang ban.
-        SELECT @TrangThaiSuat = TrangThai
-        FROM dbo.SUAT_CHIEU WITH (HOLDLOCK)
-        WHERE MaSuatChieu = @MaSuatChieu;
+        -- HOLDLOCK: khong cho huy suat hoac mo phieu bao tri phong chen vao giua luc dang ban.
+        SELECT @TrangThaiSuat = sc.TrangThai,
+               @TrangThaiPhong = pc.TrangThai
+        FROM dbo.SUAT_CHIEU sc WITH (HOLDLOCK)
+        JOIN dbo.PHONG_CHIEU pc WITH (HOLDLOCK) ON pc.MaPhong = sc.MaPhong
+        WHERE sc.MaSuatChieu = @MaSuatChieu;
 
         IF @TrangThaiSuat IS NULL
             SET @MaKetQua = 'KHONG_TIM_THAY_SUAT';
         ELSE IF @TrangThaiSuat <> N'Mở bán'
             SET @MaKetQua = 'SUAT_DA_HUY';
+        ELSE IF @TrangThaiPhong = N'Bảo trì'
+            SET @MaKetQua = 'PHONG_BAO_TRI';
         ELSE
         BEGIN
             DECLARE @TrangThaiKhoa TABLE (
