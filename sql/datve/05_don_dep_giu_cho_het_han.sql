@@ -1,13 +1,15 @@
 /* =====================================================================
-   CineMaxDB - Thu tuc don dep phieu giu cho het han 10 phut (TV2)
+   CineMaxDB - Bang phien khach vang lai & don dep giu cho het han (TV2)
    Phu trach: TV2 (schema datve), goi hop dong rap.sp_TraGhe (TV1).
    Chay SAU 01_taoCSDL.sql va rap/02_tra_ghe.sql.
 
-   Cap nhat nhat quan trong cung giao tac khi phieu qua ThoiGianHetHan:
-     - dbo.VE:             Chua xuat -> Da huy (giai phong UX_VE_Suat_Ghe_ConHieuLuc)
-     - dbo.HOA_DON:        Cho thanh toan -> Da huy
-     - dbo.DAT_VE:         Dang giu cho -> Het han
-     - dbo.TRANG_THAI_GHE: 1 (Dang giu cho) -> 0 (Trong) qua rap.sp_TraGhe
+   Chi xu ly phieu kenh Online (KenhDat = N'Online') thuoc pham vi TV2,
+   khong cham vao phieu kenh Quay (TV3) hay hoa don co don dich vu dang hoat dong:
+     - dbo.VE:                      Chua xuat -> Da huy (giai phong UX_VE_Suat_Ghe_ConHieuLuc)
+     - dbo.HOA_DON:                 Cho thanh toan -> Da huy
+     - dbo.DAT_VE:                  Dang giu cho -> Het han
+     - datve.PHIEN_PHIEU_VANG_LAI:  Xoa token phien giu cho het han
+     - dbo.TRANG_THAI_GHE:          1 (Dang giu cho) -> 0 (Trong) hoac 3 (Bao tri) qua rap.sp_TraGhe
    Thu tu khoa nhat quan: DAT_VE (MaDatVe ASC) -> HOA_DON -> TRANG_THAI_GHE (MaGhe ASC).
    ===================================================================== */
 USE CineMaxDB;
@@ -19,6 +21,17 @@ GO
 
 IF SCHEMA_ID(N'datve') IS NULL
     EXEC(N'CREATE SCHEMA datve AUTHORIZATION dbo');
+GO
+
+IF OBJECT_ID(N'datve.PHIEN_PHIEU_VANG_LAI', N'U') IS NULL
+BEGIN
+    CREATE TABLE datve.PHIEN_PHIEU_VANG_LAI (
+        MaDatVe      INT NOT NULL,
+        MaBiMatHash  VARBINARY(32) NOT NULL,
+        CONSTRAINT PK_DATVE_PHIEN_PHIEU_VANG_LAI PRIMARY KEY (MaDatVe),
+        CONSTRAINT FK_DATVE_PPVL_DAT_VE FOREIGN KEY (MaDatVe) REFERENCES dbo.DAT_VE(MaDatVe)
+    );
+END;
 GO
 
 CREATE OR ALTER PROCEDURE datve.sp_DonDepGiuChoHetHan
@@ -38,8 +51,8 @@ BEGIN
 
     DECLARE @LucNay DATETIME2(0) = CONVERT(DATETIME2(0), SYSUTCDATETIME() AT TIME ZONE 'UTC' AT TIME ZONE 'SE Asia Standard Time');
 
-    -- Doc nhanh danh sach MaDatVe ung vien da qua han (dung IX_DAT_VE_DangGiuCho_HetHan)
-    -- de khong mo giao tac ghi khi khong co phieu nao het han.
+    -- Doc nhanh danh sach MaDatVe ung vien da qua han cua kenh Online (dung IX_DAT_VE_DangGiuCho_HetHan)
+    -- de khong cham vao phieu kenh Quay (TV3) va khong mo giao tac ghi khi khong co phieu het han.
     DECLARE @UngVien TABLE (
         MaDatVe INT NOT NULL PRIMARY KEY
     );
@@ -47,9 +60,16 @@ BEGIN
     INSERT INTO @UngVien (MaDatVe)
     SELECT DISTINCT dv.MaDatVe
     FROM dbo.DAT_VE dv
-    WHERE dv.TrangThai = N'Đang giữ chỗ'
+    WHERE dv.KenhDat = N'Online'
+      AND dv.TrangThai = N'Đang giữ chỗ'
       AND dv.ThoiGianHetHan <= @LucNay
       AND (@MaDatVe IS NULL OR dv.MaDatVe = @MaDatVe)
+      AND NOT EXISTS (
+          SELECT 1
+          FROM dbo.DON_HANG_DICH_VU dhdv
+          WHERE dhdv.MaHoaDon = dv.MaHoaDon
+            AND dhdv.TrangThai <> N'Đã hủy'
+      )
       AND (
             @MaSuatChieu IS NULL
          OR EXISTS (
@@ -88,17 +108,19 @@ BEGIN
         WHILE @CurMaDatVe IS NOT NULL
         BEGIN
             DECLARE @CurMaHoaDon INT = NULL,
+                    @CurKenhDat NVARCHAR(10) = NULL,
                     @CurTrangThaiPhieu NVARCHAR(30) = NULL,
                     @CurHetHan DATETIME2(0) = NULL;
 
             -- 1. Khoa dong DAT_VE (UPDLOCK, ROWLOCK) va kiem tra lai trang thai thuc te
             SELECT @CurMaHoaDon = dv.MaHoaDon,
+                   @CurKenhDat = dv.KenhDat,
                    @CurTrangThaiPhieu = dv.TrangThai,
                    @CurHetHan = dv.ThoiGianHetHan
             FROM dbo.DAT_VE dv WITH (UPDLOCK, ROWLOCK)
             WHERE dv.MaDatVe = @CurMaDatVe;
 
-            IF @CurTrangThaiPhieu = N'Đang giữ chỗ' AND @CurHetHan <= @LucNay
+            IF @CurKenhDat = N'Online' AND @CurTrangThaiPhieu = N'Đang giữ chỗ' AND @CurHetHan <= @LucNay
             BEGIN
                 -- 2. Khoa dong HOA_DON (UPDLOCK, ROWLOCK) theo thu tu nhat quan DAT_VE -> HOA_DON
                 DECLARE @CurTrangThaiHoaDon NVARCHAR(20) = NULL;
@@ -107,6 +129,12 @@ BEGIN
                 WHERE hd.MaHoaDon = @CurMaHoaDon;
 
                 IF @CurTrangThaiHoaDon = N'Chờ thanh toán'
+                   AND NOT EXISTS (
+                       SELECT 1
+                       FROM dbo.DON_HANG_DICH_VU dhdv WITH (UPDLOCK, ROWLOCK)
+                       WHERE dhdv.MaHoaDon = @CurMaHoaDon
+                         AND dhdv.TrangThai <> N'Đã hủy'
+                   )
                 BEGIN
                     -- 3. Thu thap danh sach (MaSuatChieu, MaGhe) dang giu cua phieu
                     DELETE FROM @GhePhieu;
@@ -117,7 +145,7 @@ BEGIN
                     WHERE v.MaDatVe = @CurMaDatVe
                       AND v.TrangThai = N'Chưa xuất';
 
-                    -- 4. Cap nhat nhat quan VE -> HOA_DON -> DAT_VE
+                    -- 4. Cap nhat nhat quan VE -> HOA_DON -> DAT_VE -> xoa token phien vang lai
                     UPDATE dbo.VE
                     SET TrangThai = N'Đã hủy'
                     WHERE MaDatVe = @CurMaDatVe
@@ -132,6 +160,9 @@ BEGIN
                     SET TrangThai = N'Hết hạn'
                     WHERE MaDatVe = @CurMaDatVe
                       AND TrangThai = N'Đang giữ chỗ';
+
+                    DELETE FROM datve.PHIEN_PHIEU_VANG_LAI
+                    WHERE MaDatVe = @CurMaDatVe;
 
                     -- 5. Goi hop dong rap.sp_TraGhe tra ghe 1 -> 0 theo tung suat chieu
                     DECLARE @CurSuat INT;

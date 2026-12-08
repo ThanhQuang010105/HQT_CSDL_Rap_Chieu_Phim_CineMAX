@@ -116,6 +116,7 @@ function moHopThoaiDangNhap() {
       if (btnConfirm) btnConfirm.disabled = true;
       try {
         const kh = await login(tenDangNhap, matKhau);
+        bridge.clearBooking?.();
         bridge.setMember(kh);
         bridge.closeSystemModal();
         bridge.applyLogin(true);
@@ -150,6 +151,7 @@ async function dangXuatThat() {
   try {
     await logout();
   } finally {
+    bridge.clearBooking?.();
     bridge.setPrivilegeCards([]);
     bridge.applyLogin(false);
     bridge.showToast('Đã đăng xuất tài khoản.');
@@ -610,8 +612,10 @@ async function xuLyGiuGheGiaoTac1() {
       hoTenKhachVangLai: null,
       dienThoaiKhachVangLai: null,
       emailKhachVangLai: null,
+      yeuCauDangNhap: Boolean(bridge.isLoggedIn),
     });
     bridge.completeLiveHold(ketQua.phieuDat);
+    taiDanhSachSuatThat();
   } catch (err) {
     bridge.showToast(err.message || 'Không thể giữ ghế.');
     if (err.status === 409) {

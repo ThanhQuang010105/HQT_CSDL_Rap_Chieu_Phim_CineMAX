@@ -58,8 +58,34 @@ public sealed class DatVeController(DatVeService service) : ControllerBase
         if (auth.Succeeded && auth.Principal is not null && LayMaKhachHangTuUser(auth.Principal, out var id))
             maKhachHang = id;
 
-        var ketQua = await service.TaoPhieuDatOnlineAsync(maKhachHang, request, cancellationToken);
+        if (request is not null && request.YeuCauDangNhap && maKhachHang is null)
+            return Unauthorized(new { maKetQua = "CHUA_DANG_NHAP", message = "Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại." });
+
+        string? guestToken = null;
+        byte[]? guestTokenHash = null;
+        if (maKhachHang is null)
+            (guestToken, guestTokenHash) = GuestBookingTokenHelper.TaoTokenMoi();
+
+        var ketQua = await service.TaoPhieuDatOnlineAsync(maKhachHang, request, cancellationToken, guestTokenHash);
         var maKetQua = ketQua.MaKetQua;
+        if (string.Equals(maKetQua, "OK", StringComparison.Ordinal)
+            && guestToken is not null
+            && ketQua.PhieuDat is not null)
+        {
+            Response.Cookies.Append(
+                GuestBookingTokenHelper.GuestHoldCookieName,
+                GuestBookingTokenHelper.DongGoiCookie(ketQua.PhieuDat.MaDatVe, guestToken),
+                new CookieOptions
+                {
+                    HttpOnly = true,
+                    SameSite = SameSiteMode.Lax,
+                    Secure = Request.IsHttps,
+                    Path = "/api/datve",
+                    MaxAge = TimeSpan.FromMinutes(30),
+                    IsEssential = true
+                });
+        }
+
         return maKetQua switch
         {
             "OK" => Ok(ketQua),
@@ -92,6 +118,7 @@ public sealed class DatVeController(DatVeService service) : ControllerBase
             "SUAT_DA_HUY" => Conflict(new { maKetQua, message = "Suất chiếu đã bị hủy." }),
             "PHONG_BAO_TRI" => Conflict(new { maKetQua, message = "Phòng chiếu hiện đang bảo trì." }),
             "EMAIL_DA_CO_TAI_KHOAN" => Conflict(new { maKetQua, message = "Email này đã thuộc về một tài khoản CineMax. Vui lòng đăng nhập để đặt vé." }),
+            "EMAIL_DA_DUOC_SU_DUNG" => Conflict(new { maKetQua, message = "Email này đã được dùng với số điện thoại khác. Vui lòng kiểm tra lại." }),
             "THU_LAI" => Conflict(new { maKetQua, message = "Hệ thống đang xử lý nhiều yêu cầu cùng lúc. Vui lòng thử lại." }),
             "TAI_KHOAN_BI_KHOA" => StatusCode(StatusCodes.Status403Forbidden, new { maKetQua, message = "Tài khoản của bạn đang bị khóa, không thể đặt vé." }),
             "KHONG_CO_QUYEN" => StatusCode(StatusCodes.Status403Forbidden, new { maKetQua, message = "Bạn không có quyền thực hiện thao tác này." }),
@@ -105,14 +132,21 @@ public sealed class DatVeController(DatVeService service) : ControllerBase
         };
     }
 
-    // Khách vãng lai bổ sung thông tin nhận vé tại Bước 3 (sau khi đã giữ ghế ngay ở Bước 1).
+    // Khách vãng lai bổ sung thông tin nhận vé tại Bước 3 (xác minh đúng phiên đã tạo phiếu qua cookie cinemax.kh.phieu).
     [HttpPut("phieu/{maDatVe:int}/khach-vang-lai")]
     public async Task<IActionResult> CapNhatKhachVangLaiPhieuDat(
         int maDatVe,
         [FromBody] CapNhatKhachVangLaiRequest request,
         CancellationToken cancellationToken)
     {
-        var ketQua = await service.CapNhatKhachVangLaiPhieuDatAsync(maDatVe, request, cancellationToken);
+        var tokenHash = GuestBookingTokenHelper.DocVaBamCookie(
+            Request.Cookies[GuestBookingTokenHelper.GuestHoldCookieName],
+            maDatVe);
+        if (tokenHash is null)
+            return StatusCode(StatusCodes.Status403Forbidden,
+                new { maKetQua = "KHONG_CO_QUYEN", message = "Phiên của bạn không có quyền cập nhật thông tin người nhận cho phiếu này." });
+
+        var ketQua = await service.CapNhatKhachVangLaiPhieuDatAsync(maDatVe, tokenHash, request, cancellationToken);
         var maKetQua = ketQua.MaKetQua;
         return maKetQua switch
         {
@@ -128,6 +162,7 @@ public sealed class DatVeController(DatVeService service) : ControllerBase
                     : "Số lượng vé vượt quá hạn mức tối đa trong ngày."
             }),
             "EMAIL_DA_CO_TAI_KHOAN" => Conflict(new { maKetQua, message = "Email này đã thuộc về một tài khoản CineMax. Vui lòng đăng nhập để đặt vé." }),
+            "EMAIL_DA_DUOC_SU_DUNG" => Conflict(new { maKetQua, message = "Email này đã được dùng với số điện thoại khác. Vui lòng kiểm tra lại." }),
             "THU_LAI" => Conflict(new { maKetQua, message = "Hệ thống đang xử lý nhiều yêu cầu cùng lúc. Vui lòng thử lại." }),
             "TAI_KHOAN_BI_KHOA" => StatusCode(StatusCodes.Status403Forbidden, new { maKetQua, message = "Tài khoản này đang bị khóa, không thể đặt vé." }),
             "KHONG_CO_QUYEN" => StatusCode(StatusCodes.Status403Forbidden, new { maKetQua, message = "Không thể cập nhật thông tin vãng lai cho phiếu này." }),

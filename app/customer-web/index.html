@@ -2820,15 +2820,17 @@ footer{padding:20px max(24px,calc((100vw - 1192px)/2));border-top:1px solid var(
       if (
         !isLoggedIn &&
         window.__cinemaxBridge?.liveBookingId &&
-        !window.__cinemaxBridge.liveGuestAttached &&
         window.__cinemaxBridge.handleLiveAttachGuest
       ) {
-        window.__cinemaxBridge.handleLiveAttachGuest({
-          hoTen: name.value.trim(),
-          dienThoai: phone.value.trim(),
-          email: email.value.trim() || null
-        });
-        return;
+        const guestSig = `${name.value.trim()}|${phone.value.trim()}|${email.value.trim()}`;
+        if (!window.__cinemaxBridge.liveGuestAttached || window.__cinemaxBridge.liveGuestSignature !== guestSig) {
+          window.__cinemaxBridge.handleLiveAttachGuest({
+            hoTen: name.value.trim(),
+            dienThoai: phone.value.trim(),
+            email: email.value.trim() || null
+          });
+          return;
+        }
       }
 
       const method = document.getElementById('booking-payment');
@@ -3580,6 +3582,7 @@ footer{padding:20px max(24px,calc((100vw - 1192px)/2));border-top:1px solid var(
       liveShowtimeId: null,
       liveBookingId: null,
       liveGuestAttached: false,
+      liveGuestSignature: '',
       get isLoggedIn() { return isLoggedIn; },
       get selectedPrivilegeCode() { return selectedPrivilegeCode; },
       get quickMovies() { return quickMovies; },
@@ -3671,6 +3674,7 @@ footer{padding:20px max(24px,calc((100vw - 1192px)/2));border-top:1px solid var(
       completeLiveHold(phieuDat) {
         this.liveBookingId = phieuDat.maDatVe;
         this.liveGuestAttached = Boolean(phieuDat.maKhachHang);
+        this.liveGuestSignature = '';
         holdUntil = demoNow() + (Number(phieuDat.soGiayConLai) || 600) * 1000;
         holdCappedByShow = false;
         holdCode = 'DV-' + phieuDat.maDatVe;
@@ -3686,6 +3690,7 @@ footer{padding:20px max(24px,calc((100vw - 1192px)/2));border-top:1px solid var(
       },
       completeLiveGuestAttach(phieuDat) {
         this.liveGuestAttached = true;
+        this.liveGuestSignature = `${phieuDat?.tenKhachHang || ''}|${phieuDat?.dienThoai || ''}|${phieuDat?.email || ''}`;
         if (phieuDat?.soGiayConLai) {
           holdUntil = demoNow() + Number(phieuDat.soGiayConLai) * 1000;
         }
@@ -3693,6 +3698,7 @@ footer{padding:20px max(24px,calc((100vw - 1192px)/2));border-top:1px solid var(
         updateHold();
         completePayment();
       },
+      clearBooking,
       getSelectedSeats: selectedSeats,
       openHome,
       updateSeats,

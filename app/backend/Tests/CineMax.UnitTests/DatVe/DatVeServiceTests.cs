@@ -93,11 +93,40 @@ public sealed class DatVeServiceTests
     public async Task TuChoiCapNhatKhachVangLaiKhongHopLe(
         int maDatVe, string hoTen, string dienThoai, string? email, string expected)
     {
+        var (_, tokenHash) = GuestBookingTokenHelper.TaoTokenMoi();
         var ketQua = await service.CapNhatKhachVangLaiPhieuDatAsync(
             maDatVe,
+            tokenHash,
             new CapNhatKhachVangLaiRequest(hoTen, dienThoai, email),
             CancellationToken.None);
 
         Assert.Equal(expected, ketQua.MaKetQua);
+    }
+
+    [Fact]
+    public async Task TuChoiCapNhatKhachVangLaiKhiThieuHoacSaiTokenPhien()
+    {
+        var req = new CapNhatKhachVangLaiRequest("Nguyen Van A", "0901234567", null);
+        var thieu = await service.CapNhatKhachVangLaiPhieuDatAsync(1, null, req, CancellationToken.None);
+        var saiDoDai = await service.CapNhatKhachVangLaiPhieuDatAsync(1, new byte[16], req, CancellationToken.None);
+
+        Assert.Equal("KHONG_CO_QUYEN", thieu.MaKetQua);
+        Assert.Equal("KHONG_CO_QUYEN", saiDoDai.MaKetQua);
+    }
+
+    [Fact]
+    public void GuestBookingTokenHelperXacMinhDungMaDatVeVaToken()
+    {
+        var (token, expectedHash) = GuestBookingTokenHelper.TaoTokenMoi();
+        var cookie = GuestBookingTokenHelper.DongGoiCookie(42, token);
+
+        var parsed = GuestBookingTokenHelper.DocVaBamCookie(cookie, 42);
+        Assert.NotNull(parsed);
+        Assert.Equal(expectedHash, parsed);
+
+        Assert.Null(GuestBookingTokenHelper.DocVaBamCookie(cookie, 43));
+        Assert.Null(GuestBookingTokenHelper.DocVaBamCookie("42.short", 42));
+        Assert.Null(GuestBookingTokenHelper.DocVaBamCookie("42.invalid!chars!123456789012345678901234567890", 42));
+        Assert.Null(GuestBookingTokenHelper.DocVaBamCookie(null, 42));
     }
 }

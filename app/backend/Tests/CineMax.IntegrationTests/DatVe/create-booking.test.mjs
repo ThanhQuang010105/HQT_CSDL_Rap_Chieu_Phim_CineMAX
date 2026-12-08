@@ -268,23 +268,73 @@ test('hỗ trợ kênh Quầy (TV3) và savepoint giao tác lồng nhau không l
   assert.ok(kq.includes('CHECK:1|1|0'), kq);
 });
 
-test('khách vãng lai giữ ghế ngay ở Bước 1 (MaKhachHang = NULL) rồi bổ sung thông tin ở Bước 3', async () => {
+test('khách vãng lai giữ ghế ở Bước 1 và chỉ đúng phiên tạo phiếu mới cập nhật được thông tin Bước 3', async () => {
   const ghe = maGhe('B4');
-  const giuNgay = await readJson(
-    await request('/api/datve/phieu', {
-      body: { maSuatChieu: maSuatMo, danhSachMaGhe: [ghe] },
-    }),
-    200,
-  );
+  const giuNgayRes = await request('/api/datve/phieu', {
+    body: { maSuatChieu: maSuatMo, danhSachMaGhe: [ghe] },
+  });
+  const guestCookies = giuNgayRes.headers.getSetCookie().map((value) => value.split(';', 1)[0]);
+  const guestHoldCookie = guestCookies.find((c) => c.startsWith('cinemax.kh.phieu='));
+  assert.ok(guestHoldCookie, 'Lập phiếu khách vãng lai phải cấp cookie phiên cinemax.kh.phieu');
 
+  const giuNgay = await readJson(giuNgayRes, 200);
   assert.equal(giuNgay.maKetQua, 'OK');
   assert.equal(giuNgay.phieuDat.maKhachHang, null);
   assert.equal(giuNgay.phieuDat.trangThaiPhieu, 'Đang giữ chỗ');
   assert.ok(giuNgay.phieuDat.soGiayConLai > 0 && giuNgay.phieuDat.soGiayConLai <= 600);
 
-  const ganKhach = await readJson(
-    await request(`/api/datve/phieu/${giuNgay.phieuDat.maDatVe}/khach-vang-lai`, {
+  const maDatVe = giuNgay.phieuDat.maDatVe;
+  const payloadGiaMao = {
+    hoTenKhachVangLai: 'Người Khác Ghi Đè',
+    dienThoaiKhachVangLai: '0909999888',
+    emailKhachVangLai: 'attacker@example.com',
+  };
+
+  // Phiên khác không có cookie -> 403
+  const khongCookie = await readJson(
+    await request(`/api/datve/phieu/${maDatVe}/khach-vang-lai`, {
       method: 'PUT',
+      body: payloadGiaMao,
+    }),
+    403,
+  );
+  assert.equal(khongCookie.maKetQua, 'KHONG_CO_QUYEN');
+
+  // Phiên giả mạo token sai cho đúng maDatVe -> 403
+  const tokenSai = await readJson(
+    await request(`/api/datve/phieu/${maDatVe}/khach-vang-lai`, {
+      method: 'PUT',
+      cookie: `cinemax.kh.phieu=${maDatVe}.AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA`,
+      body: payloadGiaMao,
+    }),
+    403,
+  );
+  assert.equal(tokenSai.maKetQua, 'KHONG_CO_QUYEN');
+
+  // Phiên thành viên khác (chỉ có cookie cinemax.kh) -> 403
+  const phienThanhVienKhac = await readJson(
+    await request(`/api/datve/phieu/${maDatVe}/khach-vang-lai`, {
+      method: 'PUT',
+      cookie: kh1.cookie,
+      body: payloadGiaMao,
+    }),
+    403,
+  );
+  assert.equal(phienThanhVienKhac.maKetQua, 'KHONG_CO_QUYEN');
+
+  // Xác nhận DB chưa bị ghi đè
+  const chuPhieuTruoc = runSql(`
+    SET NOCOUNT ON;
+    SELECT ISNULL(CAST(MaKhachHang AS VARCHAR(20)), 'NULL') FROM dbo.DAT_VE WHERE MaDatVe = ${maDatVe};
+    GO
+  `);
+  assert.equal(chuPhieuTruoc.trim(), 'NULL');
+
+  // Chính phiên đã tạo phiếu (có đúng cookie cinemax.kh.phieu) -> 200 OK
+  const ganKhach = await readJson(
+    await request(`/api/datve/phieu/${maDatVe}/khach-vang-lai`, {
+      method: 'PUT',
+      cookie: guestHoldCookie,
       body: {
         hoTenKhachVangLai: 'Lê Vãng Lai Bước 3',
         dienThoaiKhachVangLai: '0908123456',
@@ -298,6 +348,21 @@ test('khách vãng lai giữ ghế ngay ở Bước 1 (MaKhachHang = NULL) rồi
   assert.ok(ganKhach.phieuDat.maKhachHang > 0);
   assert.equal(ganKhach.phieuDat.tenKhachHang, 'Lê Vãng Lai Bước 3');
   assert.equal(ganKhach.phieuDat.dienThoai, '0908123456');
+
+  // Không cho khách vãng lai khác SĐT mượn lại email đã thuộc khách vãng lai trên
+  const trungEmailVangLai = await readJson(
+    await request('/api/datve/phieu', {
+      body: {
+        maSuatChieu: maSuatMo,
+        danhSachMaGhe: [maGhe('C2')],
+        hoTenKhachVangLai: 'Khách Khác SĐT',
+        dienThoaiKhachVangLai: '0908654321',
+        emailKhachVangLai: 'buoc3.vanglai@example.com',
+      },
+    }),
+    409,
+  );
+  assert.equal(trungEmailVangLai.maKetQua, 'EMAIL_DA_DUOC_SU_DUNG');
 });
 
 test('phiếu giữ chỗ hết hạn tự giải phóng phiếu, hóa đơn, vé và trả ghế về Trống để khách khác đặt lại', async () => {
@@ -388,4 +453,36 @@ test('phiếu giữ chỗ hết hạn tự giải phóng phiếu, hóa đơn, v�
     GO
   `);
   assert.equal(trangThaiDb2.trim(), 'Hết hạn|Đã hủy|Đã hủy|1');
+
+  // Kịch bản 3: datve.sp_DonDepGiuChoHetHan KHÔNG được chạm vào phiếu kênh Quầy (TV3 tự xử lý).
+  const gheQuay = maGhe('B3');
+  const kqQuay = runSql(`
+    SET ANSI_NULLS ON;
+    SET QUOTED_IDENTIFIER ON;
+    SET NOCOUNT ON;
+    DECLARE @MaNV INT = (SELECT TOP (1) MaNhanVien FROM dbo.NHAN_VIEN WHERE TenDangNhap = 'nv.banve01');
+    DECLARE @GheQuay datve.DanhSachGheDat; INSERT INTO @GheQuay VALUES (${gheQuay});
+    DECLARE @LucNay DATETIME2(0) = CONVERT(DATETIME2(0), SYSUTCDATETIME() AT TIME ZONE 'UTC' AT TIME ZONE 'SE Asia Standard Time');
+    BEGIN TRANSACTION;
+      EXEC datve.sp_TaoPhieuDat @KenhDat = N'Quầy', @MaKhachHang = NULL, @MaNhanVien = @MaNV,
+          @MaSuatChieu = ${maSuatMo}, @DanhSachGhe = @GheQuay;
+      DECLARE @MaDatQuay INT = (
+          SELECT TOP (1) dv.MaDatVe
+          FROM dbo.DAT_VE dv
+          JOIN dbo.VE v ON v.MaDatVe = dv.MaDatVe
+          WHERE dv.KenhDat = N'Quầy' AND v.MaSuatChieu = ${maSuatMo} AND v.MaGhe = ${gheQuay}
+          ORDER BY dv.MaDatVe DESC
+      );
+      UPDATE dbo.DAT_VE SET ThoiGianHetHan = DATEADD(MINUTE, -5, @LucNay) WHERE MaDatVe = @MaDatQuay;
+      DECLARE @SoPhieu INT = 0, @SoGhe INT = 0;
+      EXEC datve.sp_DonDepGiuChoHetHan @MaSuatChieu = ${maSuatMo}, @MaDatVe = @MaDatQuay,
+          @SoPhieuDaXuLy = @SoPhieu OUTPUT, @SoGheDaTra = @SoGhe OUTPUT, @TraVeResultSet = 0;
+      SELECT CONCAT('QUAY:', @SoPhieu, '|', @SoGhe, '|', dv.TrangThai, '|', ttg.TrangThaiGhe)
+      FROM dbo.DAT_VE dv
+      JOIN dbo.TRANG_THAI_GHE ttg ON ttg.MaSuatChieu = ${maSuatMo} AND ttg.MaGhe = ${gheQuay}
+      WHERE dv.MaDatVe = @MaDatQuay;
+    ROLLBACK TRANSACTION;
+    GO
+  `);
+  assert.ok(kqQuay.includes('QUAY:0|0|Đang giữ chỗ|1'), kqQuay);
 });

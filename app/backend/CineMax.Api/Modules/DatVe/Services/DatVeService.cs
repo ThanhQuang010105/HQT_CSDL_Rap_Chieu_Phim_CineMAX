@@ -38,7 +38,10 @@ public sealed partial class DatVeService(DatVeRepository repository)
     }
 
     public Task<KetQuaTaoPhieuDat> TaoPhieuDatOnlineAsync(
-        int? maKhachHang, TaoPhieuDatRequest? request, CancellationToken cancellationToken)
+        int? maKhachHang,
+        TaoPhieuDatRequest? request,
+        CancellationToken cancellationToken,
+        byte[]? maBiMatPhienHash = null)
     {
         if (request is null || request.MaSuatChieu <= 0)
             return Task.FromResult(new KetQuaTaoPhieuDat("DU_LIEU_KHONG_HOP_LE"));
@@ -80,14 +83,21 @@ public sealed partial class DatVeService(DatVeRepository repository)
 
         return repository.TaoPhieuDatAsync(
             "Online", maKhachHang, null, request.MaSuatChieu, request.MaThe,
-            ghe, hoTenVangLai, dienThoaiVangLai, emailVangLai, cancellationToken);
+            ghe, hoTenVangLai, dienThoaiVangLai, emailVangLai,
+            maKhachHang is null ? maBiMatPhienHash : null,
+            cancellationToken);
     }
 
     public Task<KetQuaTaoPhieuDat> CapNhatKhachVangLaiPhieuDatAsync(
-        int maDatVe, CapNhatKhachVangLaiRequest? request, CancellationToken cancellationToken)
+        int maDatVe,
+        byte[]? maBiMatPhienHash,
+        CapNhatKhachVangLaiRequest? request,
+        CancellationToken cancellationToken)
     {
         if (maDatVe <= 0)
             return Task.FromResult(new KetQuaTaoPhieuDat("KHONG_TIM_THAY_PHIEU"));
+        if (maBiMatPhienHash is not { Length: 32 })
+            return Task.FromResult(new KetQuaTaoPhieuDat("KHONG_CO_QUYEN"));
         if (request is null)
             return Task.FromResult(new KetQuaTaoPhieuDat("THONG_TIN_KHACH_KHONG_HOP_LE"));
 
@@ -101,7 +111,7 @@ public sealed partial class DatVeService(DatVeRepository repository)
             return Task.FromResult(new KetQuaTaoPhieuDat("THONG_TIN_KHACH_KHONG_HOP_LE"));
 
         return repository.CapNhatKhachVangLaiPhieuDatAsync(
-            maDatVe, hoTen!, dienThoai!, email, cancellationToken);
+            maDatVe, hoTen!, dienThoai!, email, maBiMatPhienHash, cancellationToken);
     }
 
     private static bool ThongTinKhachVangLaiHopLe(string? hoTen, string? dienThoai, string? email) =>

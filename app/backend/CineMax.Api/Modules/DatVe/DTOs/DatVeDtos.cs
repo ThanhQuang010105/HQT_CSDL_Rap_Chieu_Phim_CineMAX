@@ -77,7 +77,8 @@ public sealed record TaoPhieuDatRequest(
     int? MaThe = null,
     string? HoTenKhachVangLai = null,
     string? DienThoaiKhachVangLai = null,
-    string? EmailKhachVangLai = null);
+    string? EmailKhachVangLai = null,
+    bool YeuCauDangNhap = false);
 
 public sealed record CapNhatKhachVangLaiRequest(
     string? HoTenKhachVangLai,

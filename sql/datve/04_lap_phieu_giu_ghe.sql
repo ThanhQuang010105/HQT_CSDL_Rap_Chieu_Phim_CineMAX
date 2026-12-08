@@ -38,8 +38,9 @@ CREATE OR ALTER PROCEDURE datve.sp_TaoPhieuDat
     @MaThe INT = NULL,
     @DanhSachGhe datve.DanhSachGheDat READONLY,
     @HoTenKhachVangLai NVARCHAR(100) = NULL,
-    @DienThoaiKhachVangLai CHAR(10) = NULL,
-    @EmailKhachVangLai VARCHAR(100) = NULL
+    @DienThoaiKhachVangLai VARCHAR(20) = NULL,
+    @EmailKhachVangLai VARCHAR(100) = NULL,
+    @MaBiMatPhienHash VARBINARY(32) = NULL
 AS
 BEGIN
     SET NOCOUNT ON;
@@ -83,7 +84,8 @@ BEGIN
            AND (@HoTenClean IS NULL
                 OR @DienThoaiClean IS NULL
                 OR LEN(@DienThoaiClean) <> 10
-                OR @DienThoaiClean NOT LIKE '0[0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9]')
+                OR @DienThoaiClean NOT LIKE '0[0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9]'
+                OR (@EmailClean IS NOT NULL AND (@EmailClean LIKE '% %' OR @EmailClean NOT LIKE '_%@_%._%')))
         BEGIN
             SELECT 'THONG_TIN_KHACH_KHONG_HOP_LE' AS MaKetQua, CAST(NULL AS NVARCHAR(500)) AS DanhSachGheTrung,
                    CAST(NULL AS INT) AS SoVeDaDatHomNay, CAST(NULL AS INT) AS VeToiDaMoiNgay;
@@ -133,7 +135,6 @@ BEGIN
 
         IF @KenhDat = N'Online' AND @SoGheChon > @VeToiDaMoiNgay
         BEGIN
-            SET @SoVeDaDatHomNay = 0;
             SET @MaKetQua = 'VUOT_HAN_MUC_VE';
         END;
 
@@ -297,6 +298,12 @@ BEGIN
                 FROM @VeTinhTien
                 ORDER BY MaGhe ASC;
 
+                IF @KenhDat = N'Online' AND @MaBiMatPhienHash IS NOT NULL AND DATALENGTH(@MaBiMatPhienHash) = 32
+                BEGIN
+                    INSERT INTO datve.PHIEN_PHIEU_VANG_LAI (MaDatVe, MaBiMatHash)
+                    VALUES (@MaDatVe, @MaBiMatPhienHash);
+                END;
+
                 IF @TuMoGiaoTac = 1 COMMIT TRANSACTION;
                 EXEC datve.sp_DocChiTietPhieuDat @MaDatVe = @MaDatVe, @MaKhachHang = NULL;
                 RETURN;
@@ -334,7 +341,13 @@ BEGIN
 
             IF ERROR_NUMBER() IN (2601, 2627) AND ERROR_MESSAGE() LIKE '%UX_KHACH_HANG_Email%'
             BEGIN
-                SELECT 'EMAIL_DA_CO_TAI_KHOAN' AS MaKetQua, CAST(NULL AS NVARCHAR(500)) AS DanhSachGheTrung,
+                DECLARE @MaLoiEmail VARCHAR(32) = CASE
+                    WHEN @EmailClean IS NOT NULL AND EXISTS (
+                        SELECT 1 FROM dbo.KHACH_HANG WHERE Email = @EmailClean AND TenDangNhap IS NOT NULL
+                    ) THEN 'EMAIL_DA_CO_TAI_KHOAN'
+                    ELSE 'THU_LAI'
+                END;
+                SELECT @MaLoiEmail AS MaKetQua, CAST(NULL AS NVARCHAR(500)) AS DanhSachGheTrung,
                        @SoVeDaDatHomNay AS SoVeDaDatHomNay, @VeToiDaMoiNgay AS VeToiDaMoiNgay;
                 RETURN;
             END;

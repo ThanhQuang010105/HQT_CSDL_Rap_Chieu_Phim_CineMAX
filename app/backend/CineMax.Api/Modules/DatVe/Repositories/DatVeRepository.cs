@@ -151,6 +151,7 @@ public sealed class DatVeRepository
         string? hoTenKhachVangLai,
         string? dienThoaiKhachVangLai,
         string? emailKhachVangLai,
+        byte[]? maBiMatPhienHash,
         CancellationToken cancellationToken)
     {
         using var bangGhe = new DataTable();
@@ -174,8 +175,9 @@ public sealed class DatVeRepository
             Value = bangGhe
         });
         command.Parameters.Add("@HoTenKhachVangLai", SqlDbType.NVarChar, 100).Value = (object?)hoTenKhachVangLai ?? DBNull.Value;
-        command.Parameters.Add("@DienThoaiKhachVangLai", SqlDbType.Char, 10).Value = (object?)dienThoaiKhachVangLai ?? DBNull.Value;
+        command.Parameters.Add("@DienThoaiKhachVangLai", SqlDbType.VarChar, 20).Value = (object?)dienThoaiKhachVangLai ?? DBNull.Value;
         command.Parameters.Add("@EmailKhachVangLai", SqlDbType.VarChar, 100).Value = (object?)emailKhachVangLai ?? DBNull.Value;
+        command.Parameters.Add("@MaBiMatPhienHash", SqlDbType.VarBinary, 32).Value = (object?)maBiMatPhienHash ?? DBNull.Value;
 
         await connection.OpenAsync(cancellationToken);
         await using var reader = await command.ExecuteReaderAsync(cancellationToken);
@@ -204,6 +206,7 @@ public sealed class DatVeRepository
         string hoTenKhachVangLai,
         string dienThoaiKhachVangLai,
         string? emailKhachVangLai,
+        byte[] maBiMatPhienHash,
         CancellationToken cancellationToken)
     {
         await using var connection = DbHelper.CreateConnection();
@@ -213,8 +216,9 @@ public sealed class DatVeRepository
         };
         command.Parameters.Add("@MaDatVe", SqlDbType.Int).Value = maDatVe;
         command.Parameters.Add("@HoTenKhachVangLai", SqlDbType.NVarChar, 100).Value = hoTenKhachVangLai;
-        command.Parameters.Add("@DienThoaiKhachVangLai", SqlDbType.Char, 10).Value = dienThoaiKhachVangLai;
+        command.Parameters.Add("@DienThoaiKhachVangLai", SqlDbType.VarChar, 20).Value = dienThoaiKhachVangLai;
         command.Parameters.Add("@EmailKhachVangLai", SqlDbType.VarChar, 100).Value = (object?)emailKhachVangLai ?? DBNull.Value;
+        command.Parameters.Add("@MaBiMatPhienHash", SqlDbType.VarBinary, 32).Value = maBiMatPhienHash;
 
         await connection.OpenAsync(cancellationToken);
         await using var reader = await command.ExecuteReaderAsync(cancellationToken);

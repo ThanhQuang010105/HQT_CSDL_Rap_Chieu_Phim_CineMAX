@@ -42,10 +42,9 @@ export async function docTheUuDaiConHieuLuc(signal) {
 }
 
 export async function taoPhieuDat(payload, signal) {
-  const response = await fetch('/api/datve/phieu', {
+  const response = await customerFetch('/api/datve/phieu', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    credentials: 'same-origin',
     body: JSON.stringify(payload),
     signal,
   });

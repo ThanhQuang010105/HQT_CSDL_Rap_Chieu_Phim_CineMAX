@@ -1,14 +1,15 @@
 /* =====================================================================
    CineMaxDB - Helper khach vang lai, han muc 6 ve/ngay & gan khach Buoc 3 (TV2)
    Phu trach: TV2 (schema datve).
-   Chay SAU 01_taoCSDL.sql va datve/02_tra_cuu_dat_ve.sql.
+   Chay SAU 01_taoCSDL.sql, datve/05_don_dep_giu_cho_het_han.sql va datve/02_tra_cuu_dat_ve.sql.
 
    Gom 2 thu tuc noi bo dung chung (tranh lap logic):
-     - datve.sp_XacDinhHoacTaoKhachVangLai: khoa sp_getapplock theo SDT,
-       chan muon email thanh vien, tim/cap nhat/tao dong KHACH_HANG vang lai.
+     - datve.sp_XacDinhHoacTaoKhachVangLai: khoa sp_getapplock theo SDT va Email,
+       chan muon email thanh vien hoac ghi de SDT khach vang lai khac.
      - datve.sp_DemVeHopLeTrongNgay: dem ve hop le trong ngay de chong Phantom Read.
    Va 1 thu tuc cong khai:
-     - datve.sp_CapNhatKhachVangLaiPhieuDat: bo sung thong tin khach vang lai o Buoc 3.
+     - datve.sp_CapNhatKhachVangLaiPhieuDat: xac minh token phien (MaBiMatHash) truoc khi
+       bo sung/cap nhat thong tin khach vang lai o Buoc 3.
    ===================================================================== */
 USE CineMaxDB;
 GO
@@ -19,6 +20,17 @@ GO
 
 IF SCHEMA_ID(N'datve') IS NULL
     EXEC(N'CREATE SCHEMA datve AUTHORIZATION dbo');
+GO
+
+IF OBJECT_ID(N'datve.PHIEN_PHIEU_VANG_LAI', N'U') IS NULL
+BEGIN
+    CREATE TABLE datve.PHIEN_PHIEU_VANG_LAI (
+        MaDatVe      INT NOT NULL,
+        MaBiMatHash  VARBINARY(32) NOT NULL,
+        CONSTRAINT PK_DATVE_PHIEN_PHIEU_VANG_LAI PRIMARY KEY (MaDatVe),
+        CONSTRAINT FK_DATVE_PPVL_DAT_VE FOREIGN KEY (MaDatVe) REFERENCES dbo.DAT_VE(MaDatVe)
+    );
+END;
 GO
 
 /* ---------- 1. Helper noi bo: Xac dinh hoac tao khach vang lai trong giao tac ---------- */
@@ -35,12 +47,12 @@ BEGIN
     SET @MaKhachHang = NULL;
     SET @MaKetQua = 'OK';
 
-    -- Khoa ung dung theo SDT (gan voi giao tac cha) de tranh 2 giao dich vang lai
-    -- tao trung dong KHACH_HANG va tuan tu hoa dem han muc ve/ngay.
+    -- Khoa ung dung theo thu tu co dinh: SDT truoc, Email sau (gan voi giao tac cha)
+    -- de tranh 2 giao dich vang lai tao trung KHACH_HANG va tuan tu hoa dem han muc ve/ngay.
     DECLARE @KetQuaKhoa INT;
-    DECLARE @TaiNguyenKhoa NVARCHAR(255) = CONCAT(N'datve.khach-vang-lai.', @DienThoaiClean);
+    DECLARE @TaiNguyenKhoaSdt NVARCHAR(255) = CONCAT(N'datve.khach-vang-lai.sdt.', @DienThoaiClean);
     EXEC @KetQuaKhoa = sys.sp_getapplock
-        @Resource = @TaiNguyenKhoa,
+        @Resource = @TaiNguyenKhoaSdt,
         @LockMode = 'Exclusive',
         @LockOwner = 'Transaction',
         @LockTimeout = 5000;
@@ -51,6 +63,23 @@ BEGIN
         RETURN;
     END;
 
+    IF @EmailClean IS NOT NULL
+    BEGIN
+        DECLARE @TaiNguyenKhoaEmail NVARCHAR(255) = CONCAT(N'datve.khach-vang-lai.email.', LOWER(@EmailClean));
+        EXEC @KetQuaKhoa = sys.sp_getapplock
+            @Resource = @TaiNguyenKhoaEmail,
+            @LockMode = 'Exclusive',
+            @LockOwner = 'Transaction',
+            @LockTimeout = 5000;
+
+        IF @KetQuaKhoa < 0
+        BEGIN
+            SET @MaKetQua = 'THU_LAI';
+            RETURN;
+        END;
+    END;
+
+    -- Kiem tra email co thuoc tai khoan thanh vien hay khong.
     IF @EmailClean IS NOT NULL AND EXISTS (
         SELECT 1 FROM dbo.KHACH_HANG WITH (HOLDLOCK)
         WHERE Email = @EmailClean AND TenDangNhap IS NOT NULL
@@ -60,24 +89,26 @@ BEGIN
         RETURN;
     END;
 
-    DECLARE @TrangThaiVangLai NVARCHAR(20) = NULL;
+    -- Dung DienThoai lam dinh danh chinh cho khach vang lai (khong bao gio ghi de SDT khach khac theo Email).
+    DECLARE @TrangThaiVangLai NVARCHAR(20) = NULL,
+            @EmailHienTai VARCHAR(100) = NULL;
 
-    IF @EmailClean IS NOT NULL
-    BEGIN
-        SELECT TOP (1) @MaKhachHang = MaKhachHang,
-                       @TrangThaiVangLai = TrangThaiTaiKhoan
-        FROM dbo.KHACH_HANG WITH (UPDLOCK, ROWLOCK)
-        WHERE TenDangNhap IS NULL AND Email = @EmailClean
-        ORDER BY MaKhachHang ASC;
-    END;
+    SELECT TOP (1) @MaKhachHang = MaKhachHang,
+                   @TrangThaiVangLai = TrangThaiTaiKhoan,
+                   @EmailHienTai = Email
+    FROM dbo.KHACH_HANG WITH (UPDLOCK, ROWLOCK)
+    WHERE TenDangNhap IS NULL AND DienThoai = @DienThoaiClean
+    ORDER BY MaKhachHang ASC;
 
-    IF @MaKhachHang IS NULL
+    -- Neu email da thuoc mot dong khach vang lai KHAC SDT nay thi tu choi de tranh ghi de/dung chung han muc.
+    IF @EmailClean IS NOT NULL AND EXISTS (
+        SELECT 1 FROM dbo.KHACH_HANG WITH (HOLDLOCK)
+        WHERE Email = @EmailClean
+          AND (@MaKhachHang IS NULL OR MaKhachHang <> @MaKhachHang)
+    )
     BEGIN
-        SELECT TOP (1) @MaKhachHang = MaKhachHang,
-                       @TrangThaiVangLai = TrangThaiTaiKhoan
-        FROM dbo.KHACH_HANG WITH (UPDLOCK, ROWLOCK)
-        WHERE TenDangNhap IS NULL AND DienThoai = @DienThoaiClean
-        ORDER BY MaKhachHang ASC;
+        SET @MaKetQua = 'EMAIL_DA_DUOC_SU_DUNG';
+        RETURN;
     END;
 
     IF @MaKhachHang IS NOT NULL
@@ -90,12 +121,9 @@ BEGIN
 
         UPDATE dbo.KHACH_HANG
         SET HoTen = @HoTenClean,
-            DienThoai = @DienThoaiClean,
             Email = CASE
-                WHEN Email IS NULL AND @EmailClean IS NOT NULL
-                     AND NOT EXISTS (SELECT 1 FROM dbo.KHACH_HANG WHERE Email = @EmailClean)
-                    THEN @EmailClean
-                ELSE Email
+                WHEN @EmailClean IS NOT NULL THEN @EmailClean
+                ELSE @EmailHienTai
             END
         WHERE MaKhachHang = @MaKhachHang;
         RETURN;
@@ -140,8 +168,9 @@ GO
 CREATE OR ALTER PROCEDURE datve.sp_CapNhatKhachVangLaiPhieuDat
     @MaDatVe INT,
     @HoTenKhachVangLai NVARCHAR(100),
-    @DienThoaiKhachVangLai CHAR(10),
-    @EmailKhachVangLai VARCHAR(100) = NULL
+    @DienThoaiKhachVangLai VARCHAR(20),
+    @EmailKhachVangLai VARCHAR(100) = NULL,
+    @MaBiMatPhienHash VARBINARY(32) = NULL
 AS
 BEGIN
     SET NOCOUNT ON;
@@ -160,10 +189,18 @@ BEGIN
         RETURN;
     END;
 
+    IF @MaBiMatPhienHash IS NULL OR DATALENGTH(@MaBiMatPhienHash) <> 32
+    BEGIN
+        SELECT 'KHONG_CO_QUYEN' AS MaKetQua, CAST(NULL AS NVARCHAR(500)) AS DanhSachGheTrung,
+               CAST(NULL AS INT) AS SoVeDaDatHomNay, CAST(NULL AS INT) AS VeToiDaMoiNgay;
+        RETURN;
+    END;
+
     IF @HoTenClean IS NULL
        OR @DienThoaiClean IS NULL
        OR LEN(@DienThoaiClean) <> 10
        OR @DienThoaiClean NOT LIKE '0[0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9]'
+       OR (@EmailClean IS NOT NULL AND (@EmailClean LIKE '% %' OR @EmailClean NOT LIKE '_%@_%._%'))
     BEGIN
         SELECT 'THONG_TIN_KHACH_KHONG_HOP_LE' AS MaKetQua, CAST(NULL AS NVARCHAR(500)) AS DanhSachGheTrung,
                CAST(NULL AS INT) AS SoVeDaDatHomNay, CAST(NULL AS INT) AS VeToiDaMoiNgay;
@@ -186,22 +223,28 @@ BEGIN
 
         SET @VeToiDaMoiNgay = COALESCE((SELECT CAST(GiaTri AS INT) FROM dbo.THAM_SO_HE_THONG WITH (HOLDLOCK) WHERE TenThamSo = 'VeToiDaMoiNgay'), 6);
 
-        DECLARE @TrangThaiPhieu NVARCHAR(20) = NULL,
+        DECLARE @TrangThaiPhieu NVARCHAR(30) = NULL,
                 @ThoiGianHetHan DATETIME2(0) = NULL,
                 @KenhDat NVARCHAR(10) = NULL,
-                @TenDangNhapHienTai VARCHAR(50) = NULL;
+                @TenDangNhapHienTai VARCHAR(50) = NULL,
+                @MaBiMatHashLuu VARBINARY(32) = NULL;
 
         SELECT @TrangThaiPhieu = dv.TrangThai,
                @ThoiGianHetHan = dv.ThoiGianHetHan,
                @KenhDat = dv.KenhDat,
-               @TenDangNhapHienTai = kh.TenDangNhap
+               @TenDangNhapHienTai = kh.TenDangNhap,
+               @MaBiMatHashLuu = ppvl.MaBiMatHash
         FROM dbo.DAT_VE dv WITH (UPDLOCK, ROWLOCK)
         LEFT JOIN dbo.KHACH_HANG kh ON kh.MaKhachHang = dv.MaKhachHang
+        LEFT JOIN datve.PHIEN_PHIEU_VANG_LAI ppvl ON ppvl.MaDatVe = dv.MaDatVe
         WHERE dv.MaDatVe = @MaDatVe;
 
         IF @TrangThaiPhieu IS NULL
             SET @MaKetQua = 'KHONG_TIM_THAY_PHIEU';
-        ELSE IF @KenhDat <> N'Online' OR @TenDangNhapHienTai IS NOT NULL
+        ELSE IF @KenhDat <> N'Online'
+             OR @TenDangNhapHienTai IS NOT NULL
+             OR @MaBiMatHashLuu IS NULL
+             OR @MaBiMatHashLuu <> @MaBiMatPhienHash
             SET @MaKetQua = 'KHONG_CO_QUYEN';
         ELSE IF @TrangThaiPhieu <> N'Đang giữ chỗ' OR @ThoiGianHetHan <= @LucNay
             SET @MaKetQua = 'PHIEU_HET_HAN';
@@ -268,7 +311,13 @@ BEGIN
 
             IF ERROR_NUMBER() IN (2601, 2627) AND ERROR_MESSAGE() LIKE '%UX_KHACH_HANG_Email%'
             BEGIN
-                SELECT 'EMAIL_DA_CO_TAI_KHOAN' AS MaKetQua, CAST(NULL AS NVARCHAR(500)) AS DanhSachGheTrung,
+                DECLARE @MaLoiEmail VARCHAR(32) = CASE
+                    WHEN @EmailClean IS NOT NULL AND EXISTS (
+                        SELECT 1 FROM dbo.KHACH_HANG WHERE Email = @EmailClean AND TenDangNhap IS NOT NULL
+                    ) THEN 'EMAIL_DA_CO_TAI_KHOAN'
+                    ELSE 'THU_LAI'
+                END;
+                SELECT @MaLoiEmail AS MaKetQua, CAST(NULL AS NVARCHAR(500)) AS DanhSachGheTrung,
                        @SoVeDaDatHomNay AS SoVeDaDatHomNay, @VeToiDaMoiNgay AS VeToiDaMoiNgay;
                 RETURN;
             END;
