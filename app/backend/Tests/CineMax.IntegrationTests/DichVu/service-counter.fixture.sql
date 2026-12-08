@@ -91,8 +91,8 @@ BEGIN
     VALUES (@HoaDon, @BanVe, N'Quầy', IIF(@DaThu = 1, N'Đã thanh toán', N'Đang giữ chỗ'),
             @LucNay, DATEADD(MINUTE, 10, @LucNay));
     SET @DatVe = CONVERT(INT, SCOPE_IDENTITY());
-    INSERT dbo.VE (MaDatVe, MaSuatChieu, MaGhe, GiaVeApDung, TrangThai, ThoiGianXuat)
-    VALUES (@DatVe, @Suat, @Ghe, 90000, IIF(@DaThu = 1, N'Đã xuất', N'Chưa xuất'), IIF(@DaThu = 1, @LucNay, NULL));
+    INSERT dbo.VE (MaDatVe, MaSuatChieu, MaGhe, GiaVeApDung, TienThucTra, TrangThai, ThoiGianXuat)
+    VALUES (@DatVe, @Suat, @Ghe, 90000, 90000, IIF(@DaThu = 1, N'Đã xuất', N'Chưa xuất'), IIF(@DaThu = 1, @LucNay, NULL));
     SET @Ve = CONVERT(INT, SCOPE_IDENTITY());
     IF @DaThu = 1
         INSERT dbo.THANH_TOAN (MaHoaDon, MaNhanVien, PhuongThuc, SoTien, ThoiGianThanhToan)

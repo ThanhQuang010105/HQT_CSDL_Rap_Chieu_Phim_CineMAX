@@ -102,8 +102,8 @@ BEGIN
             SET @MaGhe = SCOPE_IDENTITY();
             DECLARE @SuatCuaVe INT = IIF(@Stt = 3 AND @SoVe = 1, @SuatHai, @Suat);
             INSERT dbo.TRANG_THAI_GHE (MaSuatChieu, MaGhe, TrangThaiGhe) VALUES (@SuatCuaVe, @MaGhe, IIF(@Cot = 1, 0, 2));
-            INSERT dbo.VE (MaDatVe, MaSuatChieu, MaGhe, GiaVeApDung, TrangThai, ThoiGianXuat)
-            VALUES (@MaDatVe, @SuatCuaVe, @MaGhe, (@TienGoc - @TienMon) / 2,
+            INSERT dbo.VE (MaDatVe, MaSuatChieu, MaGhe, GiaVeApDung, TienThucTra, TrangThai, ThoiGianXuat)
+            VALUES (@MaDatVe, @SuatCuaVe, @MaGhe, (@TienGoc - @TienMon) / 2, (@TienGoc - @TienMon) / 2,
                     IIF(@Cot = 1, N'Đã hủy', N'Đã xuất'), @LucThu);
             IF @Cot = 1
                 INSERT dbo.HOAN_TIEN (MaVe, MaThanhToan, ThoiGianHuy, LoaiHuy, TienHoan, TrangThai, ThoiGianHoan)

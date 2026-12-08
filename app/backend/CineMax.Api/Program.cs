@@ -6,6 +6,8 @@ using CineMax.Api.Modules.BaoCao.Repositories;
 using CineMax.Api.Modules.BaoCao.Services;
 using CineMax.Api.Modules.DichVu.Repositories;
 using CineMax.Api.Modules.DichVu.Services;
+using CineMax.Api.Modules.Quay.Repositories;
+using CineMax.Api.Modules.Quay.Services;
 using CineMax.Api.Modules.Rap.Repositories;
 using CineMax.Api.Modules.Rap.Services;
 using CineMax.Api.Modules.TaiKhoan.Controllers;
@@ -38,6 +40,11 @@ builder.Services.AddOptions<R2Options>().BindConfiguration("R2");
 builder.Services.AddSingleton<KhoAnhR2>();
 builder.Services.AddScoped<TepAnhRepository>();
 builder.Services.AddScoped<TepAnhService>();
+
+// Quầy bán vé + ưu đãi (TV3). Job nền BV7 tự hủy phiếu quầy quá hạn (Quay:ChuKyTuHuyPhieuGiay, 0 = tắt).
+builder.Services.AddScoped<QuayRepository>();
+builder.Services.AddScoped<QuayService>();
+builder.Services.AddHostedService<TuHuyPhieuQuaHanService>();
 
 // Đăng nhập nhân viên: cookie + claims (vai trò). API trả 401/403 thay vì chuyển hướng trang.
 builder.Services.AddScoped<TaiKhoanRepository>();
