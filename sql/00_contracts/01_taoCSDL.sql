@@ -17,6 +17,10 @@
 USE CineMaxDB;
 GO
 
+SET ANSI_NULLS ON;
+SET QUOTED_IDENTIFIER ON;
+GO
+
 /* =====================================================================
    2. Nhom TV1: rap, phong, ghe, phim, bang gia
    ===================================================================== */
@@ -59,6 +63,8 @@ CREATE TABLE GHE (
     CONSTRAINT CK_GHE_LoaiGhe CHECK (LoaiGhe IN (N'Thường', N'VIP', N'Đôi')),
     CONSTRAINT CK_GHE_TrangThai CHECK (TrangThai IN (N'Hoạt động', N'Bảo trì'))
 );
+GO
+CREATE INDEX IX_GHE_MaPhong ON GHE(MaPhong) INCLUDE (Hang, Cot, LoaiGhe, TrangThai);
 GO
 
 CREATE TABLE PHIM (
@@ -237,18 +243,23 @@ CREATE TABLE KHACH_HANG (
     DiaChi             NVARCHAR(200) NULL,
     DienThoai          CHAR(10) NULL,
     Email              VARCHAR(100) NULL,
-    TenDangNhap        VARCHAR(50) NOT NULL,
-    MatKhauMaHoa       VARCHAR(255) NOT NULL,   -- chi luu gia tri bam
+    TenDangNhap        VARCHAR(50) NULL,
+    MatKhauMaHoa       VARCHAR(255) NULL,       -- chi luu gia tri bam; NULL voi khach vang lai
     TrangThaiTaiKhoan  NVARCHAR(20) NOT NULL CONSTRAINT DF_KHACH_HANG_TTTK DEFAULT N'Hoạt động',
     CONSTRAINT PK_KHACH_HANG PRIMARY KEY (MaKhachHang),
-    CONSTRAINT UQ_KHACH_HANG_TenDangNhap UNIQUE (TenDangNhap),
     CONSTRAINT CK_KHACH_HANG_GioiTinh CHECK (GioiTinh IS NULL OR GioiTinh IN (N'Nam', N'Nữ', N'Khác')),
     CONSTRAINT CK_KHACH_HANG_CMND CHECK (CMND_CCCD IS NULL OR (LEN(CMND_CCCD) IN (9, 12) AND CMND_CCCD NOT LIKE '%[^0-9]%')),
     CONSTRAINT CK_KHACH_HANG_DienThoai CHECK (DienThoai IS NULL OR DienThoai LIKE '0[0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9]'),
-    CONSTRAINT CK_KHACH_HANG_TTTK CHECK (TrangThaiTaiKhoan IN (N'Hoạt động', N'Khóa'))
+    CONSTRAINT CK_KHACH_HANG_TTTK CHECK (TrangThaiTaiKhoan IN (N'Hoạt động', N'Khóa')),
+    CONSTRAINT CK_KHACH_HANG_TaiKhoan CHECK (
+        (TenDangNhap IS NULL AND MatKhauMaHoa IS NULL)
+        OR (TenDangNhap IS NOT NULL AND LEN(TenDangNhap) > 0
+            AND MatKhauMaHoa IS NOT NULL AND LEN(MatKhauMaHoa) > 0)
+    )
 );
 GO
--- CMND/CCCD va Email duy nhat khi co gia tri (UNIQUE thuong chi cho phep mot NULL)
+-- TenDangNhap, CMND/CCCD va Email duy nhat khi co gia tri (UNIQUE thuong chi cho phep mot NULL)
+CREATE UNIQUE INDEX UX_KHACH_HANG_TenDangNhap ON KHACH_HANG(TenDangNhap) WHERE TenDangNhap IS NOT NULL;
 CREATE UNIQUE INDEX UX_KHACH_HANG_CMND  ON KHACH_HANG(CMND_CCCD) WHERE CMND_CCCD IS NOT NULL;
 CREATE UNIQUE INDEX UX_KHACH_HANG_Email ON KHACH_HANG(Email)     WHERE Email IS NOT NULL;
 GO
@@ -325,7 +336,7 @@ CREATE TABLE DAT_VE (
     ThoiGianDat    DATETIME2(0) NOT NULL CONSTRAINT DF_DAT_VE_ThoiGianDat DEFAULT SYSDATETIME(),
     KenhDat        NVARCHAR(10) NOT NULL,
     TrangThai      NVARCHAR(30) NOT NULL CONSTRAINT DF_DAT_VE_TrangThai DEFAULT N'Đang giữ chỗ',
-    ThoiGianHetHan DATETIME2(0) NOT NULL,  -- online: ThoiGianDat + ThoiGianGiuGhe; quay: gio chieu - PhutDongBanTruocGio
+    ThoiGianHetHan DATETIME2(0) NOT NULL,  -- min(ThoiGianDat + ThoiGianGiuGhe, ThoiGianHetHanDangKy)
     CONSTRAINT PK_DAT_VE PRIMARY KEY (MaDatVe),
     CONSTRAINT FK_DAT_VE_KHACH_HANG FOREIGN KEY (MaKhachHang) REFERENCES KHACH_HANG(MaKhachHang),
     CONSTRAINT FK_DAT_VE_NHAN_VIEN  FOREIGN KEY (MaNhanVien)  REFERENCES NHAN_VIEN(MaNhanVien),
@@ -334,9 +345,18 @@ CREATE TABLE DAT_VE (
     CONSTRAINT CK_DAT_VE_KenhDat CHECK (KenhDat IN (N'Online', N'Quầy')),
     CONSTRAINT CK_DAT_VE_TrangThai CHECK (TrangThai IN (N'Đang giữ chỗ', N'Đã thanh toán', N'Đã hủy', N'Hết hạn', N'Chờ hoàn tiền/Đổi suất')),
     CONSTRAINT CK_DAT_VE_Kenh_NguoiDat CHECK (
-           (KenhDat = N'Online' AND MaKhachHang IS NOT NULL AND MaNhanVien IS NULL)
+           (KenhDat = N'Online' AND MaNhanVien IS NULL
+                AND (MaKhachHang IS NOT NULL OR TrangThai IN (N'Đang giữ chỗ', N'Đã hủy', N'Hết hạn')))
         OR (KenhDat = N'Quầy'   AND MaNhanVien IS NOT NULL))
 );
+GO
+CREATE INDEX IX_DAT_VE_KhachHang_ThoiGianDat
+    ON DAT_VE(MaKhachHang, ThoiGianDat)
+    INCLUDE (TrangThai, ThoiGianHetHan)
+    WHERE MaKhachHang IS NOT NULL;
+CREATE INDEX IX_DAT_VE_DangGiuCho_HetHan
+    ON DAT_VE(ThoiGianHetHan)
+    WHERE TrangThai = N'Đang giữ chỗ';
 GO
 
 CREATE TABLE VE (
@@ -345,18 +365,21 @@ CREATE TABLE VE (
     MaSuatChieu    INT NOT NULL,
     MaGhe          INT NOT NULL,
     GiaVeApDung    DECIMAL(18,2) NOT NULL,   -- gia chot tai thoi diem dat
+    TienThucTra    DECIMAL(18,2) NOT NULL,   -- tien thuc tra sau uu dai cua tung ve
     TrangThai      NVARCHAR(30) NOT NULL CONSTRAINT DF_VE_TrangThai DEFAULT N'Chưa xuất',
     ThoiGianXuat   DATETIME2(0) NULL,
     CONSTRAINT PK_VE PRIMARY KEY (MaVe),
     CONSTRAINT FK_VE_DAT_VE FOREIGN KEY (MaDatVe) REFERENCES DAT_VE(MaDatVe),
     CONSTRAINT FK_VE_TRANG_THAI_GHE FOREIGN KEY (MaSuatChieu, MaGhe) REFERENCES TRANG_THAI_GHE(MaSuatChieu, MaGhe),
     CONSTRAINT CK_VE_TrangThai CHECK (TrangThai IN (N'Chưa xuất', N'Đã xuất', N'Đã hủy', N'Chờ hoàn tiền/Đổi suất')),
-    CONSTRAINT CK_VE_Gia CHECK (GiaVeApDung > 0)
+    CONSTRAINT CK_VE_Gia CHECK (GiaVeApDung > 0),
+    CONSTRAINT CK_VE_TienThucTra CHECK (TienThucTra >= 0 AND TienThucTra <= GiaVeApDung)
 );
 GO
 -- RB08: moi (suat, ghe) chi co toi da mot ve con hieu luc (ve da huy / cho hoan tien thi khong tinh)
 CREATE UNIQUE INDEX UX_VE_Suat_Ghe_ConHieuLuc ON VE(MaSuatChieu, MaGhe)
     WHERE TrangThai IN (N'Chưa xuất', N'Đã xuất');
+CREATE INDEX IX_VE_MaDatVe_TrangThai ON VE(MaDatVe, TrangThai);
 GO
 
 /* =====================================================================
@@ -634,7 +657,9 @@ INSERT INTO THAM_SO_HE_THONG (TenThamSo, MaNhanVien, GiaTri, MoTa) VALUES
  ('TyLePhatHuyMuon', (SELECT MaNhanVien FROM NHAN_VIEN WHERE TenDangNhap = 'admin'), 1, N'Hủy trong mốc hoặc bỏ chiếu: tỷ lệ phạt'),
  ('TyLeHoaHong', (SELECT MaNhanVien FROM NHAN_VIEN WHERE TenDangNhap = 'admin'), 0.01, N'Tỷ lệ hoa hồng trên doanh số dịch vụ, tính cuối tháng'),
  ('GioMoCua', (SELECT MaNhanVien FROM NHAN_VIEN WHERE TenDangNhap = 'admin'), 480, N'Giờ mở cửa, số phút từ 0:00 (08:00)'),
- ('GioDongCua', (SELECT MaNhanVien FROM NHAN_VIEN WHERE TenDangNhap = 'admin'), 1440, N'Giờ đóng cửa, số phút từ 0:00 (24:00)');
+ ('GioDongCua', (SELECT MaNhanVien FROM NHAN_VIEN WHERE TenDangNhap = 'admin'), 1440, N'Giờ đóng cửa, số phút từ 0:00 (24:00)'),
+ ('PhuThuGheVIP', (SELECT MaNhanVien FROM NHAN_VIEN WHERE TenDangNhap = 'admin'), 20000, N'Phụ thu cố định (VNĐ) cộng thêm vào giá cơ bản cho ghế VIP'),
+ ('HeSoGheDoi', (SELECT MaNhanVien FROM NHAN_VIEN WHERE TenDangNhap = 'admin'), 2, N'Hệ số nhân trên giá cơ bản cho ghế Đôi (1 ghế Đôi tính 1 vé)');
 GO
 
 INSERT INTO LOAI_THE (TenLoaiThe, TyLeGiam) VALUES

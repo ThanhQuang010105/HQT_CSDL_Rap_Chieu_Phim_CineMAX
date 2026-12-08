@@ -25,6 +25,11 @@ GO
 :r /sql/rap/08_phong_chieu.sql
 :r /sql/rap/09_bang_gia.sql
 :r /sql/rap/10_index_ghe.sql
+:r /sql/datve/01_khach_hang_va_suat_mau.sql
+:r /sql/datve/05_don_dep_giu_cho_het_han.sql
+:r /sql/datve/02_tra_cuu_dat_ve.sql
+:r /sql/datve/03_khach_vang_lai_va_han_muc.sql
+:r /sql/datve/04_lap_phieu_giu_ghe.sql
 :r /sql/dv/02_phieu_dich_vu.sql
 :r /sql/dv/03_danh_muc_tai_quay.sql
 :r /sql/dv/04_thanh_toan_va_giao_mon.sql

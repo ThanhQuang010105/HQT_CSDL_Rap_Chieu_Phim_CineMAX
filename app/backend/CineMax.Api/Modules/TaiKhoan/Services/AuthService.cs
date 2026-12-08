@@ -10,6 +10,9 @@ public enum KetQuaDangNhap { ThanhCong, SaiThongTin, TaiKhoanBiKhoa, DaNghiViec,
 // Thông tin đưa vào cookie đăng nhập và trả cho giao diện (GET /api/auth/me).
 public record NguoiDungDto(int MaNhanVien, string HoTen, VaiTro VaiTro, int? MaCumRap, string? TenCumRap);
 
+// Thông tin khách hàng đưa vào cookie riêng cinemax.kh (GET /api/auth/khach-hang/me).
+public sealed record KhachHangDto(int MaKhachHang, string HoTen, string TenDangNhap, string? DienThoai, string? Email);
+
 public partial class AuthService(TaiKhoanRepository repository)
 {
     // Tên đăng nhập hợp lệ: chữ, số, . _ @ - (khớp VARCHAR(50) của NHAN_VIEN.TenDangNhap).
@@ -47,6 +50,23 @@ public partial class AuthService(TaiKhoanRepository repository)
 
         return (KetQuaDangNhap.ThanhCong,
             new NguoiDungDto(tk.MaNhanVien, tk.HoTen, vaiTro.Value, tk.MaCumRap, tk.TenCumRap), null);
+    }
+
+    public async Task<(KetQuaDangNhap KetQua, KhachHangDto? KhachHang)> DangNhapKhachHangAsync(
+        string? tenDangNhap, string? matKhau, CancellationToken cancellationToken)
+    {
+        if (string.IsNullOrWhiteSpace(tenDangNhap) || string.IsNullOrEmpty(matKhau)
+            || matKhau.Length > 100 || !TenDangNhapHopLe().IsMatch(tenDangNhap))
+            return (KetQuaDangNhap.SaiThongTin, null);
+
+        var kh = await repository.LayKhachHangTheoTenDangNhapAsync(tenDangNhap, cancellationToken);
+        var matKhauDung = KiemTraMatKhau(matKhau, kh?.MatKhauMaHoa ?? BamGia);
+        if (kh is null || !matKhauDung) return (KetQuaDangNhap.SaiThongTin, null);
+
+        if (Chuan(kh.TrangThaiTaiKhoan) == "Khóa") return (KetQuaDangNhap.TaiKhoanBiKhoa, null);
+
+        return (KetQuaDangNhap.ThanhCong,
+            new KhachHangDto(kh.MaKhachHang, kh.HoTen, kh.TenDangNhap, kh.DienThoai, kh.Email));
     }
 
     // NHAN_VIEN.LoaiNV -> vai trò. Thu ngân là nhân viên Bán vé (ChucVu), không phải loại riêng.
