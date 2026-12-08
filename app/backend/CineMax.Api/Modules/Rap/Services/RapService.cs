@@ -53,6 +53,61 @@ public sealed class RapService(RapRepository repository)
             maNhanVien, maCumRap, maSuatChieu, request.MaPhongMoi, lyDo!, cancellationToken);
     }
 
+    public Task<KetQuaDocPhongChieu> DocPhongChieuAsync(
+        int maNhanVien, int maCumRap, CancellationToken cancellationToken) =>
+        repository.DocPhongChieuAsync(maNhanVien, maCumRap, cancellationToken);
+
+    public Task<KetQuaPhongChieu> CapNhatTrangThaiPhongAsync(
+        int maNhanVien, int maCumRap, int maPhong, TrangThaiPhongRequest request, CancellationToken cancellationToken)
+    {
+        if (maPhong <= 0 || request.TrangThai is not ("Sẵn sàng" or "Đang dọn dẹp" or "Bảo trì"))
+            return Task.FromResult(new KetQuaPhongChieu("DU_LIEU_KHONG_HOP_LE"));
+
+        return repository.CapNhatTrangThaiPhongAsync(maNhanVien, maCumRap, maPhong, request.TrangThai, cancellationToken);
+    }
+
+    public Task<KetQuaPhongChieu> GhiBaoTriPhongAsync(
+        int maNhanVien, int maCumRap, int maPhong, BaoTriPhongRequest request, CancellationToken cancellationToken)
+    {
+        var thietBi = request.LoaiThietBi?.Trim();
+        var moTa = request.MoTa?.Trim();
+        // BAO_TRI_PHONG: LoaiThietBi NVARCHAR(50), MoTa NVARCHAR(300); giờ Việt Nam không kèm múi giờ.
+        if (maPhong <= 0 || thietBi is not { Length: > 0 and <= 50 } || moTa?.Length > 300
+            || request.ThoiGianBatDau is { Kind: not DateTimeKind.Unspecified })
+            return Task.FromResult(new KetQuaPhongChieu("DU_LIEU_KHONG_HOP_LE"));
+
+        return repository.GhiBaoTriPhongAsync(
+            maNhanVien, maCumRap, maPhong, thietBi, moTa, request.ThoiGianBatDau, cancellationToken);
+    }
+
+    public Task<KetQuaPhongChieu> HoanTatBaoTriPhongAsync(
+        int maNhanVien, int maCumRap, int maBaoTriPhong, CancellationToken cancellationToken) =>
+        maBaoTriPhong <= 0
+            ? Task.FromResult(new KetQuaPhongChieu("DU_LIEU_KHONG_HOP_LE"))
+            : repository.HoanTatBaoTriPhongAsync(maNhanVien, maCumRap, maBaoTriPhong, cancellationToken);
+
+    public Task<KetQuaDocBangGia> DocBangGiaAsync(int maNhanVien, CancellationToken cancellationToken) =>
+        repository.DocBangGiaAsync(maNhanVien, cancellationToken);
+
+    public Task<KetQuaBangGia> ThemBangGiaAsync(
+        int maNhanVien, ThemBangGiaRequest request, CancellationToken cancellationToken)
+    {
+        if (request.LoaiPhong is not ("2D Standard" or "3D" or "IMAX" or "ScreenX")
+            || request.KhungGio is not ("Suất sớm" or "Suất tối")
+            || request.LoaiNgay is not ("Ngày thường" or "Cuối tuần" or "Lễ")
+            || request.GiaVe is <= 0 or > 100_000_000 || request.NgayApDung is null
+            || request.NgayKetThuc < request.NgayApDung)
+            return Task.FromResult(new KetQuaBangGia("DU_LIEU_KHONG_HOP_LE"));
+
+        return repository.ThemBangGiaAsync(maNhanVien, request, cancellationToken);
+    }
+
+    public Task<KetQuaBangGia> KetThucBangGiaAsync(
+        int maNhanVien, int maGia, KetThucBangGiaRequest request, CancellationToken cancellationToken) =>
+        maGia <= 0 || request.NgayKetThuc is not { } ngay
+            ? Task.FromResult(new KetQuaBangGia("DU_LIEU_KHONG_HOP_LE"))
+            : repository.KetThucBangGiaAsync(maNhanVien, maGia, ngay, cancellationToken);
+
     // LICH_SU_SUAT_CHIEU.LyDo là NVARCHAR(300).
     private static bool LyDoHopLe(string? lyDo) => lyDo is { Length: > 0 and <= 300 };
 }
