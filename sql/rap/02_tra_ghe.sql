@@ -1,9 +1,8 @@
 /* =====================================================================
-   CineMaxDB - Stub hop dong tra ghe (schema rap - TV1 so huu)
-   Muc dich: cho phep schema datve (het han giu cho, huy giu cho, huy ve)
-             va schema quay tra ghe ve trang thai Trong (0) dung kien truc
-             trong docs/kien-truc.md va KeHoach muc 5 (Quy tac stub).
-   Khi TV1 hoan thien ban chinh thuc: giu nguyen chu ky SP nay.
+   CineMaxDB - rap.sp_TraGhe: tra ghe (schema rap - TV1)
+   Nguoi goi: datve (het han giu cho, huy giu cho, huy ve) va quay.
+   Ghe duoc tra ve Trong (0), hoac Bao tri (3) neu ghe goc dang bao tri.
+   Doi tham so hoac ma ket qua phai bao TV2, TV3 (KeHoach muc 5).
    ===================================================================== */
 USE CineMaxDB;
 GO
@@ -72,16 +71,16 @@ BEGIN
             SELECT @MaGhe = MIN(MaGhe) FROM @DanhSachGhe WHERE MaGhe > @MaGhe;
         END;
 
-        -- Chi tra ve Trong (0) cac ghe dang o dung trang thai cho phep va ghe goc dang Hoat dong
-        -- (tuyet doi khong ghi de ghe dang Bao tri = 3 hoac ghe da duoc ban khi dang don giu cho).
+        -- Chi xu ly ghe dang o dung trang thai cho phep (@TrangThaiHopLe).
+        -- Ghe goc Hoat dong -> Trong (0); ghe goc dang Bao tri -> Bao tri (3),
+        -- de khong bi ket o trang thai giu cho/da ban sau khi phieu da huy.
         UPDATE ttg
-        SET TrangThaiGhe = 0
+        SET TrangThaiGhe = CASE WHEN g.TrangThai = N'Hoạt động' THEN 0 ELSE 3 END
         FROM dbo.TRANG_THAI_GHE ttg
         JOIN @DanhSachGhe d ON d.MaGhe = ttg.MaGhe
         JOIN dbo.GHE g ON g.MaGhe = ttg.MaGhe
         WHERE ttg.MaSuatChieu = @MaSuatChieu
-          AND ttg.TrangThaiGhe = @TrangThaiHopLe
-          AND g.TrangThai = N'Hoạt động';
+          AND ttg.TrangThaiGhe = @TrangThaiHopLe;
 
         SET @SoGheDaTra = @@ROWCOUNT;
 

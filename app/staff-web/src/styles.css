@@ -26,6 +26,16 @@ html:has(.staff-drawer[open]) {
   .staff-drawer[open] {
     animation: staff-drawer-enter 180ms ease-out;
   }
+
+  .staff-login-panel,
+  .staff-login-error {
+    animation: staff-login-fade-in 160ms ease-out;
+  }
+}
+
+@keyframes staff-login-fade-in {
+  from { opacity: 0.8; }
+  to { opacity: 1; }
 }
 
 @keyframes staff-drawer-enter {
@@ -142,5 +152,33 @@ html:has([data-pinned-staff-header]) {
   #hoa-don-dich-vu-in li,
   #hoa-don-dich-vu-in figure {
     break-inside: avoid;
+  }
+}
+
+/* Quầy bán vé: vùng in vé / hóa đơn (InPhieu.jsx) */
+#quay-in {
+  display: none;
+}
+
+@media print {
+  body:has(> #quay-in) > :not(#quay-in) {
+    display: none !important;
+  }
+
+  #quay-in {
+    display: block;
+    max-width: 80mm;
+    margin: 0 auto;
+    padding: 4mm 2mm;
+    background: white;
+    color: black;
+  }
+
+  #quay-in article {
+    break-inside: avoid;
+  }
+
+  #quay-in .quay-in-trang-moi {
+    break-before: page;
   }
 }

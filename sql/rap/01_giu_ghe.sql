@@ -1,8 +1,9 @@
 /* =====================================================================
-   CineMaxDB - Stub hop dong giu ghe (schema rap - TV1 so huu)
-   Muc dich: cho phep datve.sp_TaoPhieuDat goi dung kien truc trong docs/kien-truc.md
-             va KeHoach muc 5 (Quy tac stub) khi TV1 chua merge ban day du.
-   Khi TV1 hoan thien ban chinh thuc / demo Lost Update #1: giu nguyen chu ky SP nay.
+   CineMaxDB - rap.sp_GiuGhe: giu ghe (schema rap - TV1)
+   Nguoi goi: datve.sp_TaoPhieuDat (dung chung kenh Online va Quay).
+   Giu tat ca ghe trong danh sach hoac khong giu ghe nao.
+   Khong kiem tra gio dong ban: nguoi goi phai kiem tra truoc.
+   Doi tham so hoac ma ket qua phai bao TV2, TV3 (KeHoach muc 5).
    ===================================================================== */
 USE CineMaxDB;
 GO

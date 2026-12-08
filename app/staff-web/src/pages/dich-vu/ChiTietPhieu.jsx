@@ -1,5 +1,6 @@
 import React, { useId, useState } from 'react';
 import AnhMon from './AnhMon';
+import { maDanhMuc } from './danhMuc';
 
 const dinhDangSoTien = new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 2 });
 
@@ -51,12 +52,13 @@ export function MonCanSoan({ thanhPhan, compact = false }) {
   );
 }
 
-export default function ChiTietPhieu({ cacDong, hienGia = true, hienThanhPhan = true, compact = false }) {
+export default function ChiTietPhieu({ cacDong, mucTheoMa, hienGia = true, hienThanhPhan = true, compact = false, hienAnh = compact }) {
   return (
     <ul aria-label="Món trong phiếu" className="divide-y divide-line">
       {cacDong.map(({ maChiTiet, tenMon, soLuong, donGia, laCombo, thanhPhan, maSanPham, maCombo, loaiSanPham }) => (
-        <li key={maChiTiet} className={compact ? 'flex items-start gap-3 py-3 text-sm' : 'py-3 text-sm'}>
-          {compact && <AnhMon maSanPham={maSanPham} maCombo={maCombo} loaiSanPham={loaiSanPham} className="h-12 w-12 shrink-0" nho />}
+        <li key={maChiTiet} className={hienAnh ? 'pos-order-line flex items-start gap-3 py-3 text-sm' : 'py-3 text-sm'}>
+          {hienAnh && <AnhMon objectKey={mucTheoMa?.[maDanhMuc({ maSanPham, maCombo })]?.objectKey}
+            maCombo={maCombo} loaiSanPham={loaiSanPham} className="shrink-0" nho />}
           <div className="min-w-0 flex-1">
             <div className="flex items-start justify-between gap-2">
               <p className="min-w-0 break-words font-semibold text-ink">{tenMon}</p>

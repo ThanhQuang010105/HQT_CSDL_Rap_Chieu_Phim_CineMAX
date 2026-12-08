@@ -1,4 +1,4 @@
--- Chạy sau script tạo bảng trên CineMaxDB.
+-- Chạy sau script tạo bảng và 00_contracts/02_tep_anh.sql trên CineMaxDB.
 USE CineMaxDB;
 GO
 
@@ -24,16 +24,17 @@ BEGIN
         DonViTinh NVARCHAR(20) NOT NULL,
         SoLuongCoTheBan INT NOT NULL,
         LoaiSanPham NVARCHAR(20) NOT NULL,
-        MucTonToiThieu INT NULL
+        MucTonToiThieu INT NULL,
+        MaAnhDaiDien INT NULL
     );
 
-    INSERT @DanhMuc (MaSanPham, MaCombo, Ten, DonGia, DonViTinh, SoLuongCoTheBan, LoaiSanPham, MucTonToiThieu)
+    INSERT @DanhMuc (MaSanPham, MaCombo, Ten, DonGia, DonViTinh, SoLuongCoTheBan, LoaiSanPham, MucTonToiThieu, MaAnhDaiDien)
     SELECT p.MaSanPham, NULL, p.TenSanPham, p.DonGia, p.DonViTinh,
-           ISNULL(k.SoLuongTon, 0), p.LoaiSanPham, ISNULL(k.MucTonToiThieu, 0)
+           ISNULL(k.SoLuongTon, 0), p.LoaiSanPham, ISNULL(k.MucTonToiThieu, 0), p.MaAnhDaiDien
     FROM dbo.SAN_PHAM p LEFT JOIN @TonTaiRap k ON k.MaSanPham = p.MaSanPham
     WHERE p.TrangThai = N'Đang bán'
     UNION ALL
-    SELECT NULL, c.MaCombo, c.TenCombo, c.GiaCombo, N'combo', 0, N'Combo', NULL
+    SELECT NULL, c.MaCombo, c.TenCombo, c.GiaCombo, N'combo', 0, N'Combo', NULL, c.MaAnhDaiDien
     FROM dbo.COMBO c
     WHERE c.TrangThai = N'Đang bán';
 
@@ -66,9 +67,11 @@ BEGIN
     ) g ON g.MaCombo = d.MaCombo;
 
     -- Kết quả 1: mỗi dòng có một mã sản phẩm hoặc mã combo.
-    SELECT MaSanPham, MaCombo, Ten, DonGia, DonViTinh, SoLuongCoTheBan, LoaiSanPham, MucTonToiThieu
-    FROM @DanhMuc
-    ORDER BY CASE WHEN MaCombo IS NULL THEN 0 ELSE 1 END, Ten, MaCombo, MaSanPham;
+    SELECT d.MaSanPham, d.MaCombo, d.Ten, d.DonGia, d.DonViTinh, d.SoLuongCoTheBan,
+           d.LoaiSanPham, d.MucTonToiThieu, a.ObjectKey
+    FROM @DanhMuc d
+    LEFT JOIN dbo.TEP_ANH a ON a.MaAnh = d.MaAnhDaiDien
+    ORDER BY CASE WHEN d.MaCombo IS NULL THEN 0 ELSE 1 END, d.Ten, d.MaCombo, d.MaSanPham;
 
     -- Kết quả 2: thành phần và tồn kho của các combo trong danh mục.
     SELECT MaCombo, MaSanPham, TenSanPham, DonViTinh, SoLuongCan, SoLuongTon, MucTonToiThieu

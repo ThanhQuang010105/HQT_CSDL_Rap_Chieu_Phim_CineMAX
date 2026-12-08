@@ -6,10 +6,10 @@ import useUnsavedChanges from '../../components/ui/useUnsavedChanges';
 import Icon from '../../components/Icon';
 import AnhMon from './AnhMon';
 import ChiTietPhieu, { dinhDangTien, nut, nutPhu, thoiGian } from './ChiTietPhieu';
+import { maDanhMuc } from './danhMuc';
 import { tongHopMonGiao } from './soanMon';
 
-const nutGiaoHang = `${nut} bg-[#254FB5] text-white hover:bg-brand-dark disabled:bg-line disabled:text-muted`;
-const kieuCard = '!rounded-lg !p-5';
+const kieuCard = 'pos-checkout overflow-hidden !p-0';
 const dinhDangSo = new Intl.NumberFormat('vi-VN');
 
 function loiTraCuu(error) {
@@ -38,88 +38,100 @@ function loiTraCuu(error) {
 function DanhSachGiaoHang({ phieu, daGiao, cacMon, tongSoLuong, thieuThanhPhan, danhMuc }) {
   return (
     <Card className={kieuCard}>
-      <header className="border-b border-line pb-4">
-        <h2 className="text-lg font-bold">{daGiao ? 'Sản phẩm đã giao' : 'Sản phẩm cần soạn'}</h2>
-        <p className="mt-1.5 text-sm text-muted">
-          {dinhDangSo.format(cacMon.length)} loại sản phẩm · {dinhDangSo.format(tongSoLuong)} đơn vị
-          {thieuThanhPhan && ' theo dữ liệu hiện có'}
-        </p>
+      <header className="pos-checkout-header pos-checkout-heading border-b border-line">
+        <Icon name="bag" className="pos-receipt-icon h-5 w-5" />
+        <div>
+          <h2>{daGiao ? 'Sản phẩm đã giao' : 'Sản phẩm cần soạn'}</h2>
+          <p className="mt-1 text-sm tabular-nums text-muted">
+            {dinhDangSo.format(cacMon.length)} loại sản phẩm · {dinhDangSo.format(tongSoLuong)} đơn vị
+            {thieuThanhPhan && ' theo dữ liệu hiện có'}
+          </p>
+        </div>
       </header>
-      {thieuThanhPhan && (
-        <p role="alert" className="mt-4 rounded-lg bg-amber-50 px-3 py-2.5 text-sm leading-6 text-amber-900">
-          Hóa đơn thiếu dữ liệu thành phần combo. Kiểm tra lại phiếu gốc{!daGiao && ' trước khi giao'}.
-        </p>
-      )}
-      <ul aria-label={daGiao ? 'Sản phẩm đã giao' : 'Sản phẩm cần soạn'} className="divide-y divide-line">
-        {cacMon.map(({ maSanPham, ten, donViTinh, loaiSanPham, tuCombo, monLe, soLuong }) => {
-          const thamChieu = danhMuc.get(maSanPham);
-          const donVi = (donViTinh ?? thamChieu?.donViTinh)?.toLocaleLowerCase('vi-VN');
-          const loai = loaiSanPham ?? thamChieu?.loaiSanPham;
-          const nguon = [
-            tuCombo > 0 && `${dinhDangSo.format(tuCombo)} từ combo`,
-            monLe > 0 && `${dinhDangSo.format(monLe)} món lẻ`,
-          ].filter(Boolean).join(' + ');
+      <div className="pos-delivery-content">
+        {thieuThanhPhan && (
+          <p role="alert" className="mt-4 rounded-lg bg-amber-50 px-3 py-2.5 text-sm leading-6 text-amber-900">
+            Hóa đơn thiếu dữ liệu thành phần combo. Kiểm tra lại phiếu gốc{!daGiao && ' trước khi giao'}.
+          </p>
+        )}
+        <ul aria-label={daGiao ? 'Sản phẩm đã giao' : 'Sản phẩm cần soạn'} className="divide-y divide-line">
+          {cacMon.map(({ maSanPham, ten, donViTinh, loaiSanPham, tuCombo, monLe, soLuong }) => {
+            const thamChieu = danhMuc[maDanhMuc({ maSanPham })];
+            const donVi = (donViTinh ?? thamChieu?.donViTinh)?.toLocaleLowerCase('vi-VN');
+            const loai = loaiSanPham ?? thamChieu?.loaiSanPham;
+            const nguon = [
+              tuCombo > 0 && `${dinhDangSo.format(tuCombo)} từ combo`,
+              monLe > 0 && `${dinhDangSo.format(monLe)} món lẻ`,
+            ].filter(Boolean).join(' + ');
 
-          return (
-            <li key={maSanPham} className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 py-3.5">
-              {loai ? <AnhMon maSanPham={maSanPham} loaiSanPham={loai} className="h-12 w-12" nho /> : (
-                <span className="grid h-12 w-12 place-items-center rounded-lg bg-canvas text-muted">
-                  <Icon name="package" className="h-6 w-6" />
-                </span>
-              )}
-              <div className="min-w-0">
-                <p className="break-words text-[15px] font-semibold">{ten}</p>
-                <p className="mt-0.5 text-sm text-muted">{nguon}</p>
-              </div>
-              <p className="min-w-12 text-right leading-tight">
-                <span className="block text-2xl font-bold tabular-nums">{dinhDangSo.format(soLuong)}</span>
-                {donVi && <span className="text-sm text-muted">{donVi}</span>}
-              </p>
-            </li>
-          );
-        })}
-      </ul>
-      <details className="group border-t border-line pt-2">
-        <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 rounded-md text-sm font-semibold text-brand focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand [&::-webkit-details-marker]:hidden">
-          Chi tiết đơn hàng gốc
-          <Icon name="chevronDown" className="h-4 w-4 group-open:rotate-180" />
-        </summary>
-        <ChiTietPhieu cacDong={phieu.cacDong} hienGia={false} hienThanhPhan={false} />
-      </details>
+            return (
+              <li key={maSanPham} className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 py-3.5">
+                <AnhMon objectKey={thamChieu?.objectKey} loaiSanPham={loai} nho />
+                <div className="min-w-0">
+                  <p className="break-words text-[15px] font-semibold">{ten}</p>
+                  <p className="mt-0.5 text-sm text-muted">{nguon}</p>
+                </div>
+                <p className="min-w-12 text-right leading-tight">
+                  <span className="block text-xl font-semibold tabular-nums">{dinhDangSo.format(soLuong)}</span>
+                  {donVi && <span className="text-sm text-muted">{donVi}</span>}
+                </p>
+              </li>
+            );
+          })}
+        </ul>
+        <details className="group border-t border-line py-2">
+          <summary className="pos-delivery-disclosure flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 rounded-md text-sm font-medium [&::-webkit-details-marker]:hidden">
+            Chi tiết đơn hàng gốc
+            <Icon name="chevronDown" className="h-4 w-4 group-open:rotate-180" />
+          </summary>
+          <ChiTietPhieu cacDong={phieu.cacDong} mucTheoMa={danhMuc} hienGia={false} hienThanhPhan={false} hienAnh />
+        </details>
+      </div>
     </Card>
   );
 }
 
 function ThongTinHoaDon({ phieu, daGiao, children }) {
   return (
-    <Card className={kieuCard}>
-      <h2 className="text-sm font-semibold text-muted">Thông tin hóa đơn</h2>
-      <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2">
-        <p className="text-xl font-bold tabular-nums">HD-{phieu.maHoaDon}</p>
-        <span className={`rounded-md px-2.5 py-1.5 text-xs font-semibold ${daGiao ? 'bg-emerald-50 text-emerald-800' : 'bg-amber-50 text-amber-900'}`}>
-          {daGiao ? 'Đã giao hàng' : 'Chờ giao hàng'}
-        </span>
-      </div>
-      <dl className="mt-4 grid grid-cols-[auto_minmax(0,1fr)] items-baseline gap-x-3 gap-y-3 border-y border-line py-4 text-sm">
-        <dt className="text-muted">Thanh toán</dt><dd className="text-right font-semibold">Đã thanh toán</dd>
-        <dt className="text-muted">Chi nhánh</dt><dd className="break-words text-right font-semibold">{phieu.tenCumRap}</dd>
-        {phieu.ngayXuat && <>
-          <dt className="text-muted">Xuất hóa đơn</dt>
-          <dd className="text-right font-semibold"><time dateTime={phieu.ngayXuat}>{thoiGian.format(new Date(phieu.ngayXuat))}</time></dd>
-        </>}
-        <dt className="text-muted">Tiền dịch vụ</dt>
-        <dd className="whitespace-nowrap text-right font-semibold tabular-nums">{dinhDangTien(phieu.tongTien)}</dd>
-      </dl>
-      {daGiao && (
-        <div role="status" className="mt-4 flex items-start gap-2 rounded-lg bg-emerald-50 p-3 text-sm text-emerald-800">
-          <Icon name="checkCircle" className="h-5 w-5" />
+    <Card className={`${kieuCard} pos-delivery-receipt`}>
+      <header className="pos-checkout-header flex flex-wrap items-start justify-between gap-2 border-b border-line">
+        <div className="pos-checkout-heading">
+          <Icon name="receipt" className="pos-receipt-icon h-5 w-5" />
           <div>
-            <p className="font-semibold">Hóa đơn đã được giao hàng</p>
-            {phieu.thoiDiemGiao && <time className="mt-1 block" dateTime={phieu.thoiDiemGiao}>{thoiGian.format(new Date(phieu.thoiDiemGiao))}</time>}
+            <h2 className="tabular-nums">HD-{phieu.maHoaDon}</h2>
+            <p className="mt-1 text-[13px] text-muted">Hóa đơn dịch vụ</p>
           </div>
         </div>
-      )}
-      {children}
+        <span className="pos-order-status px-2.5 py-1.5 text-xs" data-status={daGiao ? 'paid' : 'pending'}>
+          {daGiao ? 'Đã giao hàng' : 'Chờ giao hàng'}
+        </span>
+      </header>
+      <div className="pos-delivery-content py-4">
+        <dl className="grid grid-cols-[auto_minmax(0,1fr)] items-baseline gap-x-3 gap-y-3 text-sm">
+          <dt className="text-muted">Thanh toán</dt><dd className="text-right font-semibold">Đã thanh toán</dd>
+          <dt className="text-muted">Chi nhánh</dt><dd className="break-words text-right font-semibold">{phieu.tenCumRap}</dd>
+          {phieu.ngayXuat && <>
+            <dt className="text-muted">Xuất hóa đơn</dt>
+            <dd className="text-right font-semibold tabular-nums"><time dateTime={phieu.ngayXuat}>{thoiGian.format(new Date(phieu.ngayXuat))}</time></dd>
+          </>}
+        </dl>
+        {daGiao && (
+          <div role="status" className="mt-4 flex items-start gap-2 rounded-lg bg-emerald-50 p-3 text-sm text-emerald-800">
+            <Icon name="checkCircle" className="h-5 w-5" />
+            <div>
+              <p className="font-semibold">Hóa đơn đã được giao hàng</p>
+              {phieu.thoiDiemGiao && <time className="mt-1 block" dateTime={phieu.thoiDiemGiao}>{thoiGian.format(new Date(phieu.thoiDiemGiao))}</time>}
+            </div>
+          </div>
+        )}
+      </div>
+      <footer className="pos-checkout-footer">
+        <div className="pos-order-total flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+          <p className="text-sm font-semibold">Tiền dịch vụ</p>
+          <output aria-label="Tiền dịch vụ" className="ml-auto whitespace-nowrap leading-tight tabular-nums">{dinhDangTien(phieu.tongTien)}</output>
+        </div>
+        {children}
+      </footer>
     </Card>
   );
 }
@@ -129,7 +141,7 @@ export default function GiaoMon({ docBanNhap }) {
   const [phieu, setPhieu] = useState(null);
   const [loi, setLoi] = useState(null);
   const [dangXuLy, setDangXuLy] = useState(null);
-  const [danhMuc, setDanhMuc] = useState(() => new Map());
+  const [danhMuc, setDanhMuc] = useState({});
   const dangGui = useRef(false);
   const oNhap = useRef(null);
   const [xacNhanGiao, setXacNhanGiao] = useState(false);
@@ -139,11 +151,11 @@ export default function GiaoMon({ docBanNhap }) {
     const controller = new AbortController();
     layDanhMuc(controller.signal)
       .then(items => {
-        const theoMa = new Map();
+        const theoMa = {};
         for (const item of items) {
-          if (item.maSanPham != null) theoMa.set(item.maSanPham, item);
+          theoMa[maDanhMuc(item)] = item;
           for (const mon of item.thanhPhan) {
-            if (!theoMa.has(mon.maSanPham)) theoMa.set(mon.maSanPham, mon);
+            theoMa[maDanhMuc(mon)] ??= mon;
           }
         }
         if (!controller.signal.aborted) setDanhMuc(theoMa);
@@ -232,23 +244,26 @@ export default function GiaoMon({ docBanNhap }) {
   }
 
   return (
-    <div className="mx-auto max-w-[76rem] space-y-4 pt-2">
-      <form className="flex max-w-3xl items-end gap-2.5" onSubmit={event => { event.preventDefault(); traCuu(); }} aria-busy={dangTraCuu}>
-        <div className="min-w-0 flex-1">
-          <label htmlFor="ma-hoa-don-dv" className="mb-1.5 block text-sm font-semibold">Mã hóa đơn</label>
-          <div className="relative">
-            <Icon name="search" className="pointer-events-none absolute left-3 top-1/2 h-5 w-5 -translate-y-1/2 text-muted" />
-            <input ref={oNhap} id="ma-hoa-don-dv" placeholder="Nhập mã hóa đơn, ví dụ HD-1004"
-              value={maNhap} maxLength={16} readOnly={!!dangXuLy} autoComplete="off" spellCheck={false}
-              aria-invalid={loi?.nhapSai ? true : undefined} aria-describedby={loi?.nhapSai ? 'giao-mon-loi-tra-cuu' : undefined}
-              onChange={event => { setMaNhap(event.target.value); setPhieu(null); setLoi(null); }}
-              className="min-h-11 w-full rounded-lg border border-line bg-white py-2 pl-10 pr-3 text-sm placeholder:text-muted focus:border-brand focus:outline focus:outline-2 focus:outline-offset-1 focus:outline-brand" />
+    <div className="pos-premium pos-delivery mx-auto max-w-[76rem] space-y-4 pt-4">
+      <form className="pos-delivery-search" onSubmit={event => { event.preventDefault(); traCuu(); }} aria-busy={dangTraCuu}>
+        <div className="pos-catalog-title"><h2>Tra cứu hóa đơn</h2></div>
+        <div className="flex flex-wrap items-end gap-2">
+          <div className="min-w-0 flex-1">
+            <label htmlFor="ma-hoa-don-dv" className="mb-1.5 block text-sm font-semibold">Mã hóa đơn</label>
+            <div className="relative">
+              <Icon name="search" className="pointer-events-none absolute left-3 top-1/2 h-5 w-5 -translate-y-1/2 text-muted" />
+              <input ref={oNhap} id="ma-hoa-don-dv" placeholder="Nhập mã hóa đơn, ví dụ HD-1004"
+                value={maNhap} maxLength={16} readOnly={!!dangXuLy} autoComplete="off" spellCheck={false}
+                aria-invalid={loi?.nhapSai ? true : undefined} aria-describedby={loi?.nhapSai ? 'giao-mon-loi-tra-cuu' : undefined}
+                onChange={event => { setMaNhap(event.target.value); setPhieu(null); setLoi(null); }}
+                className="pos-search w-full py-2 pl-10 pr-3 text-sm" />
+            </div>
           </div>
+          <button type="submit" className={`${nut} pos-lookup-action shrink-0`} disabled={!!dangXuLy || !maNhap.trim()}>
+            {dangTraCuu && <Icon name="refresh" className="h-4 w-4 motion-safe:animate-spin" />}
+            {dangTraCuu ? 'Đang tra cứu…' : 'Tra cứu'}
+          </button>
         </div>
-        <button type="submit" className={`${nutGiaoHang} shrink-0`} disabled={!!dangXuLy || !maNhap.trim()}>
-          {dangTraCuu && <Icon name="refresh" className="h-4 w-4 motion-safe:animate-spin" />}
-          {dangTraCuu ? 'Đang tra cứu…' : 'Tra cứu'}
-        </button>
       </form>
 
       {loi && (
@@ -261,7 +276,7 @@ export default function GiaoMon({ docBanNhap }) {
         </div>
       )}
       {dangTraCuu ? (
-        <div role="status" className="flex min-h-40 items-center justify-center gap-3 text-sm text-muted">
+        <div role="status" className="pos-delivery-empty flex min-h-40 items-center justify-center gap-3 text-sm text-muted">
           <Icon name="refresh" className="h-5 w-5 motion-safe:animate-spin" />Đang tải thông tin hóa đơn…
         </div>
       ) : phieu ? (
@@ -270,25 +285,25 @@ export default function GiaoMon({ docBanNhap }) {
             <DanhSachGiaoHang phieu={phieu} daGiao={daGiao} cacMon={cacMon} tongSoLuong={tongSoLuong}
               thieuThanhPhan={thieuThanhPhan} danhMuc={danhMuc} />
           ) : (
-            <Card className={kieuCard}><p role="status" className="text-sm font-semibold">Hóa đơn không có sản phẩm cần giao</p></Card>
+            <Card className={kieuCard}><p role="status" className="p-5 text-sm font-semibold">Hóa đơn không có sản phẩm cần giao</p></Card>
           )}
           <ThongTinHoaDon phieu={phieu} daGiao={daGiao}>
             {daGiao ? (
-              <button type="button" className={`${nutPhu} mt-4 w-full`} onClick={traHoaDonKhac}>
+              <button type="button" className={`${nut} pos-delivery-next w-full`} onClick={traHoaDonKhac}>
                 <Icon name="search" />Tra cứu hóa đơn khác
               </button>
             ) : coTheGiao && (
-              <button type="button" className={`${nutGiaoHang} mt-4 w-full`} disabled={!!dangXuLy} onClick={() => setXacNhanGiao(true)}>
+              <button type="button" className={`${nut} pos-primary-action w-full`} disabled={!!dangXuLy} onClick={() => setXacNhanGiao(true)}>
                 <Icon name="check" />Xác nhận giao hàng
               </button>
             )}
           </ThongTinHoaDon>
         </div>
       ) : !loi && (
-        <div className="grid min-h-[min(24rem,55vh)] place-items-center rounded-lg border border-dashed border-line bg-white px-4 py-8 text-center">
-          <div>
-            <span className="mx-auto grid h-14 w-14 place-items-center rounded-lg bg-canvas text-muted">
-              <Icon name="receipt" className="h-7 w-7" />
+        <div className="pos-delivery-empty grid min-h-[min(24rem,55vh)] place-items-center px-4 py-8 text-center">
+          <div className="max-w-xs">
+            <span className="pos-empty-icon">
+              <Icon name="receipt" className="h-10 w-10" />
             </span>
             <h2 className="mt-3 text-base font-semibold">Chưa có hóa đơn được tra cứu</h2>
             <p className="mt-1 text-sm text-muted">Nhập mã hóa đơn của khách hàng để xem danh sách sản phẩm cần giao.</p>
@@ -296,7 +311,7 @@ export default function GiaoMon({ docBanNhap }) {
         </div>
       )}
 
-      <ConfirmDialog open={xacNhanGiao} title="Xác nhận giao hàng"
+      <ConfirmDialog open={xacNhanGiao} title="Xác nhận giao hàng" className="pos-premium-dialog pos-delivery-dialog"
         description="Bạn xác nhận đã giao đầy đủ sản phẩm cho khách hàng?"
         busy={dangGiao} busyLabel="Đang xác nhận…" cancelLabel="Quay lại" confirmLabel="Xác nhận đã giao"
         onConfirm={giaoMon} onDismiss={() => setXacNhanGiao(false)}>

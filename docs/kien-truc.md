@@ -114,14 +114,14 @@ Cùng nguyên tắc này, khi thu ngân xác nhận thanh toán vé tại quầy
 4. GẮN CẤU TRÚC VỚI CÁC KỊCH BẢN TRANH CHẤP
 ================================================================================
 
-1. Lost Update #1 (Rap – TV1):
-   Khách online và nhân viên tại quầy cùng giữ một ghế của cùng suất.
+1. Dirty Read (Rap – TV1):
+   Giao tác bán vé đổi ghế sang Đã bán nhưng chưa commit. Giao tác thống kê của quản lý đọc bằng READ UNCOMMITTED nên thấy ghế đã bán, sau đó giao tác bán rollback vì suất chiếu đã hủy.
 
 2. Phantom Read (DatVe – TV2):
    Hai thiết bị dùng cùng tài khoản để đặt thêm vé khi gần chạm hạn mức 6 vé/ngày.
 
-3. Unrepeatable Read (Quay phối hợp Rap – TV3):
-   Giao tác lập phiếu tại quầy đọc giá vé hai lần. Giữa hai lần đọc, giao tác khác cập nhật cùng dòng giá và commit.
+3. Unrepeatable Read (Quay – TV3):
+   Giao tác lập phiếu tại quầy đọc tỷ lệ giảm của loại thẻ ưu đãi (LOAI_THE.TyLeGiam) hai lần. Giữa hai lần đọc, quản lý cập nhật tỷ lệ giảm của cùng loại thẻ và commit.
 
 4. Deadlock (Quay phối hợp DatVe – TV3):
    Thu ngân xác nhận thanh toán đúng lúc hệ thống xử lý phiếu hết hạn. Bản lỗi khóa hóa đơn và phiếu theo thứ tự ngược nhau.

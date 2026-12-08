@@ -73,6 +73,8 @@ test('QL4 · tạo sản phẩm chưa có tồn và tra cứu được theo mã,
   assert.equal(sp.donGia, 79000);
   assert.equal(sp.maAnhDaiDien, null);
   assert.equal(sp.objectKey, null);
+  const docQuay = await readJson(await request(counter, clerk), 200);
+  assert.equal(docQuay.find(row => row.maSanPham === sp.maSanPham)?.objectKey, null);
   assert.equal(sp.soComboDangBan, 0);
   const byCode = await list({ tuKhoa: sp.maHienThi, loaiSanPham: 'Souvenir', trangThai: 'Đang bán' });
   assert.deepEqual(byCode.map(row => row.maSanPham), [sp.maSanPham]);
@@ -115,6 +117,8 @@ test('QL4 · tệp thay ảnh sai định dạng giữ lại ảnh hiện tại'
   const before = await findProduct(sanPhamMoi.tenSanPham + ' có ảnh');
   assert.equal(before.maAnhDaiDien, maAnh);
   assert.equal(before.objectKey, objectKey);
+  const docQuay = await readJson(await request(counter, clerk), 200);
+  assert.equal(docQuay.find(row => row.maSanPham === maSanPham)?.objectKey, objectKey);
 
   const file = new FormData();
   file.append('file', new Blob(['không phải ảnh'], { type: 'text/plain' }), 'tep.txt');
@@ -209,6 +213,8 @@ test('QL5 · chỉ quản lý được cập nhật ảnh combo và tệp sai gi
   const { maCombo } = await readJson(await request(comboCatalog, {
     ...manager, body: { tenCombo: 'CI Combo thử ảnh', giaCombo: 65000, thanhPhan: [{ maSanPham, soLuong: 2 }] },
   }), 201);
+  const docQuay = () => request(counter, clerk).then(res => readJson(res, 200));
+  assert.equal((await docQuay()).find(row => row.maCombo === maCombo)?.objectKey, null);
   const objectKey = `dich-vu/combo/${maCombo}/anh-cu.webp`;
   const maAnh = Number(runSql(`
     SET NOCOUNT ON;
@@ -230,6 +236,9 @@ test('QL5 · chỉ quản lý được cập nhật ảnh combo và tệp sai gi
   const combo = await readJson(await request(`${comboCatalog}/${maCombo}`, manager), 200);
   assert.equal(combo.maAnhDaiDien, maAnh);
   assert.equal(combo.objectKey, objectKey);
+  const comboQuay = (await docQuay()).find(row => row.maCombo === maCombo);
+  assert.equal(comboQuay?.objectKey, objectKey);
+  assert.equal(comboQuay.thanhPhan[0].maSanPham, maSanPham);
 });
 
 test('QL5 · quản lý thành phần, lọc theo trạng thái và bảo toàn combo khi sửa sai', async () => {

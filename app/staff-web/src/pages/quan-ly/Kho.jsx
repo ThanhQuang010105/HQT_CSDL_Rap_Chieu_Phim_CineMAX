@@ -69,7 +69,7 @@ function TonHienTai({ cacMon, monTimThay, tuKhoa, onTim, onTaiLai, onNhapDauKy, 
           </label>
           <button type="button" onClick={onTaiLai} disabled={dangTai} aria-label="Làm mới tồn kho" title="Làm mới tồn kho"
             className={kieuNutPhu + ' w-11 shrink-0 !px-0'}>
-            <Icon name="refresh" className={dangTai ? 'motion-safe:animate-spin' : undefined} />
+            <Icon name="refresh" className={dangTai ? 'h-4 w-4 motion-safe:animate-spin' : undefined} />
           </button>
         </div>
         <div className="flex flex-wrap items-center justify-between gap-2">

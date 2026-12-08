@@ -15,9 +15,12 @@ Hai frontend ReactJS + Tailwind dùng chung một API ASP.NET Core 8 và SQL Ser
 | demo | Video và ảnh trình bày |
 
 ## Thành viên & Schema
-| Thành viên | Schema | Kịch bản tranh chấp |
+
+Bảng dữ liệu nằm trong schema `dbo`. Bốn schema `rap`, `datve`, `quay`, `dv` là **của stored procedure, không phải của bảng**: nhìn tiền tố để biết ai viết SP. Chi tiết ở [Quy ước CSDL và stored procedure](docs/quy-uoc-nhom.md).
+
+| Thành viên | Schema của SP | Kịch bản tranh chấp |
 |------------|--------|----------------------|
-| TV1 (Nhóm trưởng) | rap   | Lost Update #1 (Giữ ghế) |
+| TV1 (Nhóm trưởng) | rap   | Dirty Read (Trạng thái ghế) |
 | TV2 | datve | Phantom Read (6 vé/ngày) |
 | TV3 | quay  | Unrepeatable Read + Deadlock |
 | TV4 | dv    | Lost Update #2 (Tồn kho) + Deadlock phụ |
@@ -174,6 +177,8 @@ Sau khi tạo bảng và nạp tài khoản mẫu bằng Compose hoặc SSMS, m�
 3. Chạy [`sql/dv/03_danh_muc_tai_quay.sql`](sql/dv/03_danh_muc_tai_quay.sql) để cài thủ tục lấy danh mục món lẻ và combo tại cụm rạp.
 4. Chạy [`sql/dv/04_thanh_toan_va_giao_mon.sql`](sql/dv/04_thanh_toan_va_giao_mon.sql) để cài thủ tục xác nhận thu tiền, tạo hóa đơn và giao món.
 
+`GET /api/dichvu/danh-muc` trả `objectKey` của ảnh đại diện trên từng món lẻ hoặc combo. Mục chưa có ảnh trả `null`. Với database đang dùng, chạy lại script ở bước 3 sau khi cài metadata ảnh và trước khi cập nhật API.
+
 ~~~sql
 USE CineMaxDB;
 GO
@@ -221,7 +226,7 @@ API `GET /api/dichvu/kho/ton-hien-tai` trả danh mục kho. API `GET /api/dichv
 
 ## Đặt vé online & giữ ghế (TV2)
 
-Docker tự chạy `sql/rap/01_giu_ghe.sql`, `sql/rap/02_tra_ghe.sql` và các module `sql/datve/01_khach_hang_va_suat_mau.sql` → `02_tra_cuu_dat_ve.sql` → `03_khach_vang_lai_va_han_muc.sql` → `04_lap_phieu_giu_ghe.sql` → `05_don_dep_giu_cho_het_han.sql` khi khởi tạo database mới. Với database đã có, chạy lần lượt các file này trong SSMS (nếu cần bổ sung suất mẫu cho ngày kế tiếp, chạy `EXEC datve.sp_BoSungSuatDemo;`).
+Docker tự chạy `sql/rap/01_giu_ghe.sql`, `sql/rap/02_tra_ghe.sql` và các module `sql/datve/01_khach_hang_va_suat_mau.sql` → `05_don_dep_giu_cho_het_han.sql` → `02_tra_cuu_dat_ve.sql` → `03_khach_vang_lai_va_han_muc.sql` → `04_lap_phieu_giu_ghe.sql` khi khởi tạo database mới. Với database đã có, chạy lần lượt các file này trong SSMS (nếu cần bổ sung suất mẫu cho ngày kế tiếp, chạy `EXEC datve.sp_BoSungSuatDemo;`).
 
 Tài khoản khách hàng mẫu (mật khẩu `CineMax@123`, cookie riêng `cinemax.kh`):
 - `kh.an01` — hoạt động, có thẻ ưu đãi Sinh viên (15%).
@@ -229,6 +234,20 @@ Tài khoản khách hàng mẫu (mật khẩu `CineMax@123`, cookie riêng `cine
 - `kh.khoa03` — bị khóa (dùng để kiểm tra từ chối đăng nhập).
 
 Giá ghế theo PA2 (`THAM_SO_HE_THONG`): Thường = `GiaVe`, VIP = `GiaVe + PhuThuGheVIP` (+20.000đ), Đôi = `GiaVe * HeSoGheDoi` (x2, 1 ghế Đôi tính 1 vé trong hạn mức 6 vé/ngày). API: `POST /api/auth/khach-hang/login`, `POST /api/auth/khach-hang/logout`, `GET /api/auth/khach-hang/me`, `GET /api/datve/suat-chieu`, `GET /api/datve/suat-chieu/{id}/so-do-ghe`, `GET /api/datve/the-uu-dai`, `POST /api/datve/phieu`, `PUT /api/datve/phieu/{id}/khach-vang-lai`, `GET /api/datve/phieu/{id}`.
+
+## Báo cáo doanh thu (QL9)
+
+API `GET /api/bao-cao/doanh-thu?tuNgay=2026-11-17&denNgay=2026-11-19` nhận hai ngày định dạng `YYYY-MM-DD` và lấy cụm rạp từ phiên quản lý đang trực. Có thể truyền thêm `maCumRap` để xác nhận cụm đang lọc. Mã rạp khác phiên trả `403`.
+
+Kết quả gồm kỳ và tên cụm rạp, `tongQuan` và `chiTietTheoNgay`. Cả hai có doanh thu vé, doanh thu dịch vụ và tổng doanh thu tính theo VND. Chi tiết chỉ gồm các ngày có giao dịch hợp lệ. Kỳ trống trả tổng bằng 0 và danh sách rỗng.
+
+Số liệu dựa trên giao dịch thành công của hóa đơn đã thanh toán, tính theo ngày thu tiền và bao gồm hai đầu kỳ. Với hóa đơn chung, tiền món lấy từ đơn dịch vụ đã thanh toán hoặc đã giao, phần tiền thu còn lại là vé sau ưu đãi. Kết quả có `daTruHoanTien: false` trong khi nhóm chốt quy tắc khấu trừ hoàn tiền.
+
+Thêm `kemXepHang=true` để lấy `xepHang.topPhim`, `xepHang.topDichVu` và `xepHang.doanhThuDichVuChuaPhanBo`. Mỗi danh sách có tối đa 5 mục. Xếp hạng phân bổ tiền thực thu của từng nguồn theo tỷ lệ giá vé hoặc thành tiền dòng món đã lưu. Một combo chỉ được tính ở dòng bán combo. Phiếu dịch vụ thiếu dòng chi tiết vẫn có trong tổng kỳ và được ghi riêng vào doanh thu chưa phân bổ.
+
+Trong **Doanh thu**, chọn kỳ nhanh hoặc một khoảng ngày tùy chỉnh. KPI, biểu đồ, bảng và file CSV dùng cùng kỳ đã tải. KPI lấy thêm kỳ liền trước có cùng số ngày để so sánh. Khi giá trị kỳ trước bằng 0, thẻ hiển thị số tiền kỳ trước. Biểu đồ dùng vàng nâu cho vé và vàng thương hiệu cho dịch vụ. Dùng phím mũi tên khi focus trên một cột để xem số tiền đầy đủ.
+
+Database mới cài thủ tục qua `sql/docker-init.sql`. Với database hiện có, chạy [script báo cáo doanh thu](sql/dv/10_bao_cao_doanh_thu.sql) sau khi đã cài thủ tục xác thực nhân viên.
 ## SQL kiểm kê kho
 
 Database đang dùng chạy [script kiểm kê](sql/dv/09_kiem_ke.sql) sau script xác thực nhân viên và metadata ảnh. Script thêm `TON_KHO.PhienBan` kiểu `ROWVERSION`, chạy lại được. Database mới được cài qua `sql/docker-init.sql`.
@@ -281,3 +300,84 @@ Số đếm nhận số nguyên từ `0` đến `2147483647`. Mỗi sản phẩm
 API trả `200` khi thành công, `400` khi dữ liệu sai, `401` khi thiếu hoặc hết phiên, `403` khi sai quyền, `409` khi `TON_DA_THAY_DOI` hoặc `THU_LAI`. Với `TON_DA_THAY_DOI`, tải lại và đối chiếu số đếm trước khi gửi lại.
 
 [Xem thiết kế chi tiết](docs/kien-truc.md)
+
+## Quầy bán vé và ưu đãi (TV3, schema `quay`)
+
+### Cài SQL
+
+Database mới cài qua Compose đã có đủ script (xem `sql/docker-init.sql`). **Compose không cập nhật database cũ:** dịch vụ `db-init` thấy `CineMaxDB` đã khởi tạo thì thoát ngay, nên volume `sql-data` tạo trước khi có phần quầy vé sẽ thiếu schema `quay`. Khi đó đăng nhập vẫn được nhưng bán vé báo lỗi. Có hai cách:
+
+- Xóa volume và cài lại từ đầu (mất dữ liệu đang có): `docker compose down -v` rồi `docker compose up -d --build`.
+- Giữ dữ liệu: mở `CineMaxDB` trong SSMS (`127.0.0.1,14333`) và chạy theo thứ tự dưới đây. Các file đều chạy lại được.
+
+1. `sql/dv/02_phieu_dich_vu.sql`, `sql/dv/03_danh_muc_tai_quay.sql`, `sql/dv/04_thanh_toan_va_giao_mon.sql` (của TV4, nếu chưa cài). Món mua kèm tại quầy vé gọi lại các thủ tục này.
+2. `sql/00_contracts/04_cap_nhat_csdl_da_chot.sql`: thêm `VE.TienThucTra`, bảng `HOAN_GIAO_DICH_TRE`, tham số `PhuThuGheVIP = 20000`, `HeSoGheDoi = 2` trong `THAM_SO_HE_THONG`. File này cũng tạo các chỉ mục. Vé cũ của hóa đơn có `TongGiam > 0` được chia tiền giảm theo tỷ trọng giá vé, phần dư do làm tròn dồn vào vé cuối. Nếu script báo đã điền `TienThucTra` cho vé cũ, đối chiếu vé của hóa đơn có giảm giá với dữ liệu lịch sử trước khi hủy vé, hoàn tiền.
+3. `sql/rap/01` đến `04` (của TV1, nếu chưa cài): giữ ghế, trả ghế, bán ghế, sơ đồ ghế, tính giá. Sau đó chạy `sql/quay/00_khoi_tao_quay.sql` để cài kiểu tham số bảng `quay.DanhSachMa` và các hàm dùng trong thủ tục của quầy.
+4. Trong `sql/quay/`, chạy các file 01, 02, 03, 04, 05, 06.
+5. Tùy chọn: `sql/quay/mau/02_du_lieu_mau_ban_ve.sql` nạp **bản ghi mẫu** (2 phòng, 4 phim, bảng giá, suất 3 ngày, 4 khách có thẻ, món và combo có tồn) để demo. Thêm suất cho ngày mới bằng `EXEC quay.sp_BoSungSuatDemoQuay;`.
+
+**Chạy lại sau khi sửa SQL trên CSDL đang dùng.** Trong SSMS, kết nối đúng máy chủ của API (Docker mặc định là `127.0.0.1,14333`), mở file SQL vừa sửa, chọn `CineMaxDB` và nhấn **F5** khi không bôi đen đoạn nào. Nếu sửa cả script cấu trúc và thủ tục, chạy script cấu trúc trước. Kiểm tra tab **Messages** sau mỗi file. Với thay đổi chỉ ở SQL, có thể thử lại thao tác trên web ngay sau khi chạy thành công.
+
+Kiểm tra database đã đủ phần quầy vé. Câu truy vấn phải trả `SoThieu = 0`; nếu khác 0, cột `DanhSachThieu` cho biết cần chạy lại script nào.
+
+```sql
+USE CineMaxDB;
+SELECT COUNT(*) AS SoThieu, STRING_AGG(Ten, ', ') AS DanhSachThieu
+FROM (VALUES (N'quay.sp_LaySuatChieuTaiQuay'), (N'quay.sp_LapPhieuTaiQuay'), (N'quay.sp_XacNhanThanhToanQuay'),
+             (N'quay.sp_TuHuyPhieuQuaHan'), (N'quay.sp_HuyVeTaiQuay'), (N'quay.sp_CapNhatTyLeGiam'),
+             (N'rap.sp_GiuGhe'), (N'rap.sp_TraGhe'), (N'rap.sp_BanGhe'),
+             (N'quay.sp_DangKyThanhVienTaiQuay'), (N'quay.sp_TimKhachHangTaiQuay'),
+             (N'dbo.HOAN_GIAO_DICH_TRE')) AS t (Ten)
+WHERE OBJECT_ID(Ten) IS NULL
+   OR (Ten = N'dbo.HOAN_GIAO_DICH_TRE' AND COL_LENGTH(N'dbo.VE', N'TienThucTra') IS NULL);
+```
+
+| Script | Nghiệp vụ | Thủ tục chính |
+|---|---|---|
+| `00_contracts/04_cap_nhat_csdl_da_chot.sql` | Cập nhật CSDL | `VE.TienThucTra`, `HOAN_GIAO_DICH_TRE` |
+| `quay/00_khoi_tao_quay.sql` | Khởi tạo TV3 | `quay.DanhSachMa`, `quay.fn_BayGio`, `quay.fn_ThamSo`, `quay.fn_GiaGheTheoLoai` |
+| `quay/01_tra_cuu_ban_ve.sql` | BV1, BV2 | `sp_LaySuatChieuTaiQuay`, `sp_LaySoDoGheTaiQuay`, `sp_TraCuuKhachHangTheoSDT`, `sp_LayHoSoKhachHangTaiQuay`, `sp_TimKhachHangTaiQuay`, `fn_TinhPhatHuyVe` |
+| `quay/02_lap_phieu_tai_quay.sql` | BV1-BV3 (GT1), BV4 (GT2) | `sp_LapPhieuTaiQuay`, `sp_ThemMonKemVe`, `sp_DocPhieuTaiQuay`, `sp_TraCuuPhieuTaiQuay`, `sp_LayPhieuChoThanhToan` |
+| `quay/03_thanh_toan_va_huy_phieu.sql` | BV5, BV6, BV7 | `sp_XacNhanThanhToanQuay`, `sp_HuyPhieuChuaThanhToan`, `sp_TuHuyPhieuQuaHan` |
+| `quay/04_huy_ve_tai_quay.sql` | BV8, hủy suất | `sp_HuyVeTaiQuay`, `sp_XacNhanDaHoanTien`, `sp_XuLyHuySuat` (được gọi từ `rap.sp_HuySuat`, `rap.sp_ChuyenPhong`) |
+| `quay/05_uu_dai_ql10.sql` | QL10 | `sp_LayDanhSachLoaiThe`, `sp_CapNhatTyLeGiam`, `sp_LayLichSuTyLeGiam` |
+| `quay/06_thanh_vien_tai_quay.sql` | Đăng ký thành viên tại quầy | `sp_DangKyThanhVienTaiQuay` (khóa theo SĐT, chống tạo trùng hồ sơ), `sp_CapTheUuDaiTaiQuay` (cấp hoặc gia hạn thẻ Học sinh/Sinh viên) |
+
+### Quy tắc nghiệp vụ đã chốt
+
+- **Luồng bán vé tại quầy:** chọn suất và ghế → hỏi khách đã là thành viên chưa (**Tìm thành viên**, **Đăng ký thành viên** hoặc bỏ qua nếu khách lẻ; đăng ký xong hệ thống gắn thành viên vào lượt mua, ghế đang chọn giữ nguyên) → chọn một thẻ ưu đãi cho phiếu → báo tiền vé → khách đồng ý mới bấm **Lập phiếu** → chọn bắp nước mua kèm hoặc bỏ qua → báo lại tổng tiền gồm vé sau ưu đãi và bắp nước → thanh toán. Trước khi bấm Lập phiếu chưa giữ ghế nào.
+- **Thẻ Thành viên cấp tại quầy** có hiệu lực từ ngày đăng ký. Ngày kết thúc `9999-12-31` được hiển thị là “Không thời hạn”.
+- **Thẻ Học sinh/Sinh viên:** sau khi chọn thành viên, bấm **Thêm thẻ Học sinh / Sinh viên**. Nhân viên xem thẻ thật rồi nhập hạn ghi trên thẻ; khách đã có loại thẻ đó thì được cập nhật hạn mới, thẻ đang `Khóa` thì không cấp lại. Thẻ Thành viên đang `Khóa` cũng không cấp lại bằng cách đăng ký thêm.
+- **Ưu đãi tại quầy**. Chọn tối đa một thẻ còn hiệu lực của khách cho cả phiếu. Hệ thống lưu mã thẻ trên hóa đơn, tính giảm trên từng vé và giữ nguyên giá bắp nước.
+- **GT1** kiểm tra lại ghế, giữ ghế, lập hóa đơn, phiếu đặt và vé. Sau đó GT2 thêm món vào hóa đơn đã lập nếu khách mua kèm. Tối đa 10 ghế mỗi phiếu. Hạn thanh toán là `min(giờ lập + 10 phút, giờ chiếu − 15 phút)`.
+- Giá vé lưu theo vé: VIP = giá cơ bản + 20.000, Đôi = giá cơ bản × 2. Tiền giảm = `ROUND(giá × tỷ lệ, 0)`, `VE.TienThucTra` = giá − tiền giảm.
+- **GT2** thêm món mua kèm vào phiếu đang giữ trong giao tác riêng. Không đủ tồn thì báo tên món thiếu và chỉ hoàn tác phần món, phiếu vé và ghế giữ nguyên.
+- **Thanh toán** là một giao tác: sau khi khóa xong hóa đơn và phiếu mới lấy giờ hiện tại để xét hạn, kiểm tra lại đúng phiếu, ghi `THANH_TOAN`, xuất vé, bán ghế, chuyển món sang đã thanh toán. QR tại quầy là mô phỏng: nhân viên xem màn hình ngân hàng của khách rồi xác nhận. Tiền QR đến sau khi phiếu đã hết hạn hoặc đã hủy được ghi vào `HOAN_GIAO_DICH_TRE` (trạng thái `Chờ duyệt`); phiếu đã đóng thì dùng nút **Ghi nhận tiền về trễ** ở màn Thanh toán. Phần quản lý xử lý hoàn tiền trễ do thành viên khác phụ trách.
+- **Hủy phiếu hoặc hết hạn** là một giao tác: trả ghế, hủy món kèm và hoàn kho đúng một lần. Nếu `rap.sp_TraGhe` không trả `OK` hoặc trả thiếu ghế thì hoàn tác cả giao tác, phiếu giữ nguyên và trả `TRA_GHE_THAT_BAI` (job sẽ thử lại). Job nền gọi `sp_TuHuyPhieuQuaHan` mỗi `Quay:ChuKyTuHuyPhieuGiay` giây (mặc định 30, đặt 0 để tắt). Tra cứu và thanh toán cũng tự hủy phiếu quá hạn. Bấm hủy một phiếu đã quá hạn vẫn ghi `Hết hạn`.
+- **Hủy vé** tính trên từng vé từ `TienThucTra`: hủy sớm phạt `TyLePhatHuySom`, hủy muộn phạt `TyLePhatHuyMuon`. Suất đã bắt đầu thì không hủy. Hoàn tiền mặt cần bước **Xác nhận đã hoàn**. Ví, thẻ hay QR hoàn qua cổng mô phỏng. Món mua kèm không hoàn theo vé. Xác nhận hoàn chỉ ghi nhận đúng các khoản và tổng tiền đang hiện trên màn hình; khoản phát sinh sau vẫn chờ hoàn.
+- **Hủy suất hoặc chuyển phòng** (`quay.sp_XuLyHuySuat`, được gọi trong giao tác của rạp): hóa đơn chưa thu bị hủy cùng món kèm và hoàn kho đúng một lần. Vé đã thu được ghi `HOAN_TIEN` loại `Hủy suất (sự cố)`, không phạt, hoàn đủ tiền thực trả; quầy xác nhận hoàn ở màn **Hủy vé**. Món mua kèm đã thanh toán giữ nguyên.
+- Mọi thủ tục ghi khóa theo cùng thứ tự `HOA_DON → DAT_VE → VE/TRANG_THAI_GHE → DON_HANG_DICH_VU → TON_KHO`. Gặp deadlock hoặc hết thời gian chờ khóa, thủ tục hoàn tác và ném lỗi; API tự thử lại tối đa 3 lần, vẫn lỗi thì trả `THU_LAI`.
+
+### API và màn hình
+
+`/api/quay/*` dành cho vai trò **Bán vé** đang trong ca. Cụm rạp lấy từ phiên đăng nhập. `/api/quay/uu-dai/*` dành cho **Quản lý**. Lỗi nghiệp vụ trả `{ maKetQua, message, chiTiet, duLieu }` với mã HTTP 400, 403, 404, 409 hoặc 503.
+
+| Endpoint | Việc |
+|---|---|
+| `GET suat-chieu?ngay=`, `GET suat-chieu/{id}/so-do-ghe` | Suất mở bán, sơ đồ ghế kèm giá từng ghế |
+| `GET khach-hang?dienThoai=`, `GET khach-hang/{id}` | Hồ sơ khách và thẻ ưu đãi |
+| `GET khach-hang/tim?tuKhoa=` | Tìm thành viên theo SĐT, email hoặc họ tên |
+| `POST thanh-vien` | Đăng ký thành viên `{ hoTen, dienThoai, email, ngaySinh, gioiTinh, cmndCccd, maKhachHangDaCo }`; SĐT đã có hồ sơ trả `KHACH_DA_CO_HO_SO` hoặc `DA_LA_THANH_VIEN` kèm `maKhachHang` |
+| `POST khach-hang/{ma}/the` | Cấp hoặc gia hạn thẻ `{ tenLoaiThe, ngayKetThuc }`, loại `Học sinh` hoặc `Sinh viên` |
+| `GET loai-the` | Tỷ lệ giảm hiện hành từng loại thẻ (báo giá HS/SV) |
+| `GET danh-muc-mon` | Món và combo tại cụm rạp |
+| `POST phieu` | GT1 `{ maSuatChieu, danhSachGhe, maKhachHang, maThe, tyLeGiamDaBao }` |
+| `POST phieu/{hd}/mon-kem` | GT2 `{ mon: [{ maSanPham, maCombo, soLuong }] }` (mỗi dòng chỉ một trong hai mã) |
+| `GET phieu/cho-thanh-toan`, `GET phieu/tra-cuu?ma=HD-12`, `GET phieu/{hd}` | Đọc phiếu |
+| `POST phieu/{hd}/thanh-toan` | `{ phuongThuc, soTienKhachDua, maGiaoDich }`, phương thức là `Tiền mặt` hoặc `QR` |
+| `POST phieu/{hd}/huy` | Hủy phiếu chưa thanh toán |
+| `POST phieu/{hd}/huy-ve`, `POST phieu/{hd}/xac-nhan-hoan-tien` | Hủy vé `{ danhSachVe }` và xác nhận hoàn tiền `{ danhSachHoanTien, tongTien }` |
+| `GET uu-dai/loai-the`, `PUT uu-dai/loai-the/{id}/ty-le-giam` | QL10 `{ tyLeGiamMoi, tyLeGiamCuDaXem }` |
+| `GET uu-dai/lich-su` | Lịch sử cập nhật tỷ lệ giảm |
+
+Trên web nhân viên, đăng nhập `nv.banve02` (ca chiều) hoặc `nv.banve01` (ca sáng) để dùng **Bán vé tại quầy** và **Thanh toán tại quầy**. Từ màn Thanh toán có lối vào **Hủy vé**, **In lại vé / hóa đơn** và **Sơ đồ ghế**. Đăng nhập `ql.linh02` hoặc `ql.nam01` rồi mở **Ưu đãi**. Khách mẫu: `0911000001` (Sinh viên), `0911000002` (Thành viên, kèm một thẻ hết hạn), `0911000003` (tài khoản bị khóa), `0911000004` (Học sinh).

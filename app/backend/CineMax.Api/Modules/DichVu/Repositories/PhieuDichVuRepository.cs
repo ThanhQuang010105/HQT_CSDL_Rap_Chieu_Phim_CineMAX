@@ -26,6 +26,7 @@ namespace CineMax.Api.Modules.DichVu.Repositories
             var cotSoLuongBan = reader.GetOrdinal("SoLuongCoTheBan");
             var cotLoai = reader.GetOrdinal("LoaiSanPham");
             var cotMucTonToiThieu = reader.GetOrdinal("MucTonToiThieu");
+            var cotObjectKey = reader.GetOrdinal("ObjectKey");
 
             while (await reader.ReadAsync(cancellationToken))
             {
@@ -42,7 +43,7 @@ namespace CineMax.Api.Modules.DichVu.Repositories
                 danhMuc.Add(new MucDanhMucDichVu(maSanPham, maCombo, reader.GetString(cotTen),
                     reader.GetDecimal(cotDonGia), reader.GetString(cotDonVi), reader.GetString(cotLoai),
                     reader.GetInt32(cotSoLuongBan), reader.IsDBNull(cotMucTonToiThieu) ? null : reader.GetInt32(cotMucTonToiThieu),
-                    thanhPhan));
+                    thanhPhan, reader.IsDBNull(cotObjectKey) ? null : reader.GetString(cotObjectKey)));
             }
 
             if (!await reader.NextResultAsync(cancellationToken))

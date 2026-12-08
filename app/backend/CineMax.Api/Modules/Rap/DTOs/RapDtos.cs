@@ -1,8 +1,86 @@
 // =============================================================
 // Phụ trách: TV1 (Rạp, Phòng, Ghế, Suất Chiếu)
 // =============================================================
-namespace CineMax.Api.Modules.Rap.DTOs
-{
-    // TODO (TV1): Sau khi chốt ERD schema [rap], định nghĩa các DTO tại đây
-    // Ví dụ: GheDto, SuatChieuDto, PhimDto, CumRapDto, PhongChieuDto,...
-}
+namespace CineMax.Api.Modules.Rap.DTOs;
+
+public sealed record PhimLapLich(int MaPhim, string TenPhim, int ThoiLuong);
+
+public sealed record PhongLapLich(int MaPhong, string TenPhong, string LoaiPhong, string TrangThai);
+
+public sealed record DongGia(
+    int MaGia, string LoaiPhong, string KhungGio, string LoaiNgay, decimal GiaVe,
+    DateOnly NgayApDung, DateOnly? NgayKetThuc);
+
+public sealed record ThamSoLapLich(int PhutDonDep, int PhutDongBanTruocGio, int GioMoCua, int GioDongCua, int GioBatDauSuatToi);
+
+public sealed record DuLieuLapLich(
+    IReadOnlyList<PhimLapLich> Phim, IReadOnlyList<PhongLapLich> Phong,
+    IReadOnlyList<DongGia> BangGia, ThamSoLapLich ThamSo);
+
+public sealed record KetQuaDocDuLieuLapLich(string MaKetQua, DuLieuLapLich? DuLieu = null);
+
+public sealed record SuatChieuTrongNgay(
+    int MaSuatChieu, int MaPhong, string TenPhong, string TenPhim,
+    DateTime ThoiGianBatDau, DateTime ThoiGianKetThuc,
+    string LoaiPhong, string KhungGio, string TrangThai);
+
+public sealed record KetQuaDocLichChieu(string MaKetQua, IReadOnlyList<SuatChieuTrongNgay> CacSuat);
+
+public sealed record TaoSuatChieuRequest(int MaPhim, int MaPhong, int MaGia, DateTime? ThoiGianBatDau);
+
+public sealed record KetQuaTaoSuatChieu(
+    string MaKetQua, int? MaSuatChieu = null, DateTime? ThoiGianKetThuc = null,
+    DateTime? TrungBatDau = null, DateTime? TrungKetThuc = null);
+
+// ---------- Sự cố suất chiếu (QL13, QL14) ----------
+public sealed record SuatSapChieu(
+    int MaSuatChieu, string TenPhong, string TenPhim,
+    DateTime ThoiGianBatDau, DateTime ThoiGianKetThuc, int SoVe);
+
+public sealed record PhongThayThe(int MaSuatChieu, int MaPhong, string TenPhong, string LoaiPhong, int SoGhe);
+
+public sealed record LichSuXuLy(
+    int MaLichSu, int MaSuatChieu, DateTime ThoiGianXuLy, string HoTen, string LoaiXuLy,
+    string? TenPhongCu, string? TenPhongMoi, string? LyDo);
+
+public sealed record DuLieuSuCo(
+    IReadOnlyList<SuatSapChieu> CacSuat, IReadOnlyList<PhongThayThe> PhongThayThe,
+    IReadOnlyList<LichSuXuLy> LichSu);
+
+public sealed record KetQuaDocDuLieuSuCo(string MaKetQua, DuLieuSuCo? DuLieu = null);
+
+public sealed record HuySuatRequest(string? LyDo);
+
+public sealed record ChuyenPhongRequest(int MaPhongMoi, string? LyDo);
+
+public sealed record KetQuaXuLySuCo(string MaKetQua, int SoVe = 0);
+
+// ---------- Phòng chiếu và thiết bị (KT1, KT2) ----------
+public sealed record PhongKyThuat(
+    int MaPhong, string TenPhong, string LoaiPhong, string TrangThai, int SoGhe,
+    DateTime? SuatKeTiep, string? PhimKeTiep, int SoSuatSapChieu);
+
+public sealed record PhieuBaoTriPhong(
+    int MaBaoTriPhong, int MaPhong, string TenPhong, string LoaiThietBi, DateTime ThoiGianBatDau, string? MoTa);
+
+public sealed record DuLieuPhongChieu(
+    IReadOnlyList<PhongKyThuat> Phong, IReadOnlyList<PhieuBaoTriPhong> PhieuDangMo);
+
+public sealed record KetQuaDocPhongChieu(string MaKetQua, DuLieuPhongChieu? DuLieu = null);
+
+public sealed record TrangThaiPhongRequest(string? TrangThai);
+
+public sealed record BaoTriPhongRequest(string? LoaiThietBi, string? MoTa, DateTime? ThoiGianBatDau);
+
+public sealed record KetQuaPhongChieu(string MaKetQua, int SoSuatSapChieu = 0);
+
+// ---------- Bảng giá vé (AD2) ----------
+public sealed record KetQuaDocBangGia(string MaKetQua, IReadOnlyList<DongGia> BangGia);
+
+public sealed record ThemBangGiaRequest(
+    string? LoaiPhong, string? KhungGio, string? LoaiNgay, decimal GiaVe,
+    DateOnly? NgayApDung, DateOnly? NgayKetThuc);
+
+public sealed record KetThucBangGiaRequest(DateOnly? NgayKetThuc);
+
+public sealed record KetQuaBangGia(string MaKetQua, int? MaGia = null);
