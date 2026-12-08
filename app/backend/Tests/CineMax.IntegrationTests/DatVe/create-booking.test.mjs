@@ -486,3 +486,232 @@ test('phiếu giữ chỗ hết hạn tự giải phóng phiếu, hóa đơn, v�
   `);
   assert.ok(kqQuay.includes('QUAY:0|0|Đang giữ chỗ|1'), kqQuay);
 });
+
+test('phiếu giữ chỗ online có đơn món kèm (món lẻ + combo) hết hạn sẽ hủy đồng bộ vé, hóa đơn, đơn món và hoàn kho đúng 1 lần', async () => {
+  const gheKemMon = maGhe('A9');
+  const gheKiemTraBaoVe = maGhe('B3');
+
+  // 1. Khởi tạo món lẻ + combo + tồn kho riêng tại cụm rạp CI DatVe để không ảnh hưởng dữ liệu TV4.
+  const idsDichVu = runSql(`
+    SET ANSI_NULLS ON;
+    SET QUOTED_IDENTIFIER ON;
+    SET NOCOUNT ON;
+
+    DECLARE @MaCumRap INT = (SELECT MIN(MaCumRap) FROM dbo.CUM_RAP WHERE TenCumRap = N'CineMax CI DatVe');
+
+    IF NOT EXISTS (SELECT 1 FROM dbo.SAN_PHAM WHERE TenSanPham = N'CI Pepsi DatVe')
+      INSERT INTO dbo.SAN_PHAM (TenSanPham, LoaiSanPham, DonViTinh, DonGia, TrangThai)
+      VALUES (N'CI Pepsi DatVe', N'Nước', N'Ly', 35000, N'Đang bán');
+
+    IF NOT EXISTS (SELECT 1 FROM dbo.SAN_PHAM WHERE TenSanPham = N'CI Bắp DatVe')
+      INSERT INTO dbo.SAN_PHAM (TenSanPham, LoaiSanPham, DonViTinh, DonGia, TrangThai)
+      VALUES (N'CI Bắp DatVe', N'Bắp', N'Hộp', 55000, N'Đang bán');
+
+    DECLARE @MaPepsi INT = (SELECT MIN(MaSanPham) FROM dbo.SAN_PHAM WHERE TenSanPham = N'CI Pepsi DatVe');
+    DECLARE @MaBap INT = (SELECT MIN(MaSanPham) FROM dbo.SAN_PHAM WHERE TenSanPham = N'CI Bắp DatVe');
+
+    IF NOT EXISTS (SELECT 1 FROM dbo.COMBO WHERE TenCombo = N'CI Combo DatVe')
+      INSERT INTO dbo.COMBO (TenCombo, GiaCombo, MoTa, TrangThai)
+      VALUES (N'CI Combo DatVe', 80000, N'Combo CI kiểm thử hoàn kho hết hạn online', N'Đang bán');
+
+    DECLARE @MaCombo INT = (SELECT MIN(MaCombo) FROM dbo.COMBO WHERE TenCombo = N'CI Combo DatVe');
+
+    DELETE FROM dbo.CHI_TIET_COMBO WHERE MaCombo = @MaCombo;
+    INSERT INTO dbo.CHI_TIET_COMBO (MaCombo, MaSanPham, SoLuong)
+    VALUES (@MaCombo, @MaPepsi, 2), (@MaCombo, @MaBap, 1);
+
+    MERGE dbo.TON_KHO AS t
+    USING (VALUES (@MaPepsi, @MaCumRap, 20), (@MaBap, @MaCumRap, 15)) AS s(MaSanPham, MaCumRap, Ton)
+      ON t.MaSanPham = s.MaSanPham AND t.MaCumRap = s.MaCumRap
+    WHEN MATCHED THEN UPDATE SET SoLuongTon = s.Ton
+    WHEN NOT MATCHED THEN INSERT (MaSanPham, MaCumRap, SoLuongTon, MucTonToiThieu) VALUES (s.MaSanPham, s.MaCumRap, s.Ton, 5);
+
+    SELECT CONCAT(@MaCumRap, '|', @MaPepsi, '|', @MaBap, '|', @MaCombo);
+    GO
+  `);
+  const [maCumRap, maPepsi, maBap, maCombo] = idsDichVu.trim().split('|').map(Number);
+  assert.ok(maCumRap > 0 && maPepsi > 0 && maBap > 0 && maCombo > 0, idsDichVu);
+
+  // 2. Khách vãng lai lập phiếu giữ ghế A9, sau đó gắn đơn dịch vụ (1 Pepsi lẻ + 1 Combo = 3 Pepsi, 1 Bắp).
+  const phieuOnline = await readJson(
+    await request('/api/datve/phieu', {
+      body: { maSuatChieu: maSuatMo, danhSachMaGhe: [gheKemMon] },
+    }),
+    200,
+  );
+  const maDatVe = phieuOnline.phieuDat.maDatVe;
+  const maHoaDon = phieuOnline.phieuDat.maHoaDon;
+
+  const kqGanMon = runSql(`
+    SET ANSI_NULLS ON;
+    SET QUOTED_IDENTIFIER ON;
+    SET NOCOUNT ON;
+
+    DECLARE @ChiTiet dv.ChiTietLapPhieuDichVu;
+    INSERT INTO @ChiTiet (MaSanPham, MaCombo, SoLuong)
+    VALUES (${maPepsi}, NULL, 1), (NULL, ${maCombo}, 1);
+
+    DECLARE @KqDV TABLE (MaDonHang INT NULL, MaKetQua VARCHAR(32) NOT NULL);
+    INSERT INTO @KqDV EXEC dv.sp_TaoDonDichVu
+      @MaCumRap = ${maCumRap},
+      @MaNhanVien = NULL,
+      @MaKhachHang = NULL,
+      @ChiTiet = @ChiTiet;
+
+    DECLARE @MaDonHang INT = (SELECT MaDonHang FROM @KqDV);
+    DECLARE @TienMon DECIMAL(18,2) = (SELECT TongTien FROM dbo.DON_HANG_DICH_VU WHERE MaDonHang = @MaDonHang);
+
+    UPDATE dbo.DON_HANG_DICH_VU SET MaHoaDon = ${maHoaDon} WHERE MaDonHang = @MaDonHang;
+    UPDATE dbo.HOA_DON
+    SET TongTienGoc = TongTienGoc + @TienMon,
+        TongThanhToan = TongThanhToan + @TienMon
+    WHERE MaHoaDon = ${maHoaDon};
+
+    -- Đổi công thức combo sau khi đặt để xác nhận hoàn kho dựa trên BIEN_DONG_KHO thực trừ, không dựa công thức mới.
+    UPDATE dbo.CHI_TIET_COMBO SET SoLuong = 5 WHERE MaCombo = ${maCombo} AND MaSanPham = ${maPepsi};
+
+    -- Đẩy thời gian hết hạn về quá khứ.
+    UPDATE dbo.DAT_VE
+    SET ThoiGianHetHan = DATEADD(MINUTE, -2, CONVERT(DATETIME2(0), SYSUTCDATETIME() AT TIME ZONE 'UTC' AT TIME ZONE 'SE Asia Standard Time'))
+    WHERE MaDatVe = ${maDatVe};
+
+    DECLARE @TonPepsiTru INT = (SELECT SoLuongTon FROM dbo.TON_KHO WHERE MaCumRap = ${maCumRap} AND MaSanPham = ${maPepsi});
+    DECLARE @TonBapTru INT = (SELECT SoLuongTon FROM dbo.TON_KHO WHERE MaCumRap = ${maCumRap} AND MaSanPham = ${maBap});
+    SELECT CONCAT('GAN_MON:', (SELECT MaKetQua FROM @KqDV), '|', @MaDonHang, '|', @TonPepsiTru, '|', @TonBapTru);
+    GO
+  `);
+  const ganMonMatch = kqGanMon.match(/GAN_MON:OK\|(\d+)\|17\|14/);
+  assert.ok(ganMonMatch, `Tạo & gắn đơn món phải trừ đúng 3 Pepsi và 1 Bắp: ${kqGanMon}`);
+  const maDonHang = Number(ganMonMatch[1]);
+
+  // 3. Chạy dọn dẹp hết hạn 2 lần liên tiếp để chứng minh hoàn kho & hủy đồng bộ đúng 1 lần (idempotent).
+  const kqDonDep = runSql(`
+    SET ANSI_NULLS ON;
+    SET QUOTED_IDENTIFIER ON;
+    SET NOCOUNT ON;
+
+    DECLARE @p1 INT = 0, @g1 INT = 0, @p2 INT = 0, @g2 INT = 0;
+    EXEC datve.sp_DonDepGiuChoHetHan @MaSuatChieu = ${maSuatMo}, @MaDatVe = ${maDatVe},
+      @SoPhieuDaXuLy = @p1 OUTPUT, @SoGheDaTra = @g1 OUTPUT, @TraVeResultSet = 0;
+    EXEC datve.sp_DonDepGiuChoHetHan @MaSuatChieu = ${maSuatMo}, @MaDatVe = ${maDatVe},
+      @SoPhieuDaXuLy = @p2 OUTPUT, @SoGheDaTra = @g2 OUTPUT, @TraVeResultSet = 0;
+
+    DECLARE @TonPepsiSau INT = (SELECT SoLuongTon FROM dbo.TON_KHO WHERE MaCumRap = ${maCumRap} AND MaSanPham = ${maPepsi});
+    DECLARE @TonBapSau INT = (SELECT SoLuongTon FROM dbo.TON_KHO WHERE MaCumRap = ${maCumRap} AND MaSanPham = ${maBap});
+    DECLARE @SoToken INT = (SELECT COUNT(*) FROM datve.PHIEN_PHIEU_VANG_LAI WHERE MaDatVe = ${maDatVe});
+    DECLARE @SoDongHoan INT = (
+      SELECT COUNT(*)
+      FROM dbo.BIEN_DONG_KHO b
+      JOIN dbo.CHI_TIET_DON_HANG c ON c.MaChiTiet = b.MaChiTiet
+      WHERE c.MaDonHang = ${maDonHang} AND b.LoaiBienDong = N'Hoàn trả' AND b.MaNhanVien IS NULL
+    );
+    DECLARE @ChenhLechKho BIGINT = (
+      SELECT ISNULL(SUM(CASE WHEN b.LoaiBienDong = N'Bán' THEN CONVERT(BIGINT, b.SoLuong)
+                             ELSE -CONVERT(BIGINT, b.SoLuong) END), -1)
+      FROM dbo.BIEN_DONG_KHO b
+      JOIN dbo.CHI_TIET_DON_HANG c ON c.MaChiTiet = b.MaChiTiet
+      WHERE c.MaDonHang = ${maDonHang} AND b.LoaiBienDong IN (N'Bán', N'Hoàn trả')
+    );
+
+    SELECT CONCAT(
+      'CLEAN:', @p1, '|', @g1, '|', @p2, '|', @g2, '|',
+      dv.TrangThai, '|', hd.TrangThai, '|', v.TrangThai, '|', ttg.TrangThaiGhe, '|', dhdv.TrangThai, '|',
+      @TonPepsiSau, '|', @TonBapSau, '|', @SoToken, '|', @SoDongHoan, '|', @ChenhLechKho
+    )
+    FROM dbo.DAT_VE dv
+    JOIN dbo.HOA_DON hd ON hd.MaHoaDon = dv.MaHoaDon
+    JOIN dbo.VE v ON v.MaDatVe = dv.MaDatVe
+    JOIN dbo.TRANG_THAI_GHE ttg ON ttg.MaSuatChieu = v.MaSuatChieu AND ttg.MaGhe = v.MaGhe
+    JOIN dbo.DON_HANG_DICH_VU dhdv ON dhdv.MaDonHang = ${maDonHang}
+    WHERE dv.MaDatVe = ${maDatVe};
+    GO
+  `);
+  assert.ok(
+    kqDonDep.includes('CLEAN:1|1|0|0|Hết hạn|Đã hủy|Đã hủy|0|Đã hủy|20|15|0|3|0'),
+    `Kết quả dọn dẹp hết hạn kèm món không khớp: ${kqDonDep}`,
+  );
+
+  // Khách khác đặt lại được đúng ghế A9 vừa giải phóng.
+  const datLai = await readJson(
+    await request('/api/datve/phieu', {
+      cookie: kh2.cookie,
+      body: { maSuatChieu: maSuatMo, danhSachMaGhe: [gheKemMon] },
+    }),
+    200,
+  );
+  assert.equal(datLai.maKetQua, 'OK');
+  assert.equal(datLai.phieuDat.danhSachVe[0].maGhe, gheKemMon);
+
+  // 4. Bảo vệ 2 kịch bản biên: (a) đơn món đã thanh toán không bị tự hủy; (b) trả ghế thất bại phải hoàn tác cả kho.
+  const kqBien = runSql(`
+    SET ANSI_NULLS ON;
+    SET QUOTED_IDENTIFIER ON;
+    SET NOCOUNT ON;
+    DECLARE @LucNay DATETIME2(0) = CONVERT(DATETIME2(0), SYSUTCDATETIME() AT TIME ZONE 'UTC' AT TIME ZONE 'SE Asia Standard Time');
+    DECLARE @Ghe datve.DanhSachGheDat; INSERT INTO @Ghe VALUES (${gheKiemTraBaoVe});
+
+    -- (a) Đơn món đang ở trạng thái Đã thanh toán -> không được hủy hóa đơn/phiếu.
+    BEGIN TRANSACTION;
+      EXEC datve.sp_TaoPhieuDat @KenhDat = N'Online', @MaKhachHang = ${kh1.maKhachHang},
+        @MaSuatChieu = ${maSuatMo}, @DanhSachGhe = @Ghe;
+      DECLARE @MaDat1 INT = (
+        SELECT TOP (1) dv.MaDatVe FROM dbo.DAT_VE dv
+        JOIN dbo.VE v ON v.MaDatVe = dv.MaDatVe
+        WHERE v.MaSuatChieu = ${maSuatMo} AND v.MaGhe = ${gheKiemTraBaoVe} AND v.TrangThai = N'Chưa xuất'
+        ORDER BY dv.MaDatVe DESC
+      );
+      DECLARE @MaHD1 INT = (SELECT MaHoaDon FROM dbo.DAT_VE WHERE MaDatVe = @MaDat1);
+      INSERT INTO dbo.DON_HANG_DICH_VU (MaHoaDon, MaCumRap, MaKhachHang, MaNhanVien, ThoiGianDat, TongTien, TrangThai)
+      VALUES (@MaHD1, ${maCumRap}, ${kh1.maKhachHang}, NULL, @LucNay, 35000, N'Đã thanh toán');
+      UPDATE dbo.DAT_VE SET ThoiGianHetHan = DATEADD(MINUTE, -5, @LucNay) WHERE MaDatVe = @MaDat1;
+
+      DECLARE @spA INT = 0, @sgA INT = 0;
+      EXEC datve.sp_DonDepGiuChoHetHan @MaSuatChieu = ${maSuatMo}, @MaDatVe = @MaDat1,
+        @SoPhieuDaXuLy = @spA OUTPUT, @SoGheDaTra = @sgA OUTPUT, @TraVeResultSet = 0;
+
+      SELECT CONCAT('PAID_GUARD:', @spA, '|', @sgA, '|', dv.TrangThai, '|', hd.TrangThai, '|', dhdv.TrangThai, '|', ttg.TrangThaiGhe)
+      FROM dbo.DAT_VE dv
+      JOIN dbo.HOA_DON hd ON hd.MaHoaDon = dv.MaHoaDon
+      JOIN dbo.DON_HANG_DICH_VU dhdv ON dhdv.MaHoaDon = dv.MaHoaDon
+      JOIN dbo.TRANG_THAI_GHE ttg ON ttg.MaSuatChieu = ${maSuatMo} AND ttg.MaGhe = ${gheKiemTraBaoVe}
+      WHERE dv.MaDatVe = @MaDat1;
+    ROLLBACK TRANSACTION;
+
+    -- (b) Giả lập trả ghế thất bại (ghế không ở trạng thái 1) -> phải rollback savepoint, không hoàn kho và giữ nguyên đơn món.
+    BEGIN TRANSACTION;
+      EXEC datve.sp_TaoPhieuDat @KenhDat = N'Online', @MaKhachHang = ${kh1.maKhachHang},
+        @MaSuatChieu = ${maSuatMo}, @DanhSachGhe = @Ghe;
+      DECLARE @MaDat2 INT = (
+        SELECT TOP (1) dv.MaDatVe FROM dbo.DAT_VE dv
+        JOIN dbo.VE v ON v.MaDatVe = dv.MaDatVe
+        WHERE v.MaSuatChieu = ${maSuatMo} AND v.MaGhe = ${gheKiemTraBaoVe} AND v.TrangThai = N'Chưa xuất'
+        ORDER BY dv.MaDatVe DESC
+      );
+      DECLARE @MaHD2 INT = (SELECT MaHoaDon FROM dbo.DAT_VE WHERE MaDatVe = @MaDat2);
+
+      DECLARE @Ct2 dv.ChiTietLapPhieuDichVu;
+      INSERT INTO @Ct2 (MaSanPham, MaCombo, SoLuong) VALUES (${maPepsi}, NULL, 1);
+      DECLARE @Kq2 TABLE (MaDonHang INT NULL, MaKetQua VARCHAR(32) NOT NULL);
+      INSERT INTO @Kq2 EXEC dv.sp_TaoDonDichVu @MaCumRap = ${maCumRap}, @MaNhanVien = NULL, @MaKhachHang = ${kh1.maKhachHang}, @ChiTiet = @Ct2;
+      DECLARE @MaDon2 INT = (SELECT MaDonHang FROM @Kq2);
+      UPDATE dbo.DON_HANG_DICH_VU SET MaHoaDon = @MaHD2 WHERE MaDonHang = @MaDon2;
+      UPDATE dbo.TRANG_THAI_GHE SET TrangThaiGhe = 2 WHERE MaSuatChieu = ${maSuatMo} AND MaGhe = ${gheKiemTraBaoVe};
+      UPDATE dbo.DAT_VE SET ThoiGianHetHan = DATEADD(MINUTE, -5, @LucNay) WHERE MaDatVe = @MaDat2;
+
+      DECLARE @spB INT = 0, @sgB INT = 0;
+      EXEC datve.sp_DonDepGiuChoHetHan @MaSuatChieu = ${maSuatMo}, @MaDatVe = @MaDat2,
+        @SoPhieuDaXuLy = @spB OUTPUT, @SoGheDaTra = @sgB OUTPUT, @TraVeResultSet = 0;
+
+      DECLARE @TonPepsiB INT = (SELECT SoLuongTon FROM dbo.TON_KHO WHERE MaCumRap = ${maCumRap} AND MaSanPham = ${maPepsi});
+      SELECT CONCAT('ATOM_GUARD:', @spB, '|', @sgB, '|', dv.TrangThai, '|', hd.TrangThai, '|', v.TrangThai, '|', dhdv.TrangThai, '|', @TonPepsiB)
+      FROM dbo.DAT_VE dv
+      JOIN dbo.HOA_DON hd ON hd.MaHoaDon = dv.MaHoaDon
+      JOIN dbo.VE v ON v.MaDatVe = dv.MaDatVe
+      JOIN dbo.DON_HANG_DICH_VU dhdv ON dhdv.MaDonHang = @MaDon2
+      WHERE dv.MaDatVe = @MaDat2;
+    ROLLBACK TRANSACTION;
+    GO
+  `);
+  assert.ok(kqBien.includes('PAID_GUARD:0|0|Đang giữ chỗ|Chờ thanh toán|Đã thanh toán|1'), kqBien);
+  assert.ok(kqBien.includes('ATOM_GUARD:0|0|Đang giữ chỗ|Chờ thanh toán|Chưa xuất|Chờ thanh toán|19'), kqBien);
+});
