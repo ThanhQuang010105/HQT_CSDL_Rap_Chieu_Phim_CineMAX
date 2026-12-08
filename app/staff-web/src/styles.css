@@ -154,3 +154,31 @@ html:has([data-pinned-staff-header]) {
     break-inside: avoid;
   }
 }
+
+/* Quầy bán vé: vùng in vé / hóa đơn (InPhieu.jsx) */
+#quay-in {
+  display: none;
+}
+
+@media print {
+  body:has(> #quay-in) > :not(#quay-in) {
+    display: none !important;
+  }
+
+  #quay-in {
+    display: block;
+    max-width: 80mm;
+    margin: 0 auto;
+    padding: 4mm 2mm;
+    background: white;
+    color: black;
+  }
+
+  #quay-in article {
+    break-inside: avoid;
+  }
+
+  #quay-in .quay-in-trang-moi {
+    break-before: page;
+  }
+}

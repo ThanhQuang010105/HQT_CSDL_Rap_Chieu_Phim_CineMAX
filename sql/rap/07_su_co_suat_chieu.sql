@@ -101,6 +101,7 @@ BEGIN
             -- Doi trang thai truoc: tu day khong ai giu them duoc ghe cua suat.
             UPDATE dbo.SUAT_CHIEU SET TrangThai = N'Đã hủy' WHERE MaSuatChieu = @MaSuatChieu;
 
+            EXEC quay.sp_XuLyHuySuat @MaSuatChieu = @MaSuatChieu, @MaNhanVien = @MaNhanVien;
             EXEC datve.sp_HuyVeTheoSuat @MaSuatChieu = @MaSuatChieu, @LyDo = @LyDo,
                  @SoVe = @SoVe OUTPUT, @TraVeResultSet = 0;
 
@@ -207,6 +208,7 @@ BEGIN
         BEGIN
             UPDATE dbo.SUAT_CHIEU SET MaPhong = @MaPhongMoi WHERE MaSuatChieu = @MaSuatChieu;
 
+            EXEC quay.sp_XuLyHuySuat @MaSuatChieu = @MaSuatChieu, @MaNhanVien = @MaNhanVien;
             EXEC datve.sp_HuyVeTheoSuat @MaSuatChieu = @MaSuatChieu, @LyDo = @LyDo,
                  @SoVe = @SoVe OUTPUT, @TraVeResultSet = 0;
 

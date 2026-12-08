@@ -6,6 +6,7 @@ GO
 :r /sql/00_contracts/01_taoCSDL.sql
 :r /sql/00_contracts/02_tep_anh.sql
 :r /sql/00_contracts/03_thu_tuc_tep_anh.sql
+:r /sql/00_contracts/04_cap_nhat_csdl_da_chot.sql
 :r /sql/dv/01_nhan_vien_mau_va_dang_nhap.sql
 :r /sql/dv/05_nhap_ton_dau_ky.sql
 :r /sql/dv/06_quan_ly_danh_muc.sql
@@ -21,6 +22,18 @@ GO
 :r /sql/rap/05_lich_chieu.sql
 :r /sql/rap/06_du_lieu_mau.sql
 :r /sql/rap/07_su_co_suat_chieu.sql
+:r /sql/dv/02_phieu_dich_vu.sql
+:r /sql/dv/03_danh_muc_tai_quay.sql
+:r /sql/dv/04_thanh_toan_va_giao_mon.sql
+-- TV3: quay ban ve (goi lai cac thu tuc rap.* cua TV1 o tren)
+:r /sql/quay/00_khoi_tao_quay.sql
+:r /sql/quay/01_tra_cuu_ban_ve.sql
+:r /sql/quay/02_lap_phieu_tai_quay.sql
+:r /sql/quay/03_thanh_toan_va_huy_phieu.sql
+:r /sql/quay/04_huy_ve_tai_quay.sql
+:r /sql/quay/05_uu_dai_ql10.sql
+:r /sql/quay/06_thanh_vien_tai_quay.sql
+:r /sql/quay/mau/02_du_lieu_mau_ban_ve.sql
 
 COMMIT TRANSACTION;
 GO
