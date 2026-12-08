@@ -22,6 +22,8 @@ const ICONS = {
   sort: <path d="m8 9 4-4 4 4m-8 6 4 4 4-4" />,
   arrowUp: <path d="m6 10 6-6 6 6m-6-6v16" />,
   arrowDown: <path d="m6 14 6 6 6-6m-6 6V4" />,
+  calendar: <><rect x="4" y="6" width="16" height="15" rx="2" /><path d="M8 3v5m8-5v5M4 11h16" /></>,
+  download: <path d="M12 3v12m-4-4 4 4 4-4M4 16v4h16v-4" />,
   minus: <path d="M5 12h14" />,
   arrowRight: <path d="M5 12h14m-6-6 6 6-6 6" />,
   chevronDown: <path d="m6 9 6 6 6-6" />,

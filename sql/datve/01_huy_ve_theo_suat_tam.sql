@@ -1,14 +1,5 @@
 ﻿/* =====================================================================
-   CineMaxDB - datve.sp_HuyVeTheoSuat   *** BAN TAM, PHAN VIEC CUA TV2 ***
-   TV1 viet tam de rap.sp_HuySuat va rap.sp_ChuyenPhong chay duoc.
-   TV2 thay noi dung file nay, GIU NGUYEN ten va tham so.
-
-   Dang lam : ve con hieu luc -> "Cho hoan tien/Doi suat";
-              phieu da thanh toan -> "Cho hoan tien/Doi suat";
-              phieu dang giu cho (chua tra tien) -> "Da huy".
-   CHUA lam : tao dong HOAN_TIEN (hoan 100%, khong phat), cap nhat HOA_DON.
-
-   Duoc goi ben trong giao tac cua rap, khong tu COMMIT/ROLLBACK.
+   CineMaxDB - datve.sp_HuyVeTheoSuat   *** BAN TAM THOI, PHAN VIEC CUA TV2 ***
    ===================================================================== */
 USE CineMaxDB;
 GO
@@ -33,10 +24,12 @@ BEGIN
 
     DECLARE @PhieuBiAnhHuong TABLE (MaDatVe INT NOT NULL);
 
-    UPDATE dbo.VE
-    SET TrangThai = N'Chờ hoàn tiền/Đổi suất'
+    UPDATE v
+    SET TrangThai = CASE WHEN d.TrangThai = N'Đã thanh toán' THEN N'Chờ hoàn tiền/Đổi suất' ELSE N'Đã hủy' END
     OUTPUT inserted.MaDatVe INTO @PhieuBiAnhHuong
-    WHERE MaSuatChieu = @MaSuatChieu AND TrangThai IN (N'Chưa xuất', N'Đã xuất');
+    FROM dbo.VE v
+    JOIN dbo.DAT_VE d ON d.MaDatVe = v.MaDatVe
+    WHERE v.MaSuatChieu = @MaSuatChieu AND v.TrangThai IN (N'Chưa xuất', N'Đã xuất');
 
     SET @SoVe = @@ROWCOUNT;
 
