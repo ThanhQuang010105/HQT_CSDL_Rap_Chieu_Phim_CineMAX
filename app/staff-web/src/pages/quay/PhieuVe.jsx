@@ -35,12 +35,12 @@ export const KIEU_PHIEU = {
 };
 
 // Dải trạng thái lớn ở đầu kết quả tra cứu.
-export function BangTrangThai({ phieu }) {
+export function BangTrangThai({ phieu, soVeIn }) {
   const trangThai = trangThaiPhieu(phieu);
   const { mau, icon } = KIEU_PHIEU[trangThai] ?? KIEU_PHIEU['Hết hạn'];
   const daThu = phieu.trangThaiHoaDon === 'Đã thanh toán';
   const giaiThich = !daThu ? 'Chỉ in vé/hóa đơn của phiếu đã thanh toán.'
-    : trangThai === 'Đã hủy vé' ? 'Hóa đơn đã thanh toán, các vé đã được hủy sau đó. Món kèm (nếu có) vẫn còn hiệu lực.'
+    : soVeIn === 0 ? 'Không còn vé có thể in. Bạn vẫn có thể in lại hóa đơn.'
       : 'Có thể in lại vé và hóa đơn.';
   return (
     <div role="status" className={`flex items-center gap-2 rounded-lg border-l-4 px-3 py-2 ${mau}`}>

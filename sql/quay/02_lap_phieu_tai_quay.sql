@@ -264,6 +264,7 @@ BEGIN
            d.MaKhachHang, kh.HoTen AS TenKhachHang, kh.DienThoai,
            h.MaThe, lt.TenLoaiThe,
            sc.MaSuatChieu, p.TenPhim, p.GioiHanTuoi, pc.TenPhong, pc.LoaiPhong, sc.ThoiGianBatDau,
+           sc.TrangThai AS TrangThaiSuat,
            cr.TenCumRap, nv.HoTen AS TenNhanVienLap,
            tt.MaThanhToan, tt.PhuongThuc, tt.SoTien AS SoTienDaThu, tt.MaGiaoDich, tt.ThoiGianThanhToan,
            nvtt.HoTen AS TenNhanVienThu,
