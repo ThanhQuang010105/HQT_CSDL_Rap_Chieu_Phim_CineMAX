@@ -7,7 +7,7 @@ GO
 /* Noi bo: huy don mon mua kem cua mot hoa don va hoan kho DUNG MOT LAN
    Chi xu ly don "Chờ thanh toán"; don da huy -> khong lam gi (goi lai an toan).
    So luong hoan = (Bán - Hoàn trả) da ghi theo tung dong don, ke ca khi cong thuc combo da doi.
-   Chi duoc goi ben trong giao tac cua sp_XuLyHuyPhieu: ben goi commit / rollback. */
+   Chi duoc goi ben trong giao tac cua sp_XuLyHuyPhieu hoac sp_XuLyHuySuat: ben goi commit / rollback. */
 CREATE OR ALTER PROCEDURE quay.sp_HuyDonMonKemVe
     @MaHoaDon INT,
     @MaNhanVien INT = NULL

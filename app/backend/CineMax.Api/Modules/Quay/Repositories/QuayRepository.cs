@@ -123,9 +123,13 @@ namespace CineMax.Api.Modules.Quay.Repositories
                 [SoNguyen("@MaHoaDon", maHoaDon), DanhSachMa("@DanhSachVe", danhSachVe),
                  SoNguyen("@MaNhanVien", maNhanVien), SoNguyen("@MaCumRap", maCumRap)], ct);
 
-        public virtual Task<KetQuaThuTuc> XacNhanDaHoanTienAsync(int maHoaDon, int maNhanVien, int maCumRap, CancellationToken ct) =>
+        public virtual Task<KetQuaThuTuc> XacNhanDaHoanTienAsync(
+            int maHoaDon, IReadOnlyList<int> danhSachHoanTien, decimal tongTien, int maNhanVien, int maCumRap,
+            CancellationToken ct) =>
             GoiAsync("quay.sp_XacNhanDaHoanTien",
-                [SoNguyen("@MaHoaDon", maHoaDon), SoNguyen("@MaNhanVien", maNhanVien), SoNguyen("@MaCumRap", maCumRap)], ct);
+                [SoNguyen("@MaHoaDon", maHoaDon), DanhSachMa("@DanhSachHoanTien", danhSachHoanTien),
+                 new("@TongTienDaDoiChieu", SqlDbType.Decimal) { Precision = 18, Scale = 2, Value = tongTien },
+                 SoNguyen("@MaNhanVien", maNhanVien), SoNguyen("@MaCumRap", maCumRap)], ct);
 
         // ---------- QL10 ----------
         public virtual Task<KetQuaThuTuc> LayDanhSachLoaiTheAsync(CancellationToken ct) =>

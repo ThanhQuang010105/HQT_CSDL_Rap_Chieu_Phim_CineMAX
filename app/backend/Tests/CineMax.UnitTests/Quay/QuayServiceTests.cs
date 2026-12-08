@@ -23,6 +23,7 @@ public sealed class QuayServiceTests
         public override Task<KetQuaThuTuc> ThemMonKemAsync(int maNhanVien, int maCumRap, int maHoaDon, IReadOnlyList<MonKemRequest> mon, CancellationToken ct) => Tra();
         public override Task<KetQuaThuTuc> ThanhToanAsync(int maHoaDon, int maNhanVien, int maCumRap, string phuongThuc, decimal? soTienKhachDua, string? maGiaoDich, CancellationToken ct) => Tra();
         public override Task<KetQuaThuTuc> HuyVeAsync(int maHoaDon, IReadOnlyList<int> danhSachVe, int maNhanVien, int maCumRap, CancellationToken ct) => Tra();
+        public override Task<KetQuaThuTuc> XacNhanDaHoanTienAsync(int maHoaDon, IReadOnlyList<int> danhSachHoanTien, decimal tongTien, int maNhanVien, int maCumRap, CancellationToken ct) => Tra();
         public override Task<KetQuaThuTuc> CapNhatTyLeGiamAsync(int maLoaiThe, decimal tyLeMoi, int maNhanVien, decimal? tyLeCuDaXem, CancellationToken ct) => Tra();
         public override Task<KetQuaThuTuc> TraCuuKhachHangAsync(string dienThoai, CancellationToken ct) => Tra();
         public override Task<KetQuaThuTuc> TimKhachHangAsync(string tuKhoa, CancellationToken ct) => Tra();
@@ -74,6 +75,38 @@ public sealed class QuayServiceTests
         var kho = new KhoGia("OK");
         var kq = await new QuayService(kho).LapPhieuAsync(1, 1, Phieu([1, 2]), CancellationToken.None);
         Assert.True(kq.ThanhCong);
+    }
+
+    public static TheoryData<XacNhanHoanTienRequest?> HoanTienSai => new()
+    {
+        null,
+        new XacNhanHoanTienRequest(null, 80000m),
+        new XacNhanHoanTienRequest([], 80000m),
+        new XacNhanHoanTienRequest([0], 80000m),
+        new XacNhanHoanTienRequest([3, 3], 80000m),
+        new XacNhanHoanTienRequest([3], null),
+        new XacNhanHoanTienRequest([3], 0m),
+        new XacNhanHoanTienRequest([3], 1.234m),
+    };
+
+    [Theory]
+    [MemberData(nameof(HoanTienSai))]
+    public async Task XacNhanHoanTienPhaiCoDanhSachKhoanVaTongTien(XacNhanHoanTienRequest? request)
+    {
+        var kho = new KhoGia("OK");
+        var kq = await new QuayService(kho).XacNhanDaHoanTienAsync(1, request, 1, 1, CancellationToken.None);
+        Assert.Equal("DU_LIEU_KHONG_HOP_LE", kq.MaKetQua);
+        Assert.Equal(0, kho.SoLanGoi);
+    }
+
+    [Fact]
+    public async Task XacNhanHoanTienHopLeGoiCsdl()
+    {
+        var kho = new KhoGia("OK");
+        var kq = await new QuayService(kho).XacNhanDaHoanTienAsync(
+            1, new XacNhanHoanTienRequest([3, 4], 160000m), 1, 1, CancellationToken.None);
+        Assert.True(kq.ThanhCong);
+        Assert.Equal(1, kho.SoLanGoi);
     }
 
     public static TheoryData<DangKyThanhVienRequest?> DangKySai => new()

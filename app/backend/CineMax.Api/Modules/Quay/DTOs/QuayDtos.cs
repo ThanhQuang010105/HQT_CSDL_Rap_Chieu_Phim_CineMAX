@@ -61,6 +61,9 @@ namespace CineMax.Api.Modules.Quay.DTOs
     // ---------- BV8: hủy vé đã thanh toán ----------
     public sealed record HuyVeRequest(IReadOnlyList<int>? DanhSachVe);
 
+    // Các khoản chờ hoàn nhân viên đang thấy trên màn hình và tổng tiền đã đối chiếu.
+    public sealed record XacNhanHoanTienRequest(IReadOnlyList<int>? DanhSachHoanTien, decimal? TongTien);
+
     // ---------- QL10: cập nhật tỷ lệ giảm (phân số 0.05 - 0.20) ----------
     public sealed record CapNhatTyLeGiamRequest(decimal TyLeGiamMoi, decimal? TyLeGiamCuDaXem);
 }

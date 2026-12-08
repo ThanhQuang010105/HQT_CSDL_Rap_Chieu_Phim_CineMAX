@@ -55,6 +55,7 @@ namespace CineMax.Api.Modules.Quay.Services
             ["VE_KHONG_HOP_LE"] = (409, "Có vé không thuộc hóa đơn này."),
             ["VE_KHONG_THE_HUY"] = (409, "Chỉ hủy được vé đã xuất."),
             ["SUAT_DA_BAT_DAU"] = (409, "Suất chiếu đã bắt đầu, không hủy vé tại quầy."),
+            ["KHOAN_HOAN_DA_THAY_DOI"] = (409, "Các khoản chờ hoàn vừa thay đổi. Đối chiếu lại số tiền trên phiếu rồi xác nhận."),
             ["TY_LE_KHONG_DOI"] = (409, "Tỷ lệ mới trùng tỷ lệ hiện tại."),
             ["TY_LE_DA_THAY_DOI"] = (409, "Tỷ lệ vừa được quản lý khác cập nhật. Tải lại rồi thử lại."),
             ["SAI_TRANG_THAI"] = (409, "Giao dịch không ở trạng thái cho phép thao tác này."),

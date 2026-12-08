@@ -151,8 +151,15 @@ namespace CineMax.Api.Modules.Quay.Services
             return ThuLaiAsync(() => repository.HuyVeAsync(maHoaDon, ve, maNhanVien, maCumRap, ct), ct);
         }
 
-        public Task<KetQuaThuTuc> XacNhanDaHoanTienAsync(int maHoaDon, int maNhanVien, int maCumRap, CancellationToken ct) =>
-            ThuLaiAsync(() => repository.XacNhanDaHoanTienAsync(maHoaDon, maNhanVien, maCumRap, ct), ct);
+        public Task<KetQuaThuTuc> XacNhanDaHoanTienAsync(
+            int maHoaDon, XacNhanHoanTienRequest? request, int maNhanVien, int maCumRap, CancellationToken ct)
+        {
+            if (request?.DanhSachHoanTien is not { Count: > 0 and <= 20 } khoan || khoan.Any(ma => ma <= 0)
+                || khoan.Distinct().Count() != khoan.Count
+                || request.TongTien is not { } tong || tong <= 0 || decimal.Round(tong, 2) != tong)
+                return Task.FromResult(KetQuaThuTuc.Loi("DU_LIEU_KHONG_HOP_LE"));
+            return ThuLaiAsync(() => repository.XacNhanDaHoanTienAsync(maHoaDon, khoan, tong, maNhanVien, maCumRap, ct), ct);
+        }
 
         // ---------- QL10 ----------
         public Task<KetQuaThuTuc> LayDanhSachLoaiTheAsync(CancellationToken ct) => repository.LayDanhSachLoaiTheAsync(ct);

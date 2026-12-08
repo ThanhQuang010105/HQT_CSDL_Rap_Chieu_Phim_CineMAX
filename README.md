@@ -327,7 +327,7 @@ WHERE OBJECT_ID(Ten) IS NULL
 | `quay/01_tra_cuu_ban_ve.sql` | BV1, BV2 | `sp_LaySuatChieuTaiQuay`, `sp_LaySoDoGheTaiQuay`, `sp_TraCuuKhachHangTheoSDT`, `sp_LayHoSoKhachHangTaiQuay`, `sp_TimKhachHangTaiQuay`, `fn_TinhPhatHuyVe` |
 | `quay/02_lap_phieu_tai_quay.sql` | BV1-BV3 (GT1), BV4 (GT2) | `sp_LapPhieuTaiQuay`, `sp_ThemMonKemVe`, `sp_DocPhieuTaiQuay`, `sp_TraCuuPhieuTaiQuay`, `sp_LayPhieuChoThanhToan` |
 | `quay/03_thanh_toan_va_huy_phieu.sql` | BV5, BV6, BV7 | `sp_XacNhanThanhToanQuay`, `sp_HuyPhieuChuaThanhToan`, `sp_TuHuyPhieuQuaHan` |
-| `quay/04_huy_ve_tai_quay.sql` | BV8 | `sp_HuyVeTaiQuay`, `sp_XacNhanDaHoanTien` |
+| `quay/04_huy_ve_tai_quay.sql` | BV8, hủy suất | `sp_HuyVeTaiQuay`, `sp_XacNhanDaHoanTien`, `sp_XuLyHuySuat` (được gọi từ `rap.sp_HuySuat`, `rap.sp_ChuyenPhong`) |
 | `quay/05_uu_dai_ql10.sql` | QL10 | `sp_LayDanhSachLoaiThe`, `sp_CapNhatTyLeGiam`, `sp_LayLichSuTyLeGiam` |
 | `quay/06_thanh_vien_tai_quay.sql` | Đăng ký thành viên tại quầy | `sp_DangKyThanhVienTaiQuay` (khóa theo SĐT, chống tạo trùng hồ sơ), `sp_CapTheUuDaiTaiQuay` (cấp hoặc gia hạn thẻ Học sinh/Sinh viên) |
 
@@ -342,7 +342,8 @@ WHERE OBJECT_ID(Ten) IS NULL
 - **GT2** thêm món mua kèm vào phiếu đang giữ trong giao tác riêng. Không đủ tồn thì báo tên món thiếu và chỉ hoàn tác phần món, phiếu vé và ghế giữ nguyên.
 - **Thanh toán** là một giao tác: sau khi khóa xong hóa đơn và phiếu mới lấy giờ hiện tại để xét hạn, kiểm tra lại đúng phiếu, ghi `THANH_TOAN`, xuất vé, bán ghế, chuyển món sang đã thanh toán. QR tại quầy là mô phỏng: nhân viên xem màn hình ngân hàng của khách rồi xác nhận. Tiền QR đến sau khi phiếu đã hết hạn hoặc đã hủy được ghi vào `HOAN_GIAO_DICH_TRE` (trạng thái `Chờ duyệt`); phiếu đã đóng thì dùng nút **Ghi nhận tiền về trễ** ở màn Thanh toán. Phần quản lý xử lý hoàn tiền trễ do thành viên khác phụ trách.
 - **Hủy phiếu hoặc hết hạn** là một giao tác: trả ghế, hủy món kèm và hoàn kho đúng một lần. Nếu `rap.sp_TraGhe` không trả `OK` hoặc trả thiếu ghế thì hoàn tác cả giao tác, phiếu giữ nguyên và trả `TRA_GHE_THAT_BAI` (job sẽ thử lại). Job nền gọi `sp_TuHuyPhieuQuaHan` mỗi `Quay:ChuKyTuHuyPhieuGiay` giây (mặc định 30, đặt 0 để tắt). Tra cứu và thanh toán cũng tự hủy phiếu quá hạn. Bấm hủy một phiếu đã quá hạn vẫn ghi `Hết hạn`.
-- **Hủy vé** tính trên từng vé từ `TienThucTra`: hủy sớm phạt `TyLePhatHuySom`, hủy muộn phạt `TyLePhatHuyMuon`. Suất đã bắt đầu thì không hủy. Hoàn tiền mặt cần bước **Xác nhận đã hoàn**. Ví, thẻ hay QR hoàn qua cổng mô phỏng. Món mua kèm không hoàn theo vé.
+- **Hủy vé** tính trên từng vé từ `TienThucTra`: hủy sớm phạt `TyLePhatHuySom`, hủy muộn phạt `TyLePhatHuyMuon`. Suất đã bắt đầu thì không hủy. Hoàn tiền mặt cần bước **Xác nhận đã hoàn**. Ví, thẻ hay QR hoàn qua cổng mô phỏng. Món mua kèm không hoàn theo vé. Xác nhận hoàn chỉ ghi nhận đúng các khoản và tổng tiền đang hiện trên màn hình; khoản phát sinh sau vẫn chờ hoàn.
+- **Hủy suất hoặc chuyển phòng** (`quay.sp_XuLyHuySuat`, được gọi trong giao tác của rạp): hóa đơn chưa thu bị hủy cùng món kèm và hoàn kho đúng một lần. Vé đã thu được ghi `HOAN_TIEN` loại `Hủy suất (sự cố)`, không phạt, hoàn đủ tiền thực trả; quầy xác nhận hoàn ở màn **Hủy vé**. Món mua kèm đã thanh toán giữ nguyên.
 - Mọi thủ tục ghi khóa theo cùng thứ tự `HOA_DON → DAT_VE → VE/TRANG_THAI_GHE → DON_HANG_DICH_VU → TON_KHO`. Gặp deadlock hoặc hết thời gian chờ khóa, thủ tục hoàn tác và ném lỗi; API tự thử lại tối đa 3 lần, vẫn lỗi thì trả `THU_LAI`.
 
 ### API và màn hình
@@ -363,7 +364,7 @@ WHERE OBJECT_ID(Ten) IS NULL
 | `GET phieu/cho-thanh-toan`, `GET phieu/tra-cuu?ma=HD-12`, `GET phieu/{hd}` | Đọc phiếu |
 | `POST phieu/{hd}/thanh-toan` | `{ phuongThuc, soTienKhachDua, maGiaoDich }`, phương thức là `Tiền mặt` hoặc `QR` |
 | `POST phieu/{hd}/huy` | Hủy phiếu chưa thanh toán |
-| `POST phieu/{hd}/huy-ve`, `POST phieu/{hd}/xac-nhan-hoan-tien` | Hủy vé và xác nhận hoàn tiền |
+| `POST phieu/{hd}/huy-ve`, `POST phieu/{hd}/xac-nhan-hoan-tien` | Hủy vé `{ danhSachVe }` và xác nhận hoàn tiền `{ danhSachHoanTien, tongTien }` |
 | `GET uu-dai/loai-the`, `PUT uu-dai/loai-the/{id}/ty-le-giam` | QL10 `{ tyLeGiamMoi, tyLeGiamCuDaXem }` |
 | `GET uu-dai/lich-su` | Lịch sử cập nhật tỷ lệ giảm |
 

@@ -179,10 +179,10 @@ namespace CineMax.Api.Modules.Quay.Controllers
         }
 
         [HttpPost("phieu/{maHoaDon:int:min(1)}/xac-nhan-hoan-tien")]
-        public async Task<IActionResult> XacNhanDaHoanTien(int maHoaDon, CancellationToken ct)
+        public async Task<IActionResult> XacNhanDaHoanTien(int maHoaDon, [FromBody] XacNhanHoanTienRequest? request, CancellationToken ct)
         {
             if (!LayPhien(out var maNhanVien, out var maCumRap)) return Forbid();
-            var kq = await service.XacNhanDaHoanTienAsync(maHoaDon, maNhanVien, maCumRap, ct);
+            var kq = await service.XacNhanDaHoanTienAsync(maHoaDon, request, maNhanVien, maCumRap, ct);
             return this.PhanHoi(kq, k => k.DongDau!);
         }
 

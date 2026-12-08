@@ -7,7 +7,7 @@ import useUnsavedChanges from '../../components/ui/useUnsavedChanges';
 import { docPhieu, huyVe, traCuuPhieu, xacNhanDaHoanTien } from '../../api/quay';
 import { NhanTrangThai, NutQuayLai, OTraCuu, ThongTinSuat, trangThaiPhieu } from './PhieuVe';
 import { khung, nutChinh, nutNguyHiem } from './kieu';
-import { KHOA_PHIEU_CHUYEN_HUY_VE, TIEN_MAT, dinhDangTien, maHoaDon, ngayGio, tomTatHuyVe } from './banVe';
+import { KHOA_PHIEU_CHUYEN_HUY_VE, TIEN_MAT, dinhDangTien, khoanChoHoan, maHoaDon, ngayGio, tomTatHuyVe } from './banVe';
 
 // BV8: hủy vé đã thanh toán tại quầy. Phạt tính trên từng vé từ số tiền khách thực trả (VE.TienThucTra):
 // hủy sớm / hủy muộn theo THAM_SO_HE_THONG (mặc định 20% / 100%); suất đã bắt đầu thì không hủy.
@@ -55,8 +55,7 @@ export default function HuyVeTaiQuay({ docBanNhap }) {
   const phieu = hoSo?.phieu;
   const daThanhToan = phieu?.trangThaiHoaDon === 'Đã thanh toán';
   const tomTat = hoSo ? tomTatHuyVe(hoSo.ve, chon) : null;
-  const choHoan = hoSo?.ve.filter(v => v.trangThaiHoan === 'Chờ hoàn tiền') ?? [];
-  const tienChoHoan = choHoan.reduce((tong, v) => tong + Number(v.tienHoan), 0);
+  const choHoan = khoanChoHoan(hoSo?.ve ?? []);
   // Thu bằng tiền mặt thì trả tiền mặt; ví điện tử, thẻ, QR đều hoàn về giao dịch gốc qua cổng.
   const quaCong = Boolean(phieu?.phuongThuc) && phieu.phuongThuc !== TIEN_MAT;
 
@@ -82,13 +81,15 @@ export default function HuyVeTaiQuay({ docBanNhap }) {
   async function xacNhanHoan() {
     setDangGui(true); setLoi(null);
     try {
-      const kq = await xacNhanDaHoanTien(phieu.maHoaDon);
+      // Gửi đúng các khoản đang hiện trên màn hình: khoản phát sinh sau đó vẫn chờ hoàn.
+      const kq = await xacNhanDaHoanTien(phieu.maHoaDon, choHoan);
       setThongBao(kq.soDongCapNhat
         ? `Đã ghi nhận hoàn ${dinhDangTien(kq.tongTienHoan)} cho ${kq.soDongCapNhat} vé.`
         : 'Các vé đã được ghi nhận hoàn tiền trước đó.');
       setKetQua(null);
       await moPhieu(phieu.maHoaDon, true);
     } catch (error) {
+      if (error.maKetQua === 'KHOAN_HOAN_DA_THAY_DOI') await moPhieu(phieu.maHoaDon, true);
       setLoi(error.message);
     } finally {
       setDangGui(false);
@@ -130,7 +131,7 @@ export default function HuyVeTaiQuay({ docBanNhap }) {
                           <span className="min-w-0 flex-1">
                             <b>Ghế {v.tenGhe}</b> <span className="text-xs text-muted">{v.loaiGhe} · thực trả {dinhDangTien(v.tienThucTra)}</span>
                             <span className="mt-0.5 block text-xs">
-                              {v.trangThai === 'Đã hủy'
+                              {v.trangThaiHoan
                                 ? <>Đã hủy ({v.loaiHuy}) · phạt {dinhDangTien(v.tienPhat)} · hoàn {dinhDangTien(v.tienHoan)} · <NhanTrangThai>{v.trangThaiHoan}</NhanTrangThai></>
                                 : v.coTheHuy
                                   ? <span className={v.loaiHuyDuKien === 'Hủy muộn' ? 'text-danger' : 'text-muted'}>{v.loaiHuyDuKien}: phạt {dinhDangTien(v.tienPhatDuKien)}, hoàn {dinhDangTien(v.tienHoanDuKien)}</span>
@@ -161,9 +162,9 @@ export default function HuyVeTaiQuay({ docBanNhap }) {
                 </p>
               )}
 
-              {choHoan.length > 0 && (
+              {choHoan.danhSachHoanTien.length > 0 && (
                 <div className="mt-4 rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">
-                  <p className="font-semibold">Còn {choHoan.length} vé chờ hoàn {dinhDangTien(tienChoHoan)}</p>
+                  <p className="font-semibold">Còn {choHoan.danhSachHoanTien.length} vé chờ hoàn {dinhDangTien(choHoan.tongTien)}</p>
                   <p className="mt-1">
                     {quaCong
                       ? 'Hoàn qua cổng thanh toán (mô phỏng): bấm để gửi lệnh hoàn và ghi nhận cổng đã hoàn.'

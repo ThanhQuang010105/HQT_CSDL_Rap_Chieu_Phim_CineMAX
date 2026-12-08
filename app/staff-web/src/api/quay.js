@@ -63,7 +63,8 @@ export const thanhToan = (maHoaDon, { phuongThuc, soTienKhachDua, maGiaoDich }) 
   POST(`phieu/${maHoaDon}/thanh-toan`, { phuongThuc, soTienKhachDua, maGiaoDich });
 export const huyPhieu = maHoaDon => POST(`phieu/${maHoaDon}/huy`);
 export const huyVe = (maHoaDon, danhSachVe) => POST(`phieu/${maHoaDon}/huy-ve`, { danhSachVe });
-export const xacNhanDaHoanTien = maHoaDon => POST(`phieu/${maHoaDon}/xac-nhan-hoan-tien`);
+export const xacNhanDaHoanTien = (maHoaDon, { danhSachHoanTien, tongTien }) =>
+  POST(`phieu/${maHoaDon}/xac-nhan-hoan-tien`, { danhSachHoanTien, tongTien });
 
 // ---------- QL10: ưu đãi (vai trò Quản lý) ----------
 const goiUuDai = (duongDan, options = {}) => goi(`uu-dai/${duongDan}`, { ...options, quyen: 'quản lý ưu đãi' });

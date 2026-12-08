@@ -235,3 +235,12 @@ export function kiemTraDangKy({ hoTen = '', dienThoai = '', email = '', ngaySinh
   }
   return { hopLe: Object.keys(loi).length === 0, loi };
 }
+
+// Các khoản đang chờ hoàn trên phiếu: mã khoản và tổng tiền nhân viên đối chiếu rồi gửi lên khi xác nhận.
+export function khoanChoHoan(ve) {
+  const cho = ve.filter(v => v.trangThaiHoan === 'Chờ hoàn tiền');
+  return {
+    danhSachHoanTien: cho.map(v => v.maHoanTien),
+    tongTien: Math.round(cho.reduce((tong, v) => tong + Number(v.tienHoan), 0) * 100) / 100,
+  };
+}

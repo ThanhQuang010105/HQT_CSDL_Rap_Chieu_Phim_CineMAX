@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import {
   cacNgayBan, chuanHoaMaTraCuu, conLaiGiay, danhSachMonGui, dinhDangDemNguoc, dinhDangPhanTram, docThoiGian, goiYTienMat,
   kiemTraPhanTram, kiemTraTienKhachDua, laMaGiaoDichHopLe, laSoDienThoai, locSoTien, themDauNghin, nhomGheTheoHang, nhomSuatTheoPhim, sapXepPhieuCho,
-  soSanhTyLe, tinhTienVe, tomTatHuyVe, tongTienMon, tongTienVe, lechDongHo,
+  soSanhTyLe, tinhTienVe, tomTatHuyVe, tongTienMon, tongTienVe, lechDongHo, khoanChoHoan,
 } from '../../src/pages/quay/banVe.js';
 
 test('giá vé sau giảm làm tròn giống ROUND(Gia × TyLe, 0) của thủ tục lập phiếu', () => {
@@ -180,4 +180,14 @@ test('đếm ngược theo giờ máy chủ khi đồng hồ máy quầy chạy 
   assert.equal(conLaiGiay('2026-12-07T19:42:00', mayQuay), 0);
   assert.equal(conLaiGiay('2026-12-07T19:42:00', new Date(mayQuay.getTime() + lech)), 120);
   assert.equal(lechDongHo(undefined), 0);
+});
+
+test('chỉ gửi xác nhận các khoản đang chờ hoàn, kèm đúng tổng tiền', () => {
+  const ve = [
+    { maHoanTien: 7, tienHoan: 80000, trangThaiHoan: 'Chờ hoàn tiền' },
+    { maHoanTien: 8, tienHoan: 50000, trangThaiHoan: 'Đã hoàn tiền' },
+    { maHoanTien: null, tienHoan: null, trangThaiHoan: null },
+    { maHoanTien: 9, tienHoan: 0.2, trangThaiHoan: 'Chờ hoàn tiền' },
+  ];
+  assert.deepEqual(khoanChoHoan(ve), { danhSachHoanTien: [7, 9], tongTien: 80000.2 });
 });
