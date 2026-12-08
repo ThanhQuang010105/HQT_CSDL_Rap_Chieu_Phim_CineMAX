@@ -54,3 +54,33 @@ public sealed record HuySuatRequest(string? LyDo);
 public sealed record ChuyenPhongRequest(int MaPhongMoi, string? LyDo);
 
 public sealed record KetQuaXuLySuCo(string MaKetQua, int SoVe = 0);
+
+// ---------- Phòng chiếu và thiết bị (KT1, KT2) ----------
+public sealed record PhongKyThuat(
+    int MaPhong, string TenPhong, string LoaiPhong, string TrangThai, int SoGhe,
+    DateTime? SuatKeTiep, string? PhimKeTiep, int SoSuatSapChieu);
+
+public sealed record PhieuBaoTriPhong(
+    int MaBaoTriPhong, int MaPhong, string TenPhong, string LoaiThietBi, DateTime ThoiGianBatDau, string? MoTa);
+
+public sealed record DuLieuPhongChieu(
+    IReadOnlyList<PhongKyThuat> Phong, IReadOnlyList<PhieuBaoTriPhong> PhieuDangMo);
+
+public sealed record KetQuaDocPhongChieu(string MaKetQua, DuLieuPhongChieu? DuLieu = null);
+
+public sealed record TrangThaiPhongRequest(string? TrangThai);
+
+public sealed record BaoTriPhongRequest(string? LoaiThietBi, string? MoTa, DateTime? ThoiGianBatDau);
+
+public sealed record KetQuaPhongChieu(string MaKetQua, int SoSuatSapChieu = 0);
+
+// ---------- Bảng giá vé (AD2) ----------
+public sealed record KetQuaDocBangGia(string MaKetQua, IReadOnlyList<DongGia> BangGia);
+
+public sealed record ThemBangGiaRequest(
+    string? LoaiPhong, string? KhungGio, string? LoaiNgay, decimal GiaVe,
+    DateOnly? NgayApDung, DateOnly? NgayKetThuc);
+
+public sealed record KetThucBangGiaRequest(DateOnly? NgayKetThuc);
+
+public sealed record KetQuaBangGia(string MaKetQua, int? MaGia = null);

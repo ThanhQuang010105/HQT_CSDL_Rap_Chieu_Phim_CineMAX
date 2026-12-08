@@ -22,6 +22,9 @@ GO
 :r /sql/rap/05_lich_chieu.sql
 :r /sql/rap/06_du_lieu_mau.sql
 :r /sql/rap/07_su_co_suat_chieu.sql
+:r /sql/rap/08_phong_chieu.sql
+:r /sql/rap/09_bang_gia.sql
+:r /sql/rap/10_index_ghe.sql
 :r /sql/dv/02_phieu_dich_vu.sql
 :r /sql/dv/03_danh_muc_tai_quay.sql
 :r /sql/dv/04_thanh_toan_va_giao_mon.sql
