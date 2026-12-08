@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import {
   cacNgayBan, chuanHoaMaTraCuu, conLaiGiay, danhSachMonGui, dinhDangDemNguoc, dinhDangPhanTram, docThoiGian, goiYTienMat,
   kiemTraPhanTram, kiemTraTienKhachDua, laMaGiaoDichHopLe, laSoDienThoai, locSoTien, themDauNghin, nhomGheTheoHang, nhomSuatTheoPhim, sapXepPhieuCho,
-  soSanhTyLe, tinhTienVe, tomTatHuyVe, tongTienMon, tongTienVe, lechDongHo, khoanChoHoan,
+  soSanhTyLe, tinhTienVe, tomTatHuyVe, tongTienMon, tongTienVe, lechDongHo, khoanChoHoan, monChoGiao, ghiChuVeSuCo,
 } from '../../src/pages/quay/banVe.js';
 
 test('giá vé sau giảm làm tròn giống ROUND(Gia × TyLe, 0) của thủ tục lập phiếu', () => {
@@ -190,4 +190,16 @@ test('chỉ gửi xác nhận các khoản đang chờ hoàn, kèm đúng tổng
     { maHoanTien: 9, tienHoan: 0.2, trangThaiHoan: 'Chờ hoàn tiền' },
   ];
   assert.deepEqual(khoanChoHoan(ve), { danhSachHoanTien: [7, 9], tongTien: 80000.2 });
+});
+
+test('chỉ nhắc khách nhận món đã thu tiền nhưng chưa giao', () => {
+  const mon = [{ maChiTiet: 1, trangThaiDon: 'Đã thanh toán' }, { maChiTiet: 2, trangThaiDon: 'Đã giao' }, { maChiTiet: 3, trangThaiDon: 'Đã hủy' }];
+  assert.deepEqual(monChoGiao(mon), [mon[0]]);
+});
+
+test('hóa đơn ghi đúng lý do vé mất hiệu lực: suất hủy khác chuyển phòng', () => {
+  const ve = { trangThai: 'Chờ hoàn tiền/Đổi suất' };
+  assert.equal(ghiChuVeSuCo(ve, { trangThaiSuat: 'Đã hủy' }), 'Suất đã hủy · Vé không còn hiệu lực');
+  assert.equal(ghiChuVeSuCo(ve, { trangThaiSuat: 'Mở bán' }), 'Suất đã đổi phòng · Vé không còn hiệu lực');
+  assert.equal(ghiChuVeSuCo({ trangThai: 'Đã xuất' }, { trangThaiSuat: 'Mở bán' }), null);
 });

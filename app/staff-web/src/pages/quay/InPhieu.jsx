@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { dinhDangTien, gioPhut, maHoaDon, maPhieuDat, ngayGio, ngayThang } from './banVe';
+import { dinhDangTien, ghiChuVeSuCo, gioPhut, maHoaDon, maPhieuDat, monChoGiao, ngayGio, ngayThang } from './banVe';
 import { KIEU_PHIEU, trangThaiPhieu } from './PhieuVe';
 
 const tenPhuongThuc = pt => (pt === 'QR' ? 'Chuyển khoản QR' : pt ?? '—');
@@ -14,12 +14,14 @@ function Dong({ nhan, giaTri }) {
 }
 
 // Một dòng vé / món. Mục đã hủy: gạch ngang và ghi rõ "Đã hủy".
-function DongHang({ ten, chiTiet, tien, daHuy }) {
+// Vé mất hiệu lực do sự cố (ghiChu): chỉ gạch tên ghế, số tiền khách đã trả vẫn để rõ.
+function DongHang({ ten, chiTiet, tien, daHuy, ghiChu }) {
   const gach = daHuy ? 'text-muted line-through' : '';
   return (
     <li className="flex items-start justify-between gap-3 py-1.5">
       <div className="min-w-0">
-        <p className={`text-sm font-semibold ${gach}`}>{ten}</p>
+        <p className={`text-sm font-semibold ${ghiChu ? 'text-muted line-through' : gach}`}>{ten}</p>
+        {ghiChu && <p className="font-bold text-danger">{ghiChu}</p>}
         <p className="text-muted">{chiTiet}</p>
       </div>
       <div className="shrink-0 text-right">
@@ -44,6 +46,7 @@ export function HoaDonVe({ hoSo, tienKhachDua, tienThoi }) {
   const { phieu, ve, mon } = hoSo;
   const tienMon = mon.reduce((tong, m) => tong + Number(m.thanhTien), 0);
   const trangThai = trangThaiPhieu(phieu);
+  const conVe = ve.some(v => v.trangThai === 'Đã xuất');
   const nhanTong = phieu.thoiGianThanhToan ? 'Tổng thanh toán'
     : trangThai === 'Chờ thanh toán' ? 'Cần thanh toán' : 'Giá trị phiếu (không thu)';
   return (
@@ -68,7 +71,7 @@ export function HoaDonVe({ hoSo, tienKhachDua, tienThoi }) {
 
       <NhomHang tieuDe={`Vé xem phim (${ve.length})`}>
         {ve.map(v => (
-          <DongHang key={v.maVe} daHuy={v.trangThai === 'Đã hủy'} ten={`Ghế ${v.tenGhe}`} tien={dinhDangTien(v.tienThucTra)}
+          <DongHang key={v.maVe} daHuy={v.trangThai === 'Đã hủy'} ghiChu={ghiChuVeSuCo(v, phieu)} ten={`Ghế ${v.tenGhe}`} tien={dinhDangTien(v.tienThucTra)}
             chiTiet={Number(v.tienGiam)
               ? `${v.loaiGhe} · ${dinhDangTien(v.giaVeApDung)} − ${dinhDangTien(v.tienGiam)}${v.loaiUuDai ? ` (${v.loaiUuDai})` : ''}`
               : v.loaiGhe} />
@@ -98,7 +101,10 @@ export function HoaDonVe({ hoSo, tienKhachDua, tienThoi }) {
         {tienKhachDua != null && <Dong nhan="Khách đưa" giaTri={dinhDangTien(tienKhachDua)} />}
         {tienThoi != null && <Dong nhan="Tiền thối" giaTri={dinhDangTien(tienThoi)} />}
       </div>
-      {trangThai === 'Đã thanh toán' && (
+      {monChoGiao(mon).length > 0 && (
+        <p className="mt-3 text-center text-xs font-bold">Dùng mã hóa đơn này để nhận món tại quầy dịch vụ.</p>
+      )}
+      {trangThai === 'Đã thanh toán' && conVe && (
         <p className="mt-3 text-center text-[11px] text-muted">Cảm ơn quý khách! Vé đã mua có thể hủy tại quầy trước giờ chiếu (có phí theo quy định).</p>
       )}
     </article>

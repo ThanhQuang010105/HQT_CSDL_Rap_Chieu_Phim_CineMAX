@@ -58,9 +58,9 @@ DECLARE @Bap INT = SCOPE_IDENTITY();
 INSERT dbo.TON_KHO (MaSanPham, MaCumRap, SoLuongTon) VALUES (@Bap, @Rap, 20);
 
 DECLARE @Ghe quay.DanhSachMa, @Mon dv.ChiTietLapPhieuDichVu;
-DECLARE @HdChuaThu INT, @HdDaThu INT, @HdChuyen INT, @HdHoan INT;
+DECLARE @HdChuaThu INT, @HdDaThu INT, @HdDaGiao INT, @HdChuyen INT, @HdHoan INT;
 
-/* ===== 1. Hủy suất: một phiếu chưa thu (3 bắp), một phiếu đã thu (2 bắp) ===== */
+/* ===== 1. Hủy suất: phiếu chưa thu (3 bắp), đã thu chưa giao (2 bắp), đã thu đã giao (1 bắp) ===== */
 INSERT @Ghe SELECT MaGhe FROM dbo.GHE WHERE MaPhong = @Phong1 AND Cot = 1;
 EXEC quay.sp_LapPhieuTaiQuay @MaNhanVien = @BanVe, @MaCumRap = @Rap, @MaSuatChieu = @SuatHuy, @DanhSachGhe = @Ghe;
 SET @HdChuaThu = (SELECT MAX(MaHoaDon) FROM dbo.DAT_VE WHERE MaNhanVien = @BanVe);
@@ -75,12 +75,24 @@ EXEC quay.sp_ThemMonKemVe @MaNhanVien = @BanVe, @MaCumRap = @Rap, @MaHoaDon = @H
 EXEC quay.sp_XacNhanThanhToanQuay @MaHoaDon = @HdDaThu, @MaNhanVien = @BanVe, @MaCumRap = @Rap,
      @PhuongThuc = N'Tiền mặt', @SoTienKhachDua = 1000000;
 
-IF (SELECT SoLuongTon FROM dbo.TON_KHO WHERE MaSanPham = @Bap AND MaCumRap = @Rap) <> 15
-    THROW 50001, N'1a: tồn trước khi hủy suất phải là 15.', 1;
+DELETE @Ghe; INSERT @Ghe SELECT MaGhe FROM dbo.GHE WHERE MaPhong = @Phong1 AND Cot = 3;
+EXEC quay.sp_LapPhieuTaiQuay @MaNhanVien = @BanVe, @MaCumRap = @Rap, @MaSuatChieu = @SuatHuy, @DanhSachGhe = @Ghe;
+SET @HdDaGiao = (SELECT MAX(MaHoaDon) FROM dbo.DAT_VE WHERE MaNhanVien = @BanVe);
+DELETE @Mon; INSERT @Mon VALUES (@Bap, NULL, 1);
+EXEC quay.sp_ThemMonKemVe @MaNhanVien = @BanVe, @MaCumRap = @Rap, @MaHoaDon = @HdDaGiao, @ChiTiet = @Mon;
+EXEC quay.sp_XacNhanThanhToanQuay @MaHoaDon = @HdDaGiao, @MaNhanVien = @BanVe, @MaCumRap = @Rap,
+     @PhuongThuc = N'Tiền mặt', @SoTienKhachDua = 1000000;
+EXEC dv.sp_XuLyGiaoMon @MaHoaDon = @HdDaGiao, @MaCumRap = @Rap, @XacNhan = 1;
+DECLARE @LucGiaoTruocHuy DATETIME2(7) =
+    (SELECT ThoiDiemGiao FROM dbo.DON_HANG_DICH_VU WHERE MaHoaDon = @HdDaGiao AND TrangThai = N'Đã giao');
+
+IF (SELECT SoLuongTon FROM dbo.TON_KHO WHERE MaSanPham = @Bap AND MaCumRap = @Rap) <> 14
+   OR @LucGiaoTruocHuy IS NULL
+    THROW 50001, N'1a: trước khi hủy suất tồn phải là 14 và phiếu thứ ba đã giao.', 1;
 
 EXEC rap.sp_HuySuat @MaNhanVien = @QuanLy, @MaCumRap = @Rap, @MaSuatChieu = @SuatHuy, @LyDo = N'CI mất điện';
 
-IF (SELECT SoLuongTon FROM dbo.TON_KHO WHERE MaSanPham = @Bap AND MaCumRap = @Rap) <> 18
+IF (SELECT SoLuongTon FROM dbo.TON_KHO WHERE MaSanPham = @Bap AND MaCumRap = @Rap) <> 17
     THROW 50002, N'1b: hủy suất phải hoàn đúng 3 bắp của phiếu chưa thu.', 1;
 IF NOT EXISTS (SELECT 1 FROM dbo.HOA_DON h JOIN dbo.DON_HANG_DICH_VU m ON m.MaHoaDon = h.MaHoaDon
                JOIN dbo.DAT_VE d ON d.MaHoaDon = h.MaHoaDon
@@ -92,11 +104,19 @@ IF EXISTS (SELECT 1 FROM dbo.VE v JOIN dbo.DAT_VE d ON d.MaDatVe = v.MaDatVe
 IF NOT EXISTS (SELECT 1 FROM dbo.HOA_DON h JOIN dbo.DON_HANG_DICH_VU m ON m.MaHoaDon = h.MaHoaDon
                WHERE h.MaHoaDon = @HdDaThu AND h.TrangThai = N'Đã thanh toán' AND m.TrangThai = N'Đã thanh toán')
     THROW 50004, N'1d: hóa đơn và món đã thu phải giữ nguyên.', 1;
-IF (SELECT COUNT(*) FROM dbo.HOAN_TIEN ht JOIN dbo.VE v ON v.MaVe = ht.MaVe WHERE v.MaSuatChieu = @SuatHuy) <> 1
+IF NOT EXISTS (SELECT 1 FROM dbo.HOA_DON h JOIN dbo.DON_HANG_DICH_VU m ON m.MaHoaDon = h.MaHoaDon
+               WHERE h.MaHoaDon = @HdDaGiao AND h.TrangThai = N'Đã thanh toán' AND m.TrangThai = N'Đã giao'
+                 AND m.ThoiDiemGiao = @LucGiaoTruocHuy)
+    THROW 50013, N'1d: món đã giao phải giữ nguyên trạng thái Đã giao.', 1;
+-- Mỗi hóa đơn đã thu: 90.000 tiền vé, không hoàn tiền món.
+IF (SELECT COUNT(*) FROM dbo.HOAN_TIEN ht JOIN dbo.VE v ON v.MaVe = ht.MaVe WHERE v.MaSuatChieu = @SuatHuy) <> 2
+   OR (SELECT SUM(ht.TienHoan) FROM dbo.HOAN_TIEN ht JOIN dbo.VE v ON v.MaVe = ht.MaVe WHERE v.MaSuatChieu = @SuatHuy) <> 180000
+   OR NOT EXISTS (SELECT 1 FROM dbo.HOAN_TIEN ht JOIN dbo.VE v ON v.MaVe = ht.MaVe JOIN dbo.DAT_VE d ON d.MaDatVe = v.MaDatVe
+                  WHERE d.MaHoaDon = @HdDaGiao AND ht.TienPhat = 0 AND ht.TienHoan = v.TienThucTra)
    OR NOT EXISTS (SELECT 1 FROM dbo.HOAN_TIEN ht JOIN dbo.VE v ON v.MaVe = ht.MaVe JOIN dbo.DAT_VE d ON d.MaDatVe = v.MaDatVe
                   WHERE d.MaHoaDon = @HdDaThu AND v.TrangThai = N'Chờ hoàn tiền/Đổi suất' AND ht.LoaiHuy = N'Hủy suất (sự cố)' AND ht.TienPhat = 0
                     AND ht.TienHoan = v.TienThucTra AND ht.TrangThai = N'Chờ hoàn tiền')
-    THROW 50005, N'1e: chỉ vé đã thu có yêu cầu hoàn đủ tiền, không phạt.', 1;
+    THROW 50005, N'1e: chỉ vé đã thu có yêu cầu hoàn đủ tiền vé, không phạt.', 1;
 
 -- Chạy lại mọi đường có thể hủy: tồn chỉ được cộng một lần.
 EXEC rap.sp_HuySuat @MaNhanVien = @QuanLy, @MaCumRap = @Rap, @MaSuatChieu = @SuatHuy, @LyDo = N'CI bấm lại';
@@ -106,10 +126,36 @@ BEGIN TRANSACTION;
 EXEC quay.sp_XuLyHuySuat @MaSuatChieu = @SuatHuy, @MaNhanVien = @QuanLy;
 COMMIT TRANSACTION;
 
-IF (SELECT SoLuongTon FROM dbo.TON_KHO WHERE MaSanPham = @Bap AND MaCumRap = @Rap) <> 18
+IF (SELECT SoLuongTon FROM dbo.TON_KHO WHERE MaSanPham = @Bap AND MaCumRap = @Rap) <> 17
    OR (SELECT SUM(SoLuong) FROM dbo.BIEN_DONG_KHO WHERE MaSanPham = @Bap AND LoaiBienDong = N'Hoàn trả') <> 3
-   OR (SELECT COUNT(*) FROM dbo.HOAN_TIEN ht JOIN dbo.VE v ON v.MaVe = ht.MaVe WHERE v.MaSuatChieu = @SuatHuy) <> 1
-    THROW 50006, N'1f: chạy lại không được cộng tồn hay ghi hoàn tiền lần hai.', 1;
+   OR (SELECT COUNT(*) FROM dbo.HOAN_TIEN ht JOIN dbo.VE v ON v.MaVe = ht.MaVe WHERE v.MaSuatChieu = @SuatHuy) <> 2
+   OR (SELECT COUNT(*) FROM dbo.DON_HANG_DICH_VU WHERE (MaHoaDon = @HdDaThu AND TrangThai = N'Đã thanh toán')
+                                                    OR (MaHoaDon = @HdDaGiao AND TrangThai = N'Đã giao')) <> 2
+    THROW 50006, N'1f: chạy lại không được cộng tồn, ghi hoàn tiền lần hai hay đổi phiếu món.', 1;
+
+-- Khách nhận lại tiền vé xong vẫn dùng mã hóa đơn cũ nhận món tại đúng rạp.
+DECLARE @KhoanSuCo quay.DanhSachMa;
+DECLARE @KqSuCo TABLE (MaKetQua VARCHAR(32), SoDong INT, TongTien DECIMAL(18,2));
+INSERT @KhoanSuCo SELECT ht.MaHoanTien FROM dbo.HOAN_TIEN ht JOIN dbo.VE v ON v.MaVe = ht.MaVe
+    JOIN dbo.DAT_VE d ON d.MaDatVe = v.MaDatVe WHERE d.MaHoaDon = @HdDaThu;
+INSERT @KqSuCo EXEC quay.sp_XacNhanDaHoanTien @MaHoaDon = @HdDaThu, @DanhSachHoanTien = @KhoanSuCo,
+     @TongTienDaDoiChieu = 90000, @MaNhanVien = @BanVe, @MaCumRap = @Rap;
+EXEC dv.sp_XuLyGiaoMon @MaHoaDon = @HdDaThu, @MaCumRap = @Rap, @XacNhan = 1;
+
+IF NOT EXISTS (SELECT 1 FROM @KqSuCo WHERE MaKetQua = 'OK' AND SoDong = 1 AND TongTien = 90000)
+   OR NOT EXISTS (SELECT 1 FROM dbo.DON_HANG_DICH_VU WHERE MaHoaDon = @HdDaThu AND TrangThai = N'Đã giao' AND ThoiDiemGiao IS NOT NULL)
+   OR (SELECT SoLuongTon FROM dbo.TON_KHO WHERE MaSanPham = @Bap AND MaCumRap = @Rap) <> 17
+    THROW 50014, N'1g: sau khi hoàn tiền vé, khách phải nhận được món bằng hóa đơn cũ, tồn không đổi.', 1;
+
+-- Bấm giao lần hai trên cùng mã: giữ nguyên thời điểm giao và tồn.
+DECLARE @LucGiaoLanDau DATETIME2(0) = (SELECT ThoiDiemGiao FROM dbo.DON_HANG_DICH_VU WHERE MaHoaDon = @HdDaThu);
+WAITFOR DELAY '00:00:01.100';   -- ThoiDiemGiao chỉ lưu tới giây: phải qua giây khác mới lộ việc ghi đè.
+EXEC dv.sp_XuLyGiaoMon @MaHoaDon = @HdDaThu, @MaCumRap = @Rap, @XacNhan = 1;
+
+IF NOT EXISTS (SELECT 1 FROM dbo.DON_HANG_DICH_VU
+               WHERE MaHoaDon = @HdDaThu AND TrangThai = N'Đã giao' AND ThoiDiemGiao = @LucGiaoLanDau)
+   OR (SELECT SoLuongTon FROM dbo.TON_KHO WHERE MaSanPham = @Bap AND MaCumRap = @Rap) <> 17
+    THROW 50015, N'1h: giao lần hai không được đổi thời điểm giao hay tồn kho.', 1;
 
 /* ===== 2. Chuyển phòng cũng đi qua cùng xử lý ===== */
 DELETE @Ghe; INSERT @Ghe SELECT MaGhe FROM dbo.GHE WHERE MaPhong = @Phong1 AND Cot = 1;
@@ -121,7 +167,7 @@ EXEC quay.sp_ThemMonKemVe @MaNhanVien = @BanVe, @MaCumRap = @Rap, @MaHoaDon = @H
 EXEC rap.sp_ChuyenPhong @MaNhanVien = @QuanLy, @MaCumRap = @Rap, @MaSuatChieu = @SuatChuyen,
      @MaPhongMoi = @Phong2, @LyDo = N'CI hỏng máy chiếu';
 
-IF (SELECT SoLuongTon FROM dbo.TON_KHO WHERE MaSanPham = @Bap AND MaCumRap = @Rap) <> 18
+IF (SELECT SoLuongTon FROM dbo.TON_KHO WHERE MaSanPham = @Bap AND MaCumRap = @Rap) <> 17
    OR NOT EXISTS (SELECT 1 FROM dbo.HOA_DON WHERE MaHoaDon = @HdChuyen AND TrangThai = N'Đã hủy')
     THROW 50007, N'2: chuyển phòng phải hủy hóa đơn chưa thu và hoàn đủ bắp.', 1;
 

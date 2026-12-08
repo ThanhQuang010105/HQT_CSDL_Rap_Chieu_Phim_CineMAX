@@ -30,7 +30,7 @@ export default function InLaiPhieu() {
           {loi && <InlineError>{loi}</InlineError>}
           {hoSo && (
             <section className={`${khung} p-4`}>
-              <BangTrangThai phieu={hoSo.phieu} />
+              <BangTrangThai phieu={hoSo.phieu} soVeIn={veIn.length} />
               {daThu && (
                 <div className="mt-3 flex flex-wrap justify-end gap-2">
                   <button type="button" className={nutPhu} disabled={!veIn.length} onClick={() => setCheDoIn('ve')}><Icon name="ticket" />In vé ({veIn.length})</button>

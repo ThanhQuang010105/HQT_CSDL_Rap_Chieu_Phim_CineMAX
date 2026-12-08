@@ -244,3 +244,11 @@ export function khoanChoHoan(ve) {
     tongTien: Math.round(cho.reduce((tong, v) => tong + Number(v.tienHoan), 0) * 100) / 100,
   };
 }
+
+// Món đã thu tiền nhưng chưa giao: vé bị hủy thì khách vẫn nhận món bằng mã hóa đơn.
+export const monChoGiao = mon => mon.filter(m => m.trangThaiDon === 'Đã thanh toán');
+
+// Dòng ghi cạnh vé mất hiệu lực do sự cố. Chuyển phòng cũng đặt trạng thái này nhưng suất vẫn "Mở bán".
+export const ghiChuVeSuCo = (ve, phieu) => (ve.trangThai === 'Chờ hoàn tiền/Đổi suất'
+  ? `${phieu.trangThaiSuat === 'Mở bán' ? 'Suất đã đổi phòng' : 'Suất đã hủy'} · Vé không còn hiệu lực`
+  : null);
