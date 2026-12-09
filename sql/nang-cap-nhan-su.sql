@@ -2,6 +2,8 @@
 -- Chạy bằng sqlcmd trong container hoặc SSMS ở chế độ SQLCMD với các đường dẫn :r tương ứng.
 USE CineMaxDB;
 GO
+SET ANSI_NULLS ON;
+SET QUOTED_IDENTIFIER ON;
 SET XACT_ABORT ON;
 BEGIN TRANSACTION;
 GO
