@@ -105,13 +105,7 @@ Nếu `CineMaxDB` đã tồn tại, chạy [script metadata ảnh](sql/00_contra
 
 Cần .NET 8 SDK/ASP.NET Core Runtime 8, Node.js 22.13 trở lên và npm. Chạy các lệnh từ gốc repo.
 
-1. Với database mới, mở SSMS và chạy lần lượt các file sau, đợi mỗi file chạy thành công trước khi sang file kế tiếp.
-   1. `sql/00_contracts/00_create_database.sql` tạo CineMaxDB và các schema.
-   2. `sql/00_contracts/01_taoCSDL.sql` tạo bảng và ràng buộc.
-   3. `sql/00_contracts/02_tep_anh.sql` tạo bảng metadata ảnh Cloudflare R2 và liên kết với sản phẩm, combo và phim.
-   4. `sql/00_contracts/03_thu_tuc_tep_anh.sql` cài thủ tục tra và gắn ảnh.
-   5. `sql/dv/01_nhan_vien_mau_va_dang_nhap.sql` tạo dữ liệu mẫu và các stored procedure xác thực nhân viên.
-   6. `sql/rap/01_giu_ghe.sql`, `sql/rap/02_tra_ghe.sql`, `sql/datve/01_khach_hang_va_suat_mau.sql`, `sql/datve/02_tra_cuu_dat_ve.sql`, `sql/datve/03_khach_vang_lai_va_han_muc.sql`, `sql/datve/04_lap_phieu_giu_ghe.sql`, `sql/datve/05_don_dep_giu_cho_het_han.sql` cài stub giữ/trả ghế, dữ liệu khách hàng/suất mẫu và các module thủ tục đặt vé online + dọn giữ chỗ hết hạn.
+1. Với database mới, chạy `sql/00_contracts/00_create_database.sql`, sau đó chạy các file theo thứ tự trong `sql/docker-init.sql`. Nếu dùng SSMS ở chế độ SQLCMD, chỉnh tiền tố đường dẫn `/sql/` trong các lệnh `:r` thành đường dẫn tuyệt đối tới thư mục `sql` trên máy.
 2. Kiểm tra connection string trong `app/backend/CineMax.Api/appsettings.json`. Chạy backend ở terminal riêng:
 
 ~~~powershell
@@ -136,7 +130,7 @@ Mở http://localhost:5173 cho khách hàng hoặc http://localhost:5174 cho nh�
 
 ## Đăng nhập nhân viên (dữ liệu mẫu)
 
-Nếu máy đã có database mẫu từ phiên bản trước, chạy lại file `sql/dv/01_nhan_vien_mau_va_dang_nhap.sql` trong CineMaxDB trước khi chạy backend mới. Script nâng cấp mã băm cũ của tài khoản mẫu và cập nhật thủ tục kiểm tra phiên. Mật khẩu dev của mọi tài khoản: `CineMax@123`.
+Database đang dùng cần chạy [script nâng cấp Nhân sự](#nhân-sự-ql1ql3) trước khi chạy backend mới. Script `sql/dv/01_nhan_vien_mau_va_dang_nhap.sql` tạo tài khoản và lịch mẫu, còn `sql/dv/16_quyen_theo_ca.sql` cài các thủ tục xác thực theo vị trí trực. Mật khẩu dev của mọi tài khoản là `CineMax@123`.
 
 | Vai trò | 00:00 đến trước 12:00 | 12:00 đến trước 00:00 hôm sau | Mật khẩu demo |
 |---|---|---|---|
@@ -300,6 +294,24 @@ Số đếm nhận số nguyên từ `0` đến `2147483647`. Mỗi sản phẩm
 API trả `200` khi thành công, `400` khi dữ liệu sai, `401` khi thiếu hoặc hết phiên, `403` khi sai quyền, `409` khi `TON_DA_THAY_DOI` hoặc `THU_LAI`. Với `TON_DA_THAY_DOI`, tải lại và đối chiếu số đếm trước khi gửi lại.
 
 [Xem thiết kế chi tiết](docs/kien-truc.md)
+
+## Nhân sự (QL1–QL3)
+
+Database mới cài Nhân sự qua `sql/docker-init.sql`. Với database Docker đang dùng, chạy từ thư mục gốc để cập nhật schema và thủ tục trên volume hiện có.
+
+```bash
+docker compose run --rm --entrypoint /opt/mssql-tools18/bin/sqlcmd db-init -S db -U sa -d CineMaxDB -C -b -f 65001 -i /sql/nang-cap-nhan-su.sql
+```
+
+Script nâng cấp chạy lại được. Kết quả thứ nhất liệt kê các phân công cũ còn hiệu lực và các phân công sai cụm hoặc chưa gán cụm. Đối chiếu mã phân công, hủy dòng cũ đã xác nhận và phân lại vào ca cố định qua màn hình Nhân sự. Kết quả thứ hai liệt kê hồ sơ đang làm chưa có cụm. Xác nhận rồi cập nhật `NHAN_VIEN.MaCumRapQuanLy` cho từng hồ sơ trước khi phân ca. Các hồ sơ cũ có lịch sử tại đúng một cụm được gán cụm ở lần nâng cấp đầu tiên.
+
+Màn phân ca có bốn ca cố định và chỉ cho chọn nhân viên thuộc cụm đang trực. Lịch sử ca cũ được giữ trong database.
+
+API tự lập lịch cho tuần kế tiếp khi khởi động và kiểm tra lại mỗi 15 phút theo giờ Việt Nam. Mỗi cụm được xử lý một lần mỗi tuần. Hệ thống dùng định mức nhân sự của từng ca, ưu tiên phủ các vị trí cuối tuần và bổ sung ca cao điểm từ thứ Sáu đến Chủ Nhật. Ca đã có dữ liệu và chỉnh sửa của quản lý được giữ lại. Nếu thiếu người đủ điều kiện, phần chưa xếp vẫn để trống.
+
+Hồ sơ Bán vé, Dịch vụ và Soát vé mặc định có thể đảm nhận ba vị trí phục vụ khách. Quản lý có thể giảm danh sách vị trí của từng người. Hồ sơ Quản lý và Kỹ thuật chỉ được phân vào vị trí chuyên môn tương ứng.
+
+Nhân viên đăng nhập bằng một tài khoản. Vị trí được giao trong ca xác định màn hình và quyền thao tác. Phiên nhân viên gắn với mã phân công và cần đăng nhập lại khi chuyển ca hoặc khi vị trí được thay đổi. Quản lý dùng quyền quản lý trong ca trực. Ca cũ chưa có vị trí dùng loại nhân viên trong hồ sơ đến khi được phân lại.
 
 ## Quầy bán vé và ưu đãi (TV3, schema `quay`)
 
