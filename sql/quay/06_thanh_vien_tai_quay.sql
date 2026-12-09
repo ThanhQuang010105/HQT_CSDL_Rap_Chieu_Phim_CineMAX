@@ -38,8 +38,10 @@ BEGIN
         SET @MaKetQua = 'SDT_KHONG_HOP_LE';
     ELSE IF @Mail IS NOT NULL AND (@Mail NOT LIKE '%_@_%._%' OR @Mail LIKE '% %')
         SET @MaKetQua = 'EMAIL_KHONG_HOP_LE';
-    ELSE IF NOT EXISTS (SELECT 1 FROM quay.fn_PhienNhanVien(@MaNhanVien)
-                        WHERE LoaiNV = N'Bán vé' AND MaCumRap = @MaCumRap)
+    ELSE IF NOT EXISTS (
+        SELECT 1 FROM dv.fn_QuyenNhanVienTrongCa(@MaNhanVien, quay.fn_BayGio())
+        WHERE LoaiNghiepVu = N'Bán vé' AND MaCumRap = @MaCumRap
+    )
         SET @MaKetQua = 'KHONG_CO_QUYEN';
 
     DECLARE @MaLoaiTheTV INT = (SELECT MaLoaiThe FROM dbo.LOAI_THE WHERE TenLoaiThe = N'Thành viên');
@@ -172,8 +174,10 @@ BEGIN
     WHERE MaKhachHang = @MaKhachHang AND MaLoaiThe = @MaLoaiThe
     ORDER BY CASE WHEN TrangThai = N'Khóa' THEN 0 ELSE 1 END, NgayKetThuc DESC;
 
-    IF NOT EXISTS (SELECT 1 FROM quay.fn_PhienNhanVien(@MaNhanVien)
-                   WHERE LoaiNV = N'Bán vé' AND MaCumRap = @MaCumRap)
+    IF NOT EXISTS (
+        SELECT 1 FROM dv.fn_QuyenNhanVienTrongCa(@MaNhanVien, quay.fn_BayGio())
+        WHERE LoaiNghiepVu = N'Bán vé' AND MaCumRap = @MaCumRap
+    )
         SET @MaKetQua = 'KHONG_CO_QUYEN';
     ELSE IF @TenLoaiThe IS NULL OR @TenLoaiThe NOT IN (N'Học sinh', N'Sinh viên') OR @MaLoaiThe IS NULL
         SET @MaKetQua = 'LOAI_THE_KHONG_HOP_LE';

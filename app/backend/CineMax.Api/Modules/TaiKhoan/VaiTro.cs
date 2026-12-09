@@ -8,6 +8,7 @@ namespace CineMax.Api.Modules.TaiKhoan
         KyThuat,
         ThuNgan,
         KhachHang,
-        QuanTri
+        QuanTri,
+        SoatVe
     }
 }
