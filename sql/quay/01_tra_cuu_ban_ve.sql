@@ -4,22 +4,6 @@ SET ANSI_NULLS ON;
 SET QUOTED_IDENTIFIER ON;
 GO
 
-/*  Phien nhan vien: dang lam, tai khoan hoat dong, dang trong ca 
-   Tra ve cum rap cua ca dang truc. Dung chung ham ca lam cua nhom nhan su (dv). */
-CREATE OR ALTER FUNCTION quay.fn_PhienNhanVien(@MaNhanVien INT)
-RETURNS TABLE
-AS
-RETURN (
-    SELECT nv.MaNhanVien, nv.HoTen, nv.LoaiNV, ca.MaCumRap, ca.TenCumRap
-    FROM dbo.NHAN_VIEN nv
-    CROSS APPLY dv.fn_CaHienTaiHoacSapToi(nv.MaNhanVien, CONVERT(DATETIME2(7), quay.fn_BayGio())) ca
-    WHERE nv.MaNhanVien = @MaNhanVien
-      AND nv.TrangThai = N'Đang làm'
-      AND nv.TrangThaiTaiKhoan = N'Hoạt động'
-      AND ca.BatDau <= CONVERT(DATETIME2(7), quay.fn_BayGio())
-);
-GO
-
 /* Moc dong ban cua suat: min(HetHanDangKy, BatDau - PhutDongBanTruocGio) */
 CREATE OR ALTER FUNCTION quay.fn_MocDongBan(@ThoiGianBatDau DATETIME2(0), @ThoiGianHetHanDangKy DATETIME2(0))
 RETURNS DATETIME2(0)

@@ -45,7 +45,10 @@ BEGIN
     DECLARE @MaKetQua VARCHAR(32) = 'OK', @TenLoaiThe NVARCHAR(30) = NULL, @TyLeCu DECIMAL(4,2) = NULL,
             @MaLichSu INT = NULL, @LucNay DATETIME2(0) = quay.fn_BayGio();
 
-    IF NOT EXISTS (SELECT 1 FROM quay.fn_PhienNhanVien(@MaNhanVien) WHERE LoaiNV = N'Quản lý')
+    IF NOT EXISTS (
+        SELECT 1 FROM dv.fn_QuyenNhanVienTrongCa(@MaNhanVien, quay.fn_BayGio())
+        WHERE LoaiNghiepVu = N'Quản lý'
+    )
         SET @MaKetQua = 'KHONG_CO_QUYEN';
     ELSE IF @TyLeGiamMoi IS NULL OR @TyLeGiamMoi < 0.05 OR @TyLeGiamMoi > 0.20
             OR @TyLeGiamMoi <> ROUND(@TyLeGiamMoi, 2)

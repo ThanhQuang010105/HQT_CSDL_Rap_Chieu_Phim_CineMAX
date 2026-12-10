@@ -164,7 +164,10 @@ BEGIN
     SET NOCOUNT ON;
     DECLARE @MaKetQua VARCHAR(32) = 'OK';
 
-    IF NOT EXISTS (SELECT 1 FROM quay.fn_PhienNhanVien(@MaNhanVien) WHERE LoaiNV = N'Bán vé' AND MaCumRap = @MaCumRap)
+    IF NOT EXISTS (
+        SELECT 1 FROM dv.fn_QuyenNhanVienTrongCa(@MaNhanVien, quay.fn_BayGio())
+        WHERE LoaiNghiepVu = N'Bán vé' AND MaCumRap = @MaCumRap
+    )
         SET @MaKetQua = 'KHONG_CO_QUYEN';
     ELSE IF NOT EXISTS (
         SELECT 1 FROM dbo.DAT_VE d JOIN dbo.VE v ON v.MaDatVe = d.MaDatVe
@@ -210,7 +213,10 @@ BEGIN
     IF @PhuongThuc IS NULL OR @PhuongThuc NOT IN (N'Tiền mặt', N'QR')
        OR (@PhuongThuc = N'Tiền mặt' AND (@SoTienKhachDua IS NULL OR @SoTienKhachDua <= 0))
         SET @MaKetQua = 'THANH_TOAN_KHONG_HOP_LE';
-    ELSE IF NOT EXISTS (SELECT 1 FROM quay.fn_PhienNhanVien(@MaNhanVien) WHERE LoaiNV = N'Bán vé' AND MaCumRap = @MaCumRap)
+    ELSE IF NOT EXISTS (
+        SELECT 1 FROM dv.fn_QuyenNhanVienTrongCa(@MaNhanVien, quay.fn_BayGio())
+        WHERE LoaiNghiepVu = N'Bán vé' AND MaCumRap = @MaCumRap
+    )
         SET @MaKetQua = 'KHONG_CO_QUYEN';
 
     SET @MaGiaoDich = NULLIF(LTRIM(RTRIM(@MaGiaoDich)), '');

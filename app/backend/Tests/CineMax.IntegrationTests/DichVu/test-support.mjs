@@ -9,7 +9,7 @@ const api = process.env.CINEMAX_TEST_API ?? 'http://127.0.0.1:5090';
 export function runSql(sql) {
   // Chỉ seed và kiểm tra trên Compose project dành riêng cho CI.
   assert.match(process.env.COMPOSE_PROJECT_NAME ?? '', /^cinemax-ci-[a-z0-9-]+$/);
-  const shell = 'export SQLCMDPASSWORD=$MSSQL_SA_PASSWORD; exec /opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -C -b -f 65001 -d CineMaxDB -W -h -1';
+  const shell = 'export SQLCMDPASSWORD=$MSSQL_SA_PASSWORD; exec /opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -C -b -I -f 65001 -d CineMaxDB -W -h -1';
   const result = spawnSync('docker', ['compose', 'exec', '-T', 'db', 'sh', '-c', shell], {
     cwd: repo, input: sql, encoding: 'utf8', timeout: 30_000,
   });

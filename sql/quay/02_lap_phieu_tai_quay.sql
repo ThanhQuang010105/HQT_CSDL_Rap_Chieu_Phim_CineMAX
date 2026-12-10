@@ -31,8 +31,10 @@ BEGIN
         SET @MaKetQua = 'DU_LIEU_KHONG_HOP_LE';
     ELSE IF @SoGhe > 10
         SET @MaKetQua = 'QUA_NHIEU_GHE';
-    ELSE IF NOT EXISTS (SELECT 1 FROM quay.fn_PhienNhanVien(@MaNhanVien)
-                        WHERE LoaiNV = N'Bán vé' AND MaCumRap = @MaCumRap)
+    ELSE IF NOT EXISTS (
+        SELECT 1 FROM dv.fn_QuyenNhanVienTrongCa(@MaNhanVien, quay.fn_BayGio())
+        WHERE LoaiNghiepVu = N'Bán vé' AND MaCumRap = @MaCumRap
+    )
         SET @MaKetQua = 'KHONG_CO_QUYEN';
 
     IF @MaKetQua = 'OK'
@@ -156,8 +158,10 @@ BEGIN
 
     IF NOT EXISTS (SELECT 1 FROM @ChiTiet)
         SET @MaKetQua = 'DU_LIEU_KHONG_HOP_LE';
-    ELSE IF NOT EXISTS (SELECT 1 FROM quay.fn_PhienNhanVien(@MaNhanVien)
-                        WHERE LoaiNV = N'Bán vé' AND MaCumRap = @MaCumRap)
+    ELSE IF NOT EXISTS (
+        SELECT 1 FROM dv.fn_QuyenNhanVienTrongCa(@MaNhanVien, quay.fn_BayGio())
+        WHERE LoaiNghiepVu = N'Bán vé' AND MaCumRap = @MaCumRap
+    )
         SET @MaKetQua = 'KHONG_CO_QUYEN';
 
     IF @MaKetQua = 'OK'

@@ -119,7 +119,7 @@ CREATE TABLE NHAN_VIEN (
         CONSTRAINT DF_NHAN_VIEN_TTTK DEFAULT N'Chưa có tài khoản',
     CONSTRAINT PK_NHAN_VIEN PRIMARY KEY (MaNhanVien),
     CONSTRAINT UQ_NHAN_VIEN_CMND UNIQUE (CMND_CCCD),
-    CONSTRAINT CK_NHAN_VIEN_LoaiNV CHECK (LoaiNV IN (N'Quản lý', N'Bán vé', N'Dịch vụ', N'Kỹ thuật', N'Quản trị hệ thống')),
+    CONSTRAINT CK_NHAN_VIEN_LoaiNV CHECK (LoaiNV IN (N'Quản lý', N'Bán vé', N'Dịch vụ', N'Soát vé', N'Kỹ thuật', N'Quản trị hệ thống')),
     CONSTRAINT CK_NHAN_VIEN_GioiTinh CHECK (GioiTinh IN (N'Nam', N'Nữ', N'Khác')),
     CONSTRAINT CK_NHAN_VIEN_CMND CHECK (LEN(CMND_CCCD) IN (9, 12) AND CMND_CCCD NOT LIKE '%[^0-9]%'),
     CONSTRAINT CK_NHAN_VIEN_DienThoai CHECK (DienThoai LIKE '0[0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9]'),
