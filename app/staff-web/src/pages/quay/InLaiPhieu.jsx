@@ -21,9 +21,9 @@ export default function InLaiPhieu() {
   const daThu = hoSo?.phieu.trangThaiHoaDon === 'Đã thanh toán';
   const veIn = hoSo?.ve.filter(v => v.trangThai === 'Đã xuất') ?? [];
   return (
-    <div className="pt-3">
+    <div className="quay-vung pt-3">
       <NutQuayLai />
-      <h2 className="mb-4 text-2xl font-bold tracking-tight">In lại vé / hóa đơn</h2>
+      <h2 className="mb-4 text-2xl font-semibold tracking-tight">In lại vé / hóa đơn</h2>
       <div className="grid gap-4 xl:grid-cols-[20rem_minmax(0,1fr)]">
         <section className={`${khung} self-start p-4`}><OTraCuu id="ma-in-lai" onTraCuu={tim} dangTim={dangTim} /></section>
         <div className="min-w-0 space-y-3">

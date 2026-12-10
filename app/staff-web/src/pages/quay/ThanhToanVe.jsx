@@ -10,7 +10,7 @@ import { docPhieu, huyPhieu, layPhieuChoThanhToan, thanhToan, traCuuPhieu } from
 import DemNguoc, { useDongHo } from './DongHo';
 import VungIn, { useInPhieu } from './InPhieu';
 import { BangVeMon, NhanTrangThai, OTraCuu, ThongTinSuat, trangThaiPhieu } from './PhieuVe';
-import { khung, nutChinh, nutNguyHiem, nutPhu } from './kieu';
+import { khung, nutChinh, nutNguyHiem, nutPhu, nutVang } from './kieu';
 import {
   KHOA_PHIEU_CHUYEN_HUY_VE, KHOA_PHIEU_CHUYEN_THANH_TOAN, QR, TIEN_MAT, conLaiGiay, dinhDangTien, gioPhut, goiYTienMat,
   kiemTraTienKhachDua, laMaGiaoDichHopLe, lechDongHo, locSoTien, maHoaDon, ngayGio, sapXepPhieuCho, themDauNghin,
@@ -43,7 +43,7 @@ function HangCho({ dsPhieu, loi, maDangChon, onChon, onTaiLai, bayGio }) {
   return (
     <section className={`${khung} p-4`} aria-labelledby="hang-cho">
       <div className="flex items-center justify-between gap-2">
-        <h2 id="hang-cho" className="text-base font-bold">Phiếu chờ thanh toán {dsPhieu && <span className="text-muted">({dsPhieu.length})</span>}</h2>
+        <h2 id="hang-cho" className="text-base font-semibold tracking-tight">Phiếu chờ thanh toán {dsPhieu && <span className="text-muted">({dsPhieu.length})</span>}</h2>
         <button type="button" className={`${nutPhu} min-h-9 px-2`} aria-label="Tải lại danh sách" onClick={onTaiLai}><Icon name="refresh" /></button>
       </div>
       {loi && <InlineError className="mt-2">{loi}</InlineError>}
@@ -53,7 +53,7 @@ function HangCho({ dsPhieu, loi, maDangChon, onChon, onTaiLai, bayGio }) {
         {dsPhieu?.map(p => (
           <li key={p.maHoaDon}>
             <button type="button" onClick={() => onChon(p.maHoaDon)} aria-current={p.maHoaDon === maDangChon ? 'true' : undefined}
-              className={`w-full rounded-lg border p-3 text-left text-sm transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand ${p.maHoaDon === maDangChon ? 'border-brand bg-brand/5' : 'border-line hover:border-brand'}`}>
+              className={`quay-hang-cho-muc w-full border p-3 text-left text-sm transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand ${p.maHoaDon === maDangChon ? 'border-brand' : 'border-line hover:border-brand'}`}>
               <span className="flex items-center justify-between gap-2">
                 <b>{maHoaDon(p.maHoaDon)}</b>
                 <DemNguoc hetHan={p.thoiGianHetHan} bayGio={bayGio} nho />
@@ -95,7 +95,7 @@ function ThuTien({ phieu, dangGui, onThanhToan }) {
         <legend className="text-sm font-semibold">Phương thức thanh toán</legend>
         <div className="mt-2 flex flex-wrap gap-2">
           {[[TIEN_MAT, 'Tiền mặt', 'cash'], [QR, 'Chuyển khoản QR', 'qr']].map(([ma, nhan, icon]) => (
-            <label key={ma} className="flex min-h-11 items-center gap-2 rounded-lg border border-line px-3 text-sm has-[:checked]:border-brand has-[:checked]:bg-brand/5">
+            <label key={ma} className="quay-phuong-thuc flex min-h-11 items-center gap-2 rounded-lg border border-line px-3 text-sm">
               <input type="radio" name="phuong-thuc-ve" value={ma} checked={phuongThuc === ma} onChange={() => setPhuongThuc(ma)} />
               <Icon name={icon} />{nhan}
             </label>
@@ -112,7 +112,7 @@ function ThuTien({ phieu, dangGui, onThanhToan }) {
           <div className="mt-2 flex flex-wrap gap-2" aria-label="Chọn nhanh số tiền">
             {goiYTienMat(tong).map(soTien => (
               <button key={soTien} type="button" disabled={dangGui} onClick={() => setTienDua(String(soTien))}
-                className={`min-h-9 rounded-md border px-3 text-sm font-semibold tabular-nums ${Number(tienDua) === soTien ? 'border-brand bg-brand/5 text-brand' : 'border-line hover:bg-canvas'}`}>
+                className={`min-h-9 rounded-md border px-3 text-sm font-semibold tabular-nums ${Number(tienDua) === soTien ? 'border-brand bg-brand text-white' : 'border-line hover:bg-canvas'}`}>
                 {soTien === tong ? 'Đủ tiền' : dinhDangTien(soTien)}
               </button>
             ))}
@@ -134,7 +134,7 @@ function ThuTien({ phieu, dangGui, onThanhToan }) {
         </div>
       )}
 
-      <button type="submit" className={`${nutChinh} w-full`} disabled={!duocGui || dangGui}>
+      <button type="submit" className={`${nutVang} w-full`} disabled={!duocGui || dangGui}>
         <Icon name={dangGui ? 'refresh' : 'check'} className={`h-4 w-4 ${dangGui ? 'motion-safe:animate-spin' : ''}`} />
         {dangGui ? 'Đang xác nhận…' : phuongThuc === QR ? 'Xác nhận đã nhận chuyển khoản' : 'Xác nhận thu tiền'}
       </button>
@@ -313,9 +313,9 @@ export default function ThanhToanVe({ docBanNhap }) {
   const trangThai = phieu && trangThaiPhieu(phieu);
 
   return (
-    <div className="pt-3">
+    <div className="quay-vung pt-3">
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-        <h2 className="text-2xl font-bold tracking-tight">Thanh toán tại quầy</h2>
+        <h2 className="text-2xl font-semibold tracking-tight">Thanh toán tại quầy</h2>
         <nav aria-label="Chức năng khác" className="flex flex-wrap gap-2 text-sm">
           {[['quay/huy-ve-tai-quay', 'Hủy vé', 'cancel'], ['quay/in-ve', 'In lại vé / hóa đơn', 'receipt'], ['quay/so-do-ghe', 'Sơ đồ ghế', 'seat']].map(([id, nhan, icon]) => (
             <a key={id} href={`#${id}`} className={`${nutPhu} min-h-9`}><Icon name={icon} />{nhan}</a>
@@ -340,7 +340,7 @@ export default function ThanhToanVe({ docBanNhap }) {
           {phieu && (
             <section className={`${khung} p-4`} aria-labelledby="chi-tiet-phieu">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <h3 id="chi-tiet-phieu" className="text-lg font-bold">Phiếu {maHoaDon(phieu.maHoaDon)} <NhanTrangThai>{trangThai}</NhanTrangThai></h3>
+                <h3 id="chi-tiet-phieu" className="text-lg font-semibold tracking-tight">Phiếu {maHoaDon(phieu.maHoaDon)} <NhanTrangThai>{trangThai}</NhanTrangThai></h3>
                 {choThu && <DemNguoc hetHan={phieu.thoiGianHetHan} bayGio={bayGio} />}
               </div>
               <div className="mt-3"><ThongTinSuat phieu={phieu} /></div>
@@ -350,9 +350,9 @@ export default function ThanhToanVe({ docBanNhap }) {
                 <div className="mt-4 grid gap-4 border-t border-line pt-4 sm:grid-cols-[minmax(0,1fr)_14rem]">
                   <ThuTien key={phieu.maHoaDon} phieu={phieu} dangGui={dangGui} onThanhToan={xacNhanThanhToan} />
                   <div className="space-y-2 text-sm">
-                    <p className="rounded-lg bg-brand/5 p-3">
+                    <p className="quay-phai-thu p-4">
                       <span className="block text-muted">Tổng phải thu</span>
-                      <span className="text-2xl font-bold tabular-nums text-brand">{dinhDangTien(phieu.tongThanhToan)}</span>
+                      <span className="quay-so-tien text-3xl font-bold leading-tight tracking-tight tabular-nums">{dinhDangTien(phieu.tongThanhToan)}</span>
                     </p>
                     <p className="text-xs text-muted">Hạn thanh toán {ngayGio(phieu.thoiGianHetHan)}. Hệ thống kiểm tra lại hạn khi xác nhận.</p>
                     <button type="button" className={`${nutNguyHiem} w-full`} disabled={dangGui} onClick={() => setHoiHuy(true)}>

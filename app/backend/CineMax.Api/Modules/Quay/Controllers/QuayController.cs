@@ -186,6 +186,23 @@ namespace CineMax.Api.Modules.Quay.Controllers
             return this.PhanHoi(kq, k => k.DongDau!);
         }
 
+        // ---------- Xin nghỉ phép: nhân viên gửi đơn, quản lý duyệt ở màn Duyệt đơn nghỉ phép (QL3) ----------
+        // Chỉ đọc và gửi đơn của chính người đăng nhập: mã nhân viên và cụm rạp luôn lấy từ phiên.
+        [HttpGet("nghi-phep")]
+        public async Task<IActionResult> LayDonNghiPhepCuaToi(CancellationToken ct)
+        {
+            if (!LayPhien(out var maNhanVien, out var maCumRap)) return Forbid();
+            return this.PhanHoi(await service.LayDonNghiPhepCuaToiAsync(maNhanVien, maCumRap, ct), k => k.Bang(1));
+        }
+
+        [HttpPost("nghi-phep")]
+        public async Task<IActionResult> GuiDonNghiPhep([FromBody] GuiDonNghiPhepRequest? request, CancellationToken ct)
+        {
+            if (!LayPhien(out var maNhanVien, out var maCumRap)) return Forbid();
+            var kq = await service.GuiDonNghiPhepAsync(maNhanVien, maCumRap, request, ct);
+            return this.PhanHoi(kq, k => k.DongDau!, StatusCodes.Status201Created);
+        }
+
         internal static object HoSoPhieu(KetQuaThuTuc kq) => new { phieu = kq.DongDau, ve = kq.Bang(1), mon = kq.Bang(2) };
 
         private bool LayPhien(out int maNhanVien, out int maCumRap)

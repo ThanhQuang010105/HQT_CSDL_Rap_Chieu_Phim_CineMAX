@@ -15,6 +15,7 @@ namespace CineMax.Api.Modules.Quay.Services
             ["TU_KHOA_QUA_NGAN"] = (400, "Nhập ít nhất 2 ký tự: số điện thoại, email hoặc họ tên."),
             ["EMAIL_KHONG_HOP_LE"] = (400, "Email không hợp lệ."),
             ["UU_DAI_KHONG_HOP_LE"] = (400, "Loại ưu đãi không hợp lệ."),
+            ["NGAY_NGHI_KHONG_HOP_LE"] = (400, "Chỉ xin nghỉ từ ngày mai trở đi, bắt đầu không quá 365 ngày nữa và mỗi đơn tối đa 30 ngày."),
 
             ["KHONG_CO_QUYEN"] = (403, "Tài khoản không có quyền hoặc không đang trong ca tại cụm rạp này."),
             ["TAI_KHOAN_BI_KHOA"] = (409, "Tài khoản khách đang bị khóa: chỉ bán như khách vãng lai, không áp dụng thẻ."),
@@ -58,6 +59,7 @@ namespace CineMax.Api.Modules.Quay.Services
             ["KHOAN_HOAN_DA_THAY_DOI"] = (409, "Các khoản chờ hoàn vừa thay đổi. Đối chiếu lại số tiền trên phiếu rồi xác nhận."),
             ["TY_LE_KHONG_DOI"] = (409, "Tỷ lệ mới trùng tỷ lệ hiện tại."),
             ["TY_LE_DA_THAY_DOI"] = (409, "Tỷ lệ vừa được quản lý khác cập nhật. Tải lại rồi thử lại."),
+            ["TRUNG_DON_NGHI_PHEP"] = (409, "Kỳ nghỉ trùng với một đơn đang chờ duyệt hoặc đã duyệt của bạn."),
             ["SAI_TRANG_THAI"] = (409, "Giao dịch không ở trạng thái cho phép thao tác này."),
 
             ["THU_LAI"] = (503, "Hệ thống đang bận xử lý cùng dữ liệu. Vui lòng thử lại."),

@@ -29,6 +29,7 @@ public sealed class QuayServiceTests
         public override Task<KetQuaThuTuc> TimKhachHangAsync(string tuKhoa, CancellationToken ct) => Tra();
         public override Task<KetQuaThuTuc> DangKyThanhVienAsync(int maNhanVien, int maCumRap, DangKyThanhVienRequest request, CancellationToken ct) => Tra();
         public override Task<KetQuaThuTuc> CapTheAsync(int maNhanVien, int maCumRap, int maKhachHang, CapTheRequest request, CancellationToken ct) => Tra();
+        public override Task<KetQuaThuTuc> GuiDonNghiPhepAsync(int maNhanVien, int maCumRap, DateOnly ngayBatDau, DateOnly ngayKetThuc, string? lyDo, CancellationToken ct) => Tra();
     }
 
     private static LapPhieuTaiQuayRequest Phieu(IReadOnlyList<int>? ghe, int? kh = null,
@@ -284,6 +285,66 @@ public sealed class QuayServiceTests
     [InlineData("MA_LA", 500)]
     public void AnhXaMaKetQuaSangHttp(string ma, int trangThai) =>
         Assert.Equal(trangThai, ThongBaoQuay.Lay(ma).TrangThai);
+
+    private static readonly DateOnly Ngay = new(2030, 1, 10);
+
+    public static TheoryData<GuiDonNghiPhepRequest?> DonNghiSai => new()
+    {
+        null,
+        new(null, Ngay, "Việc nhà"),
+        new(Ngay, null, "Việc nhà"),
+        new(Ngay.AddDays(1), Ngay, null),                 // kết thúc trước ngày bắt đầu
+        new(Ngay, Ngay, new string('a', 301)),            // lý do dài hơn cột 300
+    };
+
+    [Theory]
+    [MemberData(nameof(DonNghiSai))]
+    public async Task GuiDonNghiPhepTuChoiDuLieuSaiKhongGoiCsdl(GuiDonNghiPhepRequest? request)
+    {
+        var kho = new KhoGia("OK");
+        var kq = await new QuayService(kho).GuiDonNghiPhepAsync(1, 1, request, CancellationToken.None);
+        Assert.Equal("DU_LIEU_KHONG_HOP_LE", kq.MaKetQua);
+        Assert.Equal(0, kho.SoLanGoi);
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("   ")]
+    [InlineData("Việc gia đình")]
+    public async Task GuiDonNghiPhepHopLeGoiCsdlMotLan(string? lyDo)
+    {
+        var kho = new KhoGia("OK");
+        var kq = await new QuayService(kho).GuiDonNghiPhepAsync(1, 1, new(Ngay, Ngay, lyDo), CancellationToken.None);
+        Assert.True(kq.ThanhCong);
+        Assert.Equal(1, kho.SoLanGoi);
+    }
+
+    [Fact]
+    public async Task GuiDonNghiPhepChapNhanLyDoDung300KyTuSauKhiCatKhoangTrang()
+    {
+        var kho = new KhoGia("OK");
+        var kq = await new QuayService(kho).GuiDonNghiPhepAsync(1, 1, new(Ngay, Ngay.AddDays(29), $"  {new string('a', 300)}  "), CancellationToken.None);
+        Assert.True(kq.ThanhCong);
+    }
+
+    [Fact]
+    public async Task GuiDonNghiPhepThuLaiKhiDeadlock()
+    {
+        var kho = new KhoGia("THU_LAI", "OK");
+        var kq = await new QuayService(kho).GuiDonNghiPhepAsync(1, 1, new(Ngay, Ngay, null), CancellationToken.None);
+        Assert.True(kq.ThanhCong);
+        Assert.Equal(2, kho.SoLanGoi);
+    }
+
+    [Theory]
+    [InlineData("NGAY_NGHI_KHONG_HOP_LE", 400)]
+    [InlineData("TRUNG_DON_NGHI_PHEP", 409)]
+    public void AnhXaMaKetQuaNghiPhepSangHttp(string ma, int trangThai)
+    {
+        var (status, thongBao) = ThongBaoQuay.Lay(ma);
+        Assert.Equal(trangThai, status);
+        Assert.NotEqual("Không thể xử lý yêu cầu.", thongBao);
+    }
 
     [Fact]
     public void KetQuaThuTucKhongCoCotMaKetQuaLaThanhCong()
