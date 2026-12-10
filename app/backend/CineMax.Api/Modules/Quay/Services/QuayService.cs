@@ -161,6 +161,22 @@ namespace CineMax.Api.Modules.Quay.Services
             return ThuLaiAsync(() => repository.XacNhanDaHoanTienAsync(maHoaDon, khoan, tong, maNhanVien, maCumRap, ct), ct);
         }
 
+        // ---------- Xin nghỉ phép ----------
+        // Quy tắc ngày (từ ngày mai, tối đa 30 ngày, không trùng đơn) do thủ tục kiểm tra bằng giờ máy chủ;
+        // ở đây chỉ chặn dữ liệu sai hình dạng trước khi chạm CSDL.
+        internal const int LyDoToiDa = 300;
+
+        public Task<KetQuaThuTuc> GuiDonNghiPhepAsync(int maNhanVien, int maCumRap, GuiDonNghiPhepRequest? request, CancellationToken ct)
+        {
+            if (request is not { NgayBatDau: { } batDau, NgayKetThuc: { } ketThuc } || ketThuc < batDau
+                || request.LyDo?.Trim().Length > LyDoToiDa)
+                return Task.FromResult(KetQuaThuTuc.Loi("DU_LIEU_KHONG_HOP_LE"));
+            return ThuLaiAsync(() => repository.GuiDonNghiPhepAsync(maNhanVien, maCumRap, batDau, ketThuc, request.LyDo, ct), ct);
+        }
+
+        public Task<KetQuaThuTuc> LayDonNghiPhepCuaToiAsync(int maNhanVien, int maCumRap, CancellationToken ct) =>
+            repository.LayDonNghiPhepCuaToiAsync(maNhanVien, maCumRap, ct);
+
         // ---------- QL10 ----------
         public Task<KetQuaThuTuc> LayDanhSachLoaiTheAsync(CancellationToken ct) => repository.LayDanhSachLoaiTheAsync(ct);
 

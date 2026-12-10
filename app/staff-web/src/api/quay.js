@@ -66,6 +66,11 @@ export const huyVe = (maHoaDon, danhSachVe) => POST(`phieu/${maHoaDon}/huy-ve`, 
 export const xacNhanDaHoanTien = (maHoaDon, { danhSachHoanTien, tongTien }) =>
   POST(`phieu/${maHoaDon}/xac-nhan-hoan-tien`, { danhSachHoanTien, tongTien });
 
+// ---------- Xin nghỉ phép: chỉ đơn của chính nhân viên đang đăng nhập (quản lý duyệt ở màn Duyệt đơn nghỉ phép) ----------
+export const layDonNghiPhep = signal => goi('nghi-phep', { signal, quyen: 'xin nghỉ phép' });
+export const guiDonNghiPhep = ({ ngayBatDau, ngayKetThuc, lyDo }) =>
+  goi('nghi-phep', { method: 'POST', body: { ngayBatDau, ngayKetThuc, lyDo: lyDo?.trim() || null }, quyen: 'xin nghỉ phép' });
+
 // ---------- QL10: ưu đãi (vai trò Quản lý) ----------
 const goiUuDai = (duongDan, options = {}) => goi(`uu-dai/${duongDan}`, { ...options, quyen: 'quản lý ưu đãi' });
 

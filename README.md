@@ -325,7 +325,7 @@ Database mới cài qua Compose đã có đủ script (xem `sql/docker-init.sql`
 1. `sql/dv/02_phieu_dich_vu.sql`, `sql/dv/03_danh_muc_tai_quay.sql`, `sql/dv/04_thanh_toan_va_giao_mon.sql` (của TV4, nếu chưa cài). Món mua kèm tại quầy vé gọi lại các thủ tục này.
 2. `sql/00_contracts/04_cap_nhat_csdl_da_chot.sql`: thêm `VE.TienThucTra`, bảng `HOAN_GIAO_DICH_TRE`, tham số `PhuThuGheVIP = 20000`, `HeSoGheDoi = 2` trong `THAM_SO_HE_THONG`. File này cũng tạo các chỉ mục. Vé cũ của hóa đơn có `TongGiam > 0` được chia tiền giảm theo tỷ trọng giá vé, phần dư do làm tròn dồn vào vé cuối. Nếu script báo đã điền `TienThucTra` cho vé cũ, đối chiếu vé của hóa đơn có giảm giá với dữ liệu lịch sử trước khi hủy vé, hoàn tiền.
 3. `sql/rap/01` đến `04` (của TV1, nếu chưa cài): giữ ghế, trả ghế, bán ghế, sơ đồ ghế, tính giá. Sau đó chạy `sql/quay/00_khoi_tao_quay.sql` để cài kiểu tham số bảng `quay.DanhSachMa` và các hàm dùng trong thủ tục của quầy.
-4. Trong `sql/quay/`, chạy các file 01, 02, 03, 04, 05, 06.
+4. Trong `sql/quay/`, chạy các file 01, 02, 03, 04, 05, 06, 07. File 07 (xin nghỉ phép) cần thêm `sql/00_contracts/06`, `sql/dv/11` và `sql/dv/16` (hàm ca và quyền theo ca của TV4).
 5. Tùy chọn: `sql/quay/mau/02_du_lieu_mau_ban_ve.sql` nạp **bản ghi mẫu** (2 phòng, 4 phim, bảng giá, suất 3 ngày, 4 khách có thẻ, món và combo có tồn) để demo. Thêm suất cho ngày mới bằng `EXEC quay.sp_BoSungSuatDemoQuay;`.
 
 **Chạy lại sau khi sửa SQL trên CSDL đang dùng.** Trong SSMS, kết nối đúng máy chủ của API (Docker mặc định là `127.0.0.1,14333`), mở file SQL vừa sửa, chọn `CineMaxDB` và nhấn **F5** khi không bôi đen đoạn nào. Nếu sửa cả script cấu trúc và thủ tục, chạy script cấu trúc trước. Kiểm tra tab **Messages** sau mỗi file. Với thay đổi chỉ ở SQL, có thể thử lại thao tác trên web ngay sau khi chạy thành công.
@@ -354,6 +354,7 @@ WHERE OBJECT_ID(Ten) IS NULL
 | `quay/04_huy_ve_tai_quay.sql` | BV8, hủy suất | `sp_HuyVeTaiQuay`, `sp_XacNhanDaHoanTien`, `sp_XuLyHuySuat` (được gọi từ `rap.sp_HuySuat`, `rap.sp_ChuyenPhong`) |
 | `quay/05_uu_dai_ql10.sql` | QL10 | `sp_LayDanhSachLoaiThe`, `sp_CapNhatTyLeGiam`, `sp_LayLichSuTyLeGiam` |
 | `quay/06_thanh_vien_tai_quay.sql` | Đăng ký thành viên tại quầy | `sp_DangKyThanhVienTaiQuay` (khóa theo SĐT, chống tạo trùng hồ sơ), `sp_CapTheUuDaiTaiQuay` (cấp hoặc gia hạn thẻ Học sinh/Sinh viên) |
+| `quay/07_xin_nghi_phep.sql` | Xin nghỉ phép | `sp_GuiDonNghiPhep` (khóa hồ sơ nhân viên như phân ca và duyệt đơn, đọc lại giờ/quyền/ngày sau khi có khóa; chỉ nhận nhân viên có `MaCumRapQuanLy` đúng cụm đang trực, vì quản lý duyệt đơn theo cột này), `sp_LayDonNghiPhepCuaToi`; dùng bảng `DON_NGHI_PHEP` có sẵn |
 
 ### Quy tắc nghiệp vụ đã chốt
 
@@ -391,5 +392,8 @@ WHERE OBJECT_ID(Ten) IS NULL
 | `POST phieu/{hd}/huy-ve`, `POST phieu/{hd}/xac-nhan-hoan-tien` | Hủy vé `{ danhSachVe }` và xác nhận hoàn tiền `{ danhSachHoanTien, tongTien }` |
 | `GET uu-dai/loai-the`, `PUT uu-dai/loai-the/{id}/ty-le-giam` | QL10 `{ tyLeGiamMoi, tyLeGiamCuDaXem }` |
 | `GET uu-dai/lich-su` | Lịch sử cập nhật tỷ lệ giảm |
+| `GET nghi-phep`, `POST nghi-phep` | Nhân viên bán vé xem đơn nghỉ của mình (tối đa 50 đơn, đơn chờ duyệt lên đầu) và gửi đơn `{ ngayBatDau, ngayKetThuc, lyDo }` |
+
+**Phạm vi xin nghỉ phép:** thủ tục `quay.sp_GuiDonNghiPhep` / `sp_LayDonNghiPhepCuaToi` dùng chung cho mọi nhân viên đang trong ca trừ Quản lý (Bán vé, Dịch vụ, Kỹ thuật, Soát vé và sảnh). Hiện chỉ có API `/api/quay/nghi-phep` và màn **Xin nghỉ phép** cho nhân viên **Bán vé** (cùng vai trò với `QuayController`). Các vai trò khác muốn dùng thì gọi lại hai thủ tục này từ module của mình hoặc báo nhóm tách controller xin nghỉ riêng.
 
 Trên web nhân viên, đăng nhập `nv.banve02` (ca chiều) hoặc `nv.banve01` (ca sáng) để dùng **Bán vé tại quầy** và **Thanh toán tại quầy**. Từ màn Thanh toán có lối vào **Hủy vé**, **In lại vé / hóa đơn** và **Sơ đồ ghế**. Đăng nhập `ql.linh02` hoặc `ql.nam01` rồi mở **Ưu đãi**. Khách mẫu: `0911000001` (Sinh viên), `0911000002` (Thành viên, kèm một thẻ hết hạn), `0911000003` (tài khoản bị khóa), `0911000004` (Học sinh).

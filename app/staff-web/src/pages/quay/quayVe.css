@@ -1,0 +1,130 @@
+/* Giao diện quầy bán vé: cùng bảng màu than + vàng với quầy dịch vụ (posPremium.css).
+   Chỉ đổi màu, chữ, bo góc, đổ bóng; không đổi bố cục hay luồng thao tác. */
+
+/* Tab chọn ngày / lọc món: dạng viên thuốc, mục đang chọn màu than */
+.quay-tab {
+  display: flex;
+  gap: 0.25rem;
+  padding: 0.25rem;
+  border: 0;
+  border-radius: 999px;
+  background: theme('colors.surface');
+}
+.quay-tab > button {
+  border-radius: 999px;
+  font-weight: 500;
+}
+.quay-tab > button[aria-selected="true"] {
+  background: theme('colors.brand.DEFAULT');
+  color: #fff;
+  box-shadow: 0 1px 3px #181b2540;
+}
+.quay-tab > button[aria-selected="false"]:hover { background: #e4e7ec; }
+
+/* Ô nhập và hộp chọn */
+.quay-vung :is(input, select):not([type="radio"]):not([type="checkbox"]) {
+  border-color: theme('colors.line');
+  background-color: #fff;
+}
+.quay-vung :is(input, select):not([type="radio"]):not([type="checkbox"]):focus-visible {
+  border-color: theme('colors.brand.DEFAULT');
+  outline: 2px solid theme('colors.brand.DEFAULT');
+  outline-offset: 1px;
+}
+.quay-vung input[type="radio"] { accent-color: theme('colors.brand.DEFAULT'); }
+
+/* Khối báo giá: phần tổng tiền nền than, nút vàng như quầy dịch vụ */
+.quay-bao-gia {
+  overflow: hidden;
+  padding: 0 !important;
+}
+.quay-bao-gia-than { padding: 1rem 1.25rem; }
+.quay-bao-gia-chan {
+  padding: 1.25rem;
+  background: theme('colors.brand.DEFAULT');
+  color: #fff;
+}
+.quay-bao-gia-chan .quay-dong-dem {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding-bottom: 0.5rem;
+  border-bottom: 1px solid theme('colors.navy.line');
+  color: #c7cbd5;
+  font-size: 0.875rem;
+}
+.quay-bao-gia-chan .quay-tong {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-block: 0.75rem;
+}
+.quay-bao-gia-chan .quay-tong p { font-size: 0.875rem; font-weight: 600; }
+.quay-bao-gia-chan .quay-tong output {
+  margin-left: auto;
+  color: #fff;
+  font-size: clamp(1.75rem, 2.2vw, 2rem);
+  font-weight: 700;
+  letter-spacing: -0.035em;
+  line-height: 1.1;
+  white-space: nowrap;
+}
+.quay-bao-gia-chan .quay-ghi-chu { margin-top: 0.75rem; color: #aab0be; font-size: 0.75rem; line-height: 1.5; }
+.quay-bao-gia-chan [role="alert"] { background: #fef2f2; }
+.quay-bao-gia-chan button:disabled { background: #363b47; color: #d0d3dc; }
+
+/* Thẻ món bắp nước */
+.quay-mon {
+  border-radius: 12px;
+  transition: box-shadow 150ms ease-out, border-color 150ms ease-out;
+}
+.quay-mon:hover { box-shadow: 0 2px 8px #181b250d; }
+.quay-mon[data-chon="true"] { border-color: theme('colors.brand.DEFAULT'); box-shadow: 0 0 0 1px theme('colors.brand.DEFAULT'); }
+.quay-mon .quay-gia { color: theme('colors.ink'); font-size: 1.0625rem; font-weight: 600; letter-spacing: -0.02em; }
+.quay-buoc {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.125rem;
+  padding: 0.125rem;
+  border-radius: 9px;
+  background: theme('colors.surface');
+}
+.quay-buoc > button { border: 0; border-radius: 8px; background: transparent; }
+.quay-buoc > button:hover:not(:disabled) { background: #e1e4ea; }
+.quay-buoc > button:disabled { color: #a1a1aa; }
+
+/* Thanh toán: ô tổng phải thu nền than, số tiền trắng */
+.quay-phai-thu {
+  border-radius: 12px;
+  background: theme('colors.brand.DEFAULT');
+  color: #fff;
+}
+.quay-phai-thu .text-muted { color: #c7cbd5; }
+.quay-phai-thu .quay-so-tien { color: #fff; }
+
+/* Chọn phương thức thanh toán */
+.quay-phuong-thuc { transition: border-color 140ms ease-out, background-color 140ms ease-out; }
+.quay-phuong-thuc:has(:checked) { border-color: #9298a3; background: theme('colors.surface'); }
+
+/* Phiếu đang chờ thanh toán */
+.quay-hang-cho-muc { border-radius: 10px; }
+.quay-hang-cho-muc[aria-current="true"] { border-color: theme('colors.brand.DEFAULT'); background: theme('colors.surface'); box-shadow: inset 3px 0 0 theme('colors.gold.DEFAULT'); }
+
+/* Sơ đồ ghế: màn hình cong, ghế bo tròn nhẹ */
+.quay-man-hinh {
+  height: 0.5rem;
+  border-radius: 50% 50% 0 0 / 100% 100% 0 0;
+  background: linear-gradient(to bottom, #3a3f4e, theme('colors.brand.DEFAULT'));
+  box-shadow: 0 6px 14px -4px #181b2555;
+}
+.quay-ghe { border-radius: 8px; }
+.quay-ghe:not(:disabled):hover { transform: translateY(-1px); }
+@media (prefers-reduced-motion: reduce) {
+  .quay-ghe:not(:disabled):hover { transform: none; }
+}
+
+/* Các nút trong vùng quầy vé nhận thêm hiệu ứng nhẹ */
+@media (prefers-reduced-motion: no-preference) {
+  .quay-vung button { transition: background-color 140ms ease-out, color 140ms ease-out, box-shadow 140ms ease-out, transform 140ms ease-out; }
+}

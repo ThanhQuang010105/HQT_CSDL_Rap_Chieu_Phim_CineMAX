@@ -11,7 +11,7 @@ import {
 import { chuanHoaDanhMuc, soLuongCoTheThem, tinhTonConLai } from '../dich-vu/danhMuc';
 import AnhMon from '../dich-vu/AnhMon';
 import SoDoGhe, { ChuThichGhe } from './SoDoGhe';
-import { khung as the, nutChinh, nutPhu } from './kieu';
+import { khung as the, nutChinh, nutPhu, nutVang } from './kieu';
 import {
   KHOA_PHIEU_CHUYEN_THANH_TOAN, SO_GHE_TOI_DA, baoGiaVe, cacNgayBan, danhSachMonGui,
   dinhDangPhanTram, dinhDangTien, gioPhut, theDungDuoc, kiemTraDangKy, laThanhVienHoatDong, maHoaDon, maPhieuDat,
@@ -31,12 +31,12 @@ function ChonSuat({ ngay, setNgay, dsSuat, dangTai, loi, maSuat, onChon, onTaiLa
   return (
     <section className={`${the} p-4`} aria-labelledby="chon-suat">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 id="chon-suat" className="text-base font-bold">1. Chọn suất chiếu</h2>
+        <h2 id="chon-suat" className="text-base font-semibold tracking-tight">1. Chọn suất chiếu</h2>
         <div className="flex items-center gap-2">
-          <div role="tablist" aria-label="Ngày chiếu" className="flex rounded-lg border border-line p-0.5">
+          <div role="tablist" aria-label="Ngày chiếu" className="quay-tab">
             {ngayBan.map(n => (
               <button key={n.giaTri} type="button" role="tab" aria-selected={n.giaTri === ngay} onClick={() => setNgay(n.giaTri)}
-                className={`min-h-9 rounded-md px-3 text-sm font-semibold ${n.giaTri === ngay ? 'bg-brand text-white' : 'text-muted hover:text-ink'}`}>
+                className={`min-h-9 px-3 text-sm font-semibold ${n.giaTri === ngay ? '' : 'text-muted hover:text-ink'}`}>
                 {n.nhan}
               </button>
             ))}
@@ -71,7 +71,7 @@ function ThanhVienLuotMua({ khach, onBo, onTim, onDangKy, onCapThe, khoa, coGhe 
   return (
     <section className={`${the} p-4`} aria-labelledby="thanh-vien">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 id="thanh-vien" className="text-base font-bold">3. Thành viên của lượt mua <span className="font-normal text-muted">(bỏ qua nếu khách lẻ)</span></h2>
+        <h2 id="thanh-vien" className="text-base font-semibold tracking-tight">3. Thành viên của lượt mua <span className="font-normal text-muted">(bỏ qua nếu khách lẻ)</span></h2>
         {!khach && (
           <div className="flex flex-wrap gap-2">
             <button type="button" className={`${nutPhu} min-h-9`} onClick={onTim} disabled={khoa}>
@@ -353,48 +353,60 @@ function CapTheUuDai({ khach, onDong, onXong }) {
 /* ---------------- Bước 4: ưu đãi cho phiếu ---------------- */
 function BaoGia({ baoGia, gio, tienMon, khach, children }) {
   const mon = Object.values(gio);
+  const tongSoMon = mon.reduce((n, { soLuong }) => n + soLuong, 0);
   return (
-    <section className={`${the} p-4`} aria-labelledby="bao-gia">
-      <h2 id="bao-gia" className="text-base font-bold">Báo giá</h2>
-      <p className="mt-0.5 text-xs text-muted">{khach ? `Thành viên: ${khach.khachHang.hoTen}` : 'Khách lẻ'}</p>
-      {!baoGia.dong.length ? <p className="mt-2 text-sm text-muted">Chưa chọn ghế.</p> : (
-        <>
-          <table className="mt-2 w-full text-sm">
-            <caption className="sr-only">Giá từng vé</caption>
-            <thead className="text-xs text-muted">
-              <tr><th className="py-1 text-left font-normal">Ghế</th><th className="text-right font-normal">Giá gốc</th><th className="text-right font-normal">Ưu đãi</th><th className="text-right font-normal">Thực trả</th></tr>
-            </thead>
-            <tbody className="divide-y divide-line">
-              {baoGia.dong.map(({ ghe, gia, giam, thucTra, uuDai }) => (
-                <tr key={ghe.maGhe}>
-                  <td className="py-1.5"><b>{ghe.tenGhe}</b>{uuDai && <span className="block text-[11px] text-emerald-700">{uuDai.loai} −{dinhDangPhanTram(uuDai.tyLe)}</span>}</td>
-                  <td className="text-right tabular-nums">{dinhDangTien(gia)}</td>
-                  <td className="text-right tabular-nums text-emerald-700">{giam ? `−${dinhDangTien(giam)}` : '—'}</td>
-                  <td className="text-right font-semibold tabular-nums">{dinhDangTien(thucTra)}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-          {mon.length > 0 && (
-            <ul className="mt-2 divide-y divide-line border-t border-line text-sm" aria-label="Bắp nước">
-              {mon.map(({ muc, soLuong }) => (
-                <li key={muc.ma} className="flex justify-between gap-2 py-1.5">
-                  <span>{muc.ten} × {soLuong}</span><span className="tabular-nums">{dinhDangTien(muc.gia * soLuong)}</span>
-                </li>
-              ))}
-            </ul>
-          )}
-          <div className="mt-2 space-y-1 border-t border-line pt-2 text-sm">
-            <p className="flex justify-between"><span>Tiền vé ({baoGia.dong.length})</span><span className="tabular-nums">{dinhDangTien(baoGia.tong.goc)}</span></p>
-            {baoGia.tong.giam > 0 && (
-              <p className="flex justify-between text-emerald-700"><span>Ưu đãi vé</span><span className="tabular-nums">−{dinhDangTien(baoGia.tong.giam)}</span></p>
+    <section className={`${the} quay-bao-gia`} aria-labelledby="bao-gia">
+      <div className="quay-bao-gia-than">
+        <h2 id="bao-gia" className="text-base font-semibold tracking-tight">Báo giá</h2>
+        <p className="mt-0.5 text-xs text-muted">{khach ? `Thành viên: ${khach.khachHang.hoTen}` : 'Khách lẻ'}</p>
+        {!baoGia.dong.length ? <p className="mt-2 text-sm text-muted">Chưa chọn ghế.</p> : (
+          <>
+            <table className="mt-2 w-full text-sm">
+              <caption className="sr-only">Giá từng vé</caption>
+              <thead className="text-xs text-muted">
+                <tr><th className="py-1 text-left font-normal">Ghế</th><th className="text-right font-normal">Giá gốc</th><th className="text-right font-normal">Ưu đãi</th><th className="text-right font-normal">Thực trả</th></tr>
+              </thead>
+              <tbody className="divide-y divide-line">
+                {baoGia.dong.map(({ ghe, gia, giam, thucTra, uuDai }) => (
+                  <tr key={ghe.maGhe}>
+                    <td className="py-1.5"><b>{ghe.tenGhe}</b>{uuDai && <span className="block text-[11px] text-emerald-700">{uuDai.loai} −{dinhDangPhanTram(uuDai.tyLe)}</span>}</td>
+                    <td className="text-right tabular-nums">{dinhDangTien(gia)}</td>
+                    <td className="text-right tabular-nums text-emerald-700">{giam ? `−${dinhDangTien(giam)}` : '—'}</td>
+                    <td className="text-right font-semibold tabular-nums">{dinhDangTien(thucTra)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            {mon.length > 0 && (
+              <ul className="mt-2 divide-y divide-line border-t border-line text-sm" aria-label="Bắp nước">
+                {mon.map(({ muc, soLuong }) => (
+                  <li key={muc.ma} className="flex justify-between gap-2 py-1.5">
+                    <span>{muc.ten} × {soLuong}</span><span className="tabular-nums">{dinhDangTien(muc.gia * soLuong)}</span>
+                  </li>
+                ))}
+              </ul>
             )}
-            <p className="flex justify-between"><span>Bắp nước</span><span className="tabular-nums">{dinhDangTien(tienMon)}</span></p>
-            <p className="flex justify-between text-base font-bold"><span>Tổng tiền</span><span className="tabular-nums text-brand">{dinhDangTien(baoGia.tong.thucTra + tienMon)}</span></p>
-          </div>
-        </>
-      )}
-      {children}
+            <div className="mt-2 space-y-1 border-t border-line pt-2 text-sm">
+              <p className="flex justify-between"><span>Tiền vé ({baoGia.dong.length})</span><span className="tabular-nums">{dinhDangTien(baoGia.tong.goc)}</span></p>
+              {baoGia.tong.giam > 0 && (
+                <p className="flex justify-between text-emerald-700"><span>Ưu đãi vé</span><span className="tabular-nums">−{dinhDangTien(baoGia.tong.giam)}</span></p>
+              )}
+              <p className="flex justify-between"><span>Bắp nước</span><span className="tabular-nums">{dinhDangTien(tienMon)}</span></p>
+            </div>
+          </>
+        )}
+      </div>
+      <div className="quay-bao-gia-chan">
+        <p className="quay-dong-dem">
+          <span>Số lượng</span>
+          <span className="whitespace-nowrap tabular-nums">{baoGia.dong.length} vé{tongSoMon > 0 && ` · ${tongSoMon} món`}</span>
+        </p>
+        <div className="quay-tong">
+          <p>Tổng tiền</p>
+          <output aria-label="Tổng tiền" className="tabular-nums">{dinhDangTien(baoGia.tong.thucTra + tienMon)}</output>
+        </div>
+        {children}
+      </div>
     </section>
   );
 }
@@ -425,10 +437,10 @@ function ChonMon({ danhMuc, loi, gio, setGio, khoa }) {
   return (
     <div>
       <div className="flex flex-wrap items-center gap-2">
-        <div role="tablist" aria-label="Lọc món" className="flex rounded-lg border border-line bg-white p-0.5">
+        <div role="tablist" aria-label="Lọc món" className="quay-tab">
           {LOC_MON.map(([ma, nhan]) => (
             <button key={ma} type="button" role="tab" aria-selected={loc === ma} onClick={() => setLoc(ma)}
-              className={`min-h-9 rounded-md px-3 text-sm font-semibold ${loc === ma ? 'bg-brand text-white' : 'text-muted hover:text-ink'}`}>{nhan}</button>
+              className={`min-h-9 px-3 text-sm font-semibold ${loc === ma ? '' : 'text-muted hover:text-ink'}`}>{nhan}</button>
           ))}
         </div>
         <label className="relative min-w-[12rem] flex-1">
@@ -444,19 +456,19 @@ function ChonMon({ danhMuc, loi, gio, setGio, khoa }) {
           const soLuong = gio[muc.ma]?.soLuong ?? 0;
           const themDuoc = soLuongCoTheThem(muc, conLai);
           return (
-            <li key={muc.ma} className={`${the} flex gap-3 p-3 ${soLuong ? 'border-brand' : ''}`}>
+            <li key={muc.ma} data-chon={soLuong > 0} className={`${the} quay-mon flex gap-3 p-3`}>
               <AnhMon objectKey={muc.objectKey} maCombo={muc.maCombo} loaiSanPham={muc.loaiSanPham} className="h-16 w-16 shrink-0 rounded-md bg-canvas" nho />
               <div className="min-w-0 flex-1">
                 <p className="font-semibold leading-tight">{muc.ten}</p>
                 {muc.thanhPhan && <p className="mt-0.5 text-xs text-muted">{muc.thanhPhan.map(t => `${t.soLuong} ${t.ten}`).join(' + ')}</p>}
                 <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
-                  <span className="text-sm font-bold tabular-nums text-brand">{dinhDangTien(muc.gia)}</span>
-                  <div className="flex items-center gap-1">
+                  <span className="quay-gia tabular-nums">{dinhDangTien(muc.gia)}</span>
+                  <div className="quay-buoc">
                     <button type="button" aria-label={`Bớt ${muc.ten}`} disabled={khoa || !soLuong} onClick={() => doi(muc, -1)}
-                      className="grid h-8 w-8 place-items-center rounded-md border border-line hover:bg-canvas disabled:text-line"><Icon name="minus" /></button>
+                      className="grid h-8 w-8 place-items-center"><Icon name="minus" /></button>
                     <span className="w-6 text-center text-sm font-bold tabular-nums" aria-live="polite">{soLuong}</span>
                     <button type="button" aria-label={`Thêm ${muc.ten}`} disabled={khoa || themDuoc <= 0} onClick={() => doi(muc, 1)}
-                      className="grid h-8 w-8 place-items-center rounded-md border border-line hover:bg-canvas disabled:text-line"><Icon name="plus" /></button>
+                      className="grid h-8 w-8 place-items-center"><Icon name="plus" /></button>
                   </div>
                 </div>
                 {themDuoc <= 0 && !soLuong && <p className="mt-1 text-xs text-danger">Hết hàng</p>}
@@ -670,9 +682,9 @@ export default function BanVeTaiQuay({ docBanNhap }) {
   }
 
   if (ketThuc) return (
-    <section className="space-y-4 pt-3" aria-label="Bắp nước mua kèm">
+    <section className="quay-vung space-y-4 pt-3" aria-label="Bắp nước mua kèm">
       <header>
-        <h2 className="text-xl font-bold">Bắp nước mua kèm</h2>
+        <h2 className="text-xl font-semibold tracking-tight">Bắp nước mua kèm</h2>
         <p className="flex flex-wrap items-center gap-2 text-sm text-muted">Đã lập phiếu {maPhieuDat(ketThuc.maDatVe)} · {maHoaDon(ketThuc.maHoaDon)} · Thanh toán trước {gioPhut(ketThuc.thoiGianHetHan)} <HanGiuGhe hetHan={ketThuc.thoiGianHetHan} /></p>
       </header>
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_24rem]">
@@ -682,10 +694,11 @@ export default function BanVeTaiQuay({ docBanNhap }) {
         <aside className="min-w-0 lg:self-start">
           <BaoGia baoGia={ketThuc.baoGia} gio={gio} tienMon={tienMon} khach={khach}>
             {loi && <InlineError className="mt-3">{loi}</InlineError>}
-            <button type="button" className={`${nutChinh} mt-4 w-full`} disabled={dangGui} onClick={tiepTucThanhToan}>
+            <button type="button" className={`${nutVang} w-full`} disabled={dangGui} onClick={tiepTucThanhToan}>
               {dangGui ? 'Đang thêm món…' : tienMon ? 'Thêm món và thanh toán' : 'Bỏ qua và thanh toán'}
+              <Icon name="arrowRight" />
             </button>
-            <p className="mt-2 text-xs text-muted">Báo lại tổng tiền cho khách (vé sau ưu đãi và bắp nước). Khách đồng ý mới bấm.</p>
+            <p className="quay-ghi-chu">Báo lại tổng tiền cho khách (vé sau ưu đãi và bắp nước). Khách đồng ý mới bấm.</p>
           </BaoGia>
         </aside>
       </div>
@@ -694,14 +707,14 @@ export default function BanVeTaiQuay({ docBanNhap }) {
 
   const coGhe = gheChon.length > 0;
   return (
-    <div className="pt-3">
+    <div className="quay-vung pt-3">
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_24rem]">
         <div className="min-w-0 space-y-4">
           <ChonSuat ngay={ngay} setNgay={n => { setNgay(n); setSuat(null); setSoDo(null); setChon([]); setDsSuat(null); }}
             dsSuat={dsSuat} dangTai={!dsSuat} loi={loiSuat} maSuat={maSuat} onChon={chonSuat} onTaiLai={() => setTaiSuat(n => n + 1)} />
           <section className={`${the} p-4`} aria-labelledby="chon-ghe">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <h2 id="chon-ghe" className="text-base font-bold">2. Chọn ghế {suat && <span className="font-normal text-muted">· {suat.tenPhim} · {gioPhut(suat.thoiGianBatDau)} · {suat.tenPhong}</span>}</h2>
+              <h2 id="chon-ghe" className="text-base font-semibold tracking-tight">2. Chọn ghế {suat && <span className="font-normal text-muted">· {suat.tenPhim} · {gioPhut(suat.thoiGianBatDau)} · {suat.tenPhong}</span>}</h2>
               {suat && (
                 <button type="button" className={`${nutPhu} min-h-9`} onClick={() => setTaiSoDo(n => n + 1)}>
                   <Icon name="refresh" />Làm mới sơ đồ
@@ -737,12 +750,13 @@ export default function BanVeTaiQuay({ docBanNhap }) {
           </label>
           <BaoGia baoGia={baoGia} gio={gio} tienMon={tienMon} khach={khach}>
             {loi && <InlineError className="mt-3">{loi}</InlineError>}
-            <button type="button" className={`${nutChinh} mt-4 w-full`} onClick={lapPhieuNgay}
+            <button type="button" className={`${nutVang} w-full`} onClick={lapPhieuNgay}
               disabled={dangGui || !coGhe || !soDo?.suat.conBan}>
-              <Icon name={dangGui ? 'refresh' : 'check'} className={`h-4 w-4 ${dangGui ? 'motion-safe:animate-spin' : ''}`} />
+              <Icon name={dangGui ? 'refresh' : 'receipt'} className={`h-4 w-4 ${dangGui ? 'motion-safe:animate-spin' : ''}`} />
               {dangGui ? 'Đang lập phiếu…' : 'LẬP PHIẾU'}
+              {!dangGui && <Icon name="arrowRight" />}
             </button>
-            <p className="mt-2 text-xs text-muted">Báo tiền vé cho khách trước. Khách đồng ý mới bấm: hệ thống kiểm tra lại ghế, giữ ghế và tạo hóa đơn Chờ thanh toán (10 phút, trước giờ chiếu 15 phút). Bắp nước chọn ở bước sau.</p>
+            <p className="quay-ghi-chu">Báo tiền vé cho khách trước. Khách đồng ý mới bấm: hệ thống kiểm tra lại ghế, giữ ghế và tạo hóa đơn Chờ thanh toán (10 phút, trước giờ chiếu 15 phút). Bắp nước chọn ở bước sau.</p>
           </BaoGia>
         </aside>
       </div>

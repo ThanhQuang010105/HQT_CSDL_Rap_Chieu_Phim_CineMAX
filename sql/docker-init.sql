@@ -51,6 +51,7 @@ GO
 :r /sql/quay/04_huy_ve_tai_quay.sql
 :r /sql/quay/05_uu_dai_ql10.sql
 :r /sql/quay/06_thanh_vien_tai_quay.sql
+:r /sql/quay/07_xin_nghi_phep.sql
 :r /sql/quay/mau/02_du_lieu_mau_ban_ve.sql
 
 COMMIT TRANSACTION;

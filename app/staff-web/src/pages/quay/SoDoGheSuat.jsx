@@ -33,9 +33,9 @@ export default function SoDoGheSuat() {
 
   const dem = soDo ? soDo.ghe.reduce((d, g) => ({ ...d, [g.tenTrangThai]: (d[g.tenTrangThai] ?? 0) + 1 }), {}) : {};
   return (
-    <div className="pt-3">
+    <div className="quay-vung pt-3">
       <NutQuayLai />
-      <h2 className="mb-4 text-2xl font-bold tracking-tight">Sơ đồ ghế</h2>
+      <h2 className="mb-4 text-2xl font-semibold tracking-tight">Sơ đồ ghế</h2>
       <section className={`${khung} p-4`}>
         <div className="flex flex-wrap items-end gap-3">
           <label className="text-sm font-semibold">Ngày
