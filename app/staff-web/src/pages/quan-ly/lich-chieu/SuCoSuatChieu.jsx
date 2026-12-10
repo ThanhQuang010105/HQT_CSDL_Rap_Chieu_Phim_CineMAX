@@ -57,7 +57,7 @@ function FormXuLy({ suat, cacPhong, homNay, onXong, onQuayLai }) {
         ? await chuyenPhong(suat.maSuatChieu, { maPhongMoi: phong.maPhong, lyDo: lyDo.trim() })
         : await huySuat(suat.maSuatChieu, { lyDo: lyDo.trim() });
       const viec = chuyen ? `Đã chuyển suất ${ma} sang ${phong.tenPhong}.` : `Đã hủy suất ${ma}.`;
-      onXong(`${viec} ${ketQua.soVe} vé chuyển sang Chờ hoàn tiền/Đổi suất.`);
+      onXong(`${viec} ${ketQua.soVe} vé bị ảnh hưởng: vé đã trả tiền chờ hoàn tiền/đổi suất, vé chưa trả tiền đã hủy.`);
     } catch (error) {
       setLoi(error.message);
       onXong('');
@@ -130,7 +130,7 @@ function FormXuLy({ suat, cacPhong, homNay, onXong, onQuayLai }) {
         </div>
 
         <div role="status" className="rounded-r-lg border-l-4 border-brand bg-blue-50 p-3.5">
-          <p className="text-xs font-bold text-blue-900">{suat.soVe} vé sẽ chuyển sang Chờ hoàn tiền/Đổi suất</p>
+          <p className="text-xs font-bold text-blue-900">{suat.soVe} vé bị ảnh hưởng: đã trả tiền thì chờ hoàn tiền/đổi suất, chưa trả thì hủy</p>
           <p className="mt-1 text-xs leading-relaxed text-blue-800">Ghế của suất được giải phóng. Hoàn tiền toàn bộ, không tính phí phạt.</p>
         </div>
 
@@ -144,7 +144,7 @@ function FormXuLy({ suat, cacPhong, homNay, onXong, onQuayLai }) {
 
       <ConfirmDialog open={xacNhan} tone="danger"
         title={chuyen ? `Chuyển suất ${ma} sang ${phong?.tenPhong}?` : `Hủy suất ${ma}?`}
-        description={`${suat.soVe} vé sẽ chuyển sang Chờ hoàn tiền/Đổi suất. Thao tác này không hoàn lại được.`}
+        description={`${suat.soVe} vé bị ảnh hưởng: vé đã trả tiền chờ hoàn tiền/đổi suất, vé chưa trả tiền bị hủy. Thao tác này không hoàn lại được.`}
         confirmLabel={nhanNut} busy={dangLuu} onConfirm={thucHien} onDismiss={() => setXacNhan(false)} />
     </Card>
   );

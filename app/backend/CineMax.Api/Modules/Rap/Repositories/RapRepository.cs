@@ -224,6 +224,76 @@ public sealed class RapRepository
         return new(reader.GetString(0), reader.GetInt32(1));
     }
 
+    public async Task<KetQuaDocBaoTriGhe> DocBaoTriGheAsync(
+        int maNhanVien, int maCumRap, CancellationToken cancellationToken)
+    {
+        await using var connection = DbHelper.CreateConnection();
+        await using var command = TaoLenh("rap.sp_DocBaoTriGhe", connection, maNhanVien, maCumRap);
+        await connection.OpenAsync(cancellationToken);
+        await using var reader = await command.ExecuteReaderAsync(cancellationToken);
+        var maKetQua = await DocMaKetQuaAsync(reader, cancellationToken);
+        if (maKetQua != "OK") return new(maKetQua);
+
+        await SangTapKeTiepAsync(reader, cancellationToken);
+        var phong = new List<PhongGhe>();
+        while (await reader.ReadAsync(cancellationToken))
+            phong.Add(new(reader.GetInt32(0), reader.GetString(1), reader.GetString(2)));
+
+        await SangTapKeTiepAsync(reader, cancellationToken);
+        var ghe = new List<GheKyThuat>();
+        while (await reader.ReadAsync(cancellationToken))
+            ghe.Add(new(
+                reader.GetInt32(0), reader.GetInt32(1), reader.GetString(2), reader.GetInt32(3),
+                reader.GetString(4), reader.GetString(5)));
+
+        await SangTapKeTiepAsync(reader, cancellationToken);
+        var phieu = new List<PhieuBaoTriGhe>();
+        while (await reader.ReadAsync(cancellationToken))
+            phieu.Add(new(
+                reader.GetInt32(0), reader.GetInt32(1), reader.GetInt32(2), reader.GetDateTime(3),
+                reader.IsDBNull(4) ? null : reader.GetString(4)));
+
+        return new(maKetQua, new(phong, ghe, phieu));
+    }
+
+    public async Task<KetQuaBaoHongGhe> BaoHongGheAsync(
+        int maNhanVien, int maCumRap, int maGhe, string moTa, CancellationToken cancellationToken)
+    {
+        await using var connection = DbHelper.CreateConnection();
+        await using var command = TaoLenh("rap.sp_BaoTriGhe", connection, maNhanVien, maCumRap);
+        command.Parameters.Add("@MaGhe", SqlDbType.Int).Value = maGhe;
+        command.Parameters.Add("@MoTa", SqlDbType.NVarChar, -1).Value = moTa;
+        await connection.OpenAsync(cancellationToken);
+        await using var reader = await command.ExecuteReaderAsync(cancellationToken);
+        if (!await reader.ReadAsync(cancellationToken))
+            throw new InvalidOperationException("Thủ tục bảo trì ghế chưa trả kết quả.");
+        var maKetQua = reader.GetString(0);
+        var soSuatDaKhoa = reader.GetInt32(1);
+        var ve = new List<VeBiAnhHuong>();
+        if (maKetQua != "OK") return new(maKetQua, 0, ve);
+
+        await SangTapKeTiepAsync(reader, cancellationToken);
+        while (await reader.ReadAsync(cancellationToken))
+            ve.Add(new(
+                reader.IsDBNull(0) ? null : reader.GetInt32(0), reader.GetInt32(1), reader.GetString(2),
+                reader.GetDateTime(3), reader.GetString(4)));
+
+        return new(maKetQua, soSuatDaKhoa, ve);
+    }
+
+    public async Task<KetQuaHoanTatGhe> HoanTatBaoTriGheAsync(
+        int maNhanVien, int maCumRap, int maBaoTriGhe, CancellationToken cancellationToken)
+    {
+        await using var connection = DbHelper.CreateConnection();
+        await using var command = TaoLenh("rap.sp_HoanTatBaoTriGhe", connection, maNhanVien, maCumRap);
+        command.Parameters.Add("@MaBaoTriGhe", SqlDbType.Int).Value = maBaoTriGhe;
+        await connection.OpenAsync(cancellationToken);
+        await using var reader = await command.ExecuteReaderAsync(cancellationToken);
+        if (!await reader.ReadAsync(cancellationToken))
+            throw new InvalidOperationException("Thủ tục bảo trì ghế chưa trả kết quả.");
+        return new(reader.GetString(0), reader.GetInt32(1));
+    }
+
     public async Task<KetQuaDocBangGia> DocBangGiaAsync(int maNhanVien, CancellationToken cancellationToken)
     {
         await using var connection = DbHelper.CreateConnection();

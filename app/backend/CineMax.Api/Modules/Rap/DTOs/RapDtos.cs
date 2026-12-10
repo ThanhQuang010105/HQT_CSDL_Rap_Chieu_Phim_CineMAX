@@ -74,6 +74,29 @@ public sealed record BaoTriPhongRequest(string? LoaiThietBi, string? MoTa, DateT
 
 public sealed record KetQuaPhongChieu(string MaKetQua, int SoSuatSapChieu = 0);
 
+// ---------- Bảo trì ghế (KT3, KT4) ----------
+public sealed record PhongGhe(int MaPhong, string TenPhong, string LoaiPhong);
+
+public sealed record GheKyThuat(int MaGhe, int MaPhong, string Hang, int Cot, string LoaiGhe, string TrangThai);
+
+public sealed record PhieuBaoTriGhe(
+    int MaBaoTriGhe, int MaGhe, int MaPhong, DateTime ThoiGianBaoHong, string? MoTa);
+
+public sealed record DuLieuBaoTriGhe(
+    IReadOnlyList<PhongGhe> Phong, IReadOnlyList<GheKyThuat> Ghe, IReadOnlyList<PhieuBaoTriGhe> PhieuDangMo);
+
+public sealed record KetQuaDocBaoTriGhe(string MaKetQua, DuLieuBaoTriGhe? DuLieu = null);
+
+public sealed record BaoHongGheRequest(string? MoTa);
+
+public sealed record VeBiAnhHuong(
+    int? MaVe, int MaSuatChieu, string TenPhim, DateTime ThoiGianBatDau, string TrangThaiGhe);
+
+public sealed record KetQuaBaoHongGhe(
+    string MaKetQua, int SoSuatDaKhoa, IReadOnlyList<VeBiAnhHuong> VeBiAnhHuong);
+
+public sealed record KetQuaHoanTatGhe(string MaKetQua, int SoSuatDaMo = 0);
+
 // ---------- Bảng giá vé (AD2) ----------
 public sealed record KetQuaDocBangGia(string MaKetQua, IReadOnlyList<DongGia> BangGia);
 

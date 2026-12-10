@@ -86,6 +86,27 @@ public sealed class RapService(RapRepository repository)
             ? Task.FromResult(new KetQuaPhongChieu("DU_LIEU_KHONG_HOP_LE"))
             : repository.HoanTatBaoTriPhongAsync(maNhanVien, maCumRap, maBaoTriPhong, cancellationToken);
 
+    public Task<KetQuaDocBaoTriGhe> DocBaoTriGheAsync(
+        int maNhanVien, int maCumRap, CancellationToken cancellationToken) =>
+        repository.DocBaoTriGheAsync(maNhanVien, maCumRap, cancellationToken);
+
+    public Task<KetQuaBaoHongGhe> BaoHongGheAsync(
+        int maNhanVien, int maCumRap, int maGhe, BaoHongGheRequest request, CancellationToken cancellationToken)
+    {
+        var moTa = request.MoTa?.Trim();
+        // BAO_TRI_GHE.MoTa là NVARCHAR(300).
+        if (maGhe <= 0 || moTa is not { Length: > 0 and <= 300 })
+            return Task.FromResult(new KetQuaBaoHongGhe("DU_LIEU_KHONG_HOP_LE", 0, []));
+
+        return repository.BaoHongGheAsync(maNhanVien, maCumRap, maGhe, moTa, cancellationToken);
+    }
+
+    public Task<KetQuaHoanTatGhe> HoanTatBaoTriGheAsync(
+        int maNhanVien, int maCumRap, int maBaoTriGhe, CancellationToken cancellationToken) =>
+        maBaoTriGhe <= 0
+            ? Task.FromResult(new KetQuaHoanTatGhe("DU_LIEU_KHONG_HOP_LE"))
+            : repository.HoanTatBaoTriGheAsync(maNhanVien, maCumRap, maBaoTriGhe, cancellationToken);
+
     public Task<KetQuaDocBangGia> DocBangGiaAsync(int maNhanVien, CancellationToken cancellationToken) =>
         repository.DocBangGiaAsync(maNhanVien, cancellationToken);
 

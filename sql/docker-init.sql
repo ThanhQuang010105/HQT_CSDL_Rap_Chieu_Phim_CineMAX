@@ -25,6 +25,8 @@ GO
 :r /sql/rap/08_phong_chieu.sql
 :r /sql/rap/09_bang_gia.sql
 :r /sql/rap/10_index_ghe.sql
+:r /sql/rap/11_bao_tri_ghe.sql
+:r /sql/dv/11_tham_so_he_thong.sql
 :r /sql/dv/02_phieu_dich_vu.sql
 :r /sql/dv/03_danh_muc_tai_quay.sql
 :r /sql/dv/04_thanh_toan_va_giao_mon.sql
