@@ -9,7 +9,7 @@
      rap.sp_HoanTatBaoTriGhe  : mo lai ghe theo MaGhe, dong phieu dang mo neu co.
    Thu tu khoa: TRANG_THAI_GHE truoc, GHE sau (giong rap.sp_GiuGhe) de
    khong deadlock voi giao tac giu ghe.
-   Chay sau rap/08 (dung rap.fn_LaKyThuatTrongCa).
+   Chay sau dv/16 (dung dv.fn_QuyenNhanVienTrongCa: ky thuat dang trong ca tai cum rap).
    ===================================================================== */
 USE CineMaxDB;
 GO
@@ -28,7 +28,8 @@ BEGIN
     SET NOCOUNT ON;
 
     DECLARE @LucNay DATETIME2(7) = CONVERT(DATETIME2(7), SYSUTCDATETIME() AT TIME ZONE 'UTC' AT TIME ZONE 'SE Asia Standard Time');
-    IF rap.fn_LaKyThuatTrongCa(@MaNhanVien, @MaCumRap, @LucNay) = 0
+    IF NOT EXISTS (SELECT 1 FROM dv.fn_QuyenNhanVienTrongCa(@MaNhanVien, @LucNay)
+                   WHERE LoaiNghiepVu = N'Kỹ thuật' AND MaCumRap = @MaCumRap)
     BEGIN
         SELECT 'KHONG_CO_QUYEN' AS MaKetQua;
         RETURN;
@@ -73,7 +74,8 @@ BEGIN
     SET NOCOUNT ON;
 
     DECLARE @LucNay DATETIME2(7) = CONVERT(DATETIME2(7), SYSUTCDATETIME() AT TIME ZONE 'UTC' AT TIME ZONE 'SE Asia Standard Time');
-    IF rap.fn_LaKyThuatTrongCa(@MaNhanVien, @MaCumRap, @LucNay) = 0
+    IF NOT EXISTS (SELECT 1 FROM dv.fn_QuyenNhanVienTrongCa(@MaNhanVien, @LucNay)
+                   WHERE LoaiNghiepVu = N'Kỹ thuật' AND MaCumRap = @MaCumRap)
     BEGIN
         SELECT 'KHONG_CO_QUYEN' AS MaKetQua;
         RETURN;
@@ -136,7 +138,8 @@ BEGIN
     BEGIN TRY
         BEGIN TRANSACTION;
 
-        IF rap.fn_LaKyThuatTrongCa(@MaNhanVien, @MaCumRap, @LucNay) = 0
+        IF NOT EXISTS (SELECT 1 FROM dv.fn_QuyenNhanVienTrongCa(@MaNhanVien, @LucNay)
+                   WHERE LoaiNghiepVu = N'Kỹ thuật' AND MaCumRap = @MaCumRap)
             SET @MaKetQua = 'KHONG_CO_QUYEN';
         ELSE IF @MoTa IS NULL OR LEN(@MoTa) > 300
             SET @MaKetQua = 'DU_LIEU_KHONG_HOP_LE';
@@ -223,7 +226,8 @@ BEGIN
         JOIN dbo.PHONG_CHIEU p ON p.MaPhong = g.MaPhong
         WHERE g.MaGhe = @MaGhe AND p.MaCumRap = @MaCumRap;
 
-        IF rap.fn_LaKyThuatTrongCa(@MaNhanVien, @MaCumRap, @LucNay) = 0
+        IF NOT EXISTS (SELECT 1 FROM dv.fn_QuyenNhanVienTrongCa(@MaNhanVien, @LucNay)
+                   WHERE LoaiNghiepVu = N'Kỹ thuật' AND MaCumRap = @MaCumRap)
             SET @MaKetQua = 'KHONG_CO_QUYEN';
         ELSE IF @MoTa IS NULL OR LEN(@MoTa) > 300
             SET @MaKetQua = 'DU_LIEU_KHONG_HOP_LE';
@@ -284,7 +288,8 @@ BEGIN
     BEGIN TRY
         BEGIN TRANSACTION;
 
-        IF rap.fn_LaKyThuatTrongCa(@MaNhanVien, @MaCumRap, @LucNay) = 0
+        IF NOT EXISTS (SELECT 1 FROM dv.fn_QuyenNhanVienTrongCa(@MaNhanVien, @LucNay)
+                   WHERE LoaiNghiepVu = N'Kỹ thuật' AND MaCumRap = @MaCumRap)
             SET @MaKetQua = 'KHONG_CO_QUYEN';
         ELSE
         BEGIN

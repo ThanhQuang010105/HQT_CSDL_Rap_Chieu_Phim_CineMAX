@@ -36,7 +36,7 @@ GO
 :r /sql/rap/09_bang_gia.sql
 :r /sql/rap/10_index_ghe.sql
 :r /sql/rap/11_bao_tri_ghe.sql
-:r /sql/dv/11_tham_so_he_thong.sql
+:r /sql/dv/18_tham_so_he_thong.sql
 :r /sql/datve/01_khach_hang_va_suat_mau.sql
 :r /sql/datve/05_don_dep_giu_cho_het_han.sql
 :r /sql/datve/02_tra_cuu_dat_ve.sql
