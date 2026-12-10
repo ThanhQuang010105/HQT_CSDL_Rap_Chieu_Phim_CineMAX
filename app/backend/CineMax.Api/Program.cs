@@ -8,6 +8,8 @@ using CineMax.Api.Modules.DatVe.Repositories;
 using CineMax.Api.Modules.DatVe.Services;
 using CineMax.Api.Modules.DichVu.Repositories;
 using CineMax.Api.Modules.DichVu.Services;
+using CineMax.Api.Modules.NhanSu.Repositories;
+using CineMax.Api.Modules.NhanSu.Services;
 using CineMax.Api.Modules.Quay.Repositories;
 using CineMax.Api.Modules.Quay.Services;
 using CineMax.Api.Modules.Rap.Repositories;
@@ -35,8 +37,13 @@ builder.Services.AddScoped<BaoCaoDoanhThuRepository>();
 builder.Services.AddScoped<BaoCaoDoanhThuService>();
 builder.Services.AddScoped<KhoRepository>();
 builder.Services.AddScoped<KhoService>();
+
 builder.Services.AddScoped<ThamSoRepository>();
 builder.Services.AddScoped<ThamSoService>();
+
+builder.Services.AddScoped<NhanSuRepository>();
+builder.Services.AddHostedService<TuPhanCaBackgroundService>();
+
 builder.Services.AddScoped<DanhMucRepository>();
 builder.Services.AddScoped<PhieuDichVuRepository>();
 builder.Services.AddScoped<PhieuDichVuService>();
@@ -72,8 +79,9 @@ builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationSc
             if (principal != null && int.TryParse(principal.FindFirstValue(ClaimTypes.NameIdentifier), out var id))
             {
                 int? maCumRap = int.TryParse(principal.FindFirstValue(AuthController.ClaimMaCumRap), out var rap) ? rap : null;
-                var loaiNV = await repository.LayLoaiNhanVienTrongPhienAsync(id, maCumRap, ctx.HttpContext.RequestAborted);
-                if (loaiNV != null && AuthService.LayVaiTro(loaiNV) is { } vaiTro && principal.IsInRole(vaiTro.ToString()))
+                int? maPhanCong = int.TryParse(principal.FindFirstValue(AuthController.ClaimMaPhanCong), out var ca) ? ca : null;
+                var nghiepVu = await repository.LayLoaiNghiepVuTrongPhienAsync(id, maCumRap, maPhanCong, ctx.HttpContext.RequestAborted);
+                if (nghiepVu != null && AuthService.LayVaiTro(nghiepVu) is { } vaiTro && principal.IsInRole(vaiTro.ToString()))
                     return;
             }
 
