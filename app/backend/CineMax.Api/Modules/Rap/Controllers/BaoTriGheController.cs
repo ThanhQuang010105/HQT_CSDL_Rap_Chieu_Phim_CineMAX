@@ -33,6 +33,16 @@ public sealed class BaoTriGheController(RapService service) : ControllerBase
         };
     }
 
+    [HttpGet("{maGhe:int}")]
+    [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+    public async Task<IActionResult> ChiTiet(int maGhe, CancellationToken cancellationToken)
+    {
+        if (!LayPhien(out var maNhanVien, out var maCumRap)) return Forbid();
+
+        var ketQua = await service.ChiTietGheAsync(maNhanVien, maCumRap, maGhe, cancellationToken);
+        return ketQua.MaKetQua == "OK" ? Ok(ketQua.DuLieu) : TraLoi(ketQua.MaKetQua);
+    }
+
     [HttpPost("{maGhe:int}")]
     public async Task<IActionResult> BaoHong(int maGhe, BaoHongGheRequest request, CancellationToken cancellationToken)
     {
@@ -42,12 +52,21 @@ public sealed class BaoTriGheController(RapService service) : ControllerBase
         return ketQua.MaKetQua == "OK" ? Ok(ketQua) : TraLoi(ketQua.MaKetQua);
     }
 
-    [HttpPost("phieu/{maBaoTriGhe:int}/hoan-tat")]
-    public async Task<IActionResult> HoanTat(int maBaoTriGhe, CancellationToken cancellationToken)
+    [HttpPut("{maGhe:int}/mo-ta")]
+    public async Task<IActionResult> CapNhatMoTa(int maGhe, BaoHongGheRequest request, CancellationToken cancellationToken)
     {
         if (!LayPhien(out var maNhanVien, out var maCumRap)) return Forbid();
 
-        var ketQua = await service.HoanTatBaoTriGheAsync(maNhanVien, maCumRap, maBaoTriGhe, cancellationToken);
+        var ketQua = await service.CapNhatMoTaBaoTriGheAsync(maNhanVien, maCumRap, maGhe, request, cancellationToken);
+        return ketQua.MaKetQua == "OK" ? Ok(ketQua) : TraLoi(ketQua.MaKetQua);
+    }
+
+    [HttpPost("{maGhe:int}/hoan-tat")]
+    public async Task<IActionResult> HoanTat(int maGhe, CancellationToken cancellationToken)
+    {
+        if (!LayPhien(out var maNhanVien, out var maCumRap)) return Forbid();
+
+        var ketQua = await service.HoanTatBaoTriGheAsync(maNhanVien, maCumRap, maGhe, cancellationToken);
         return ketQua.MaKetQua == "OK" ? Ok(ketQua) : TraLoi(ketQua.MaKetQua);
     }
 
@@ -55,9 +74,8 @@ public sealed class BaoTriGheController(RapService service) : ControllerBase
     {
         "KHONG_CO_QUYEN" => Forbid(),
         "KHONG_TIM_THAY_GHE" => NotFound(new { maKetQua, message = "Không tìm thấy ghế tại cụm rạp." }),
-        "KHONG_TIM_THAY_PHIEU" => NotFound(new { maKetQua, message = "Không tìm thấy phiếu bảo trì tại cụm rạp." }),
-        "DA_BAO_TRI" => Conflict(new { maKetQua, message = "Ghế này đang có phiếu bảo trì mở." }),
-        "PHIEU_DA_HOAN_TAT" => Conflict(new { maKetQua, message = "Phiếu bảo trì đã được hoàn tất trước đó." }),
+        "DA_BAO_TRI" => Conflict(new { maKetQua, message = "Ghế này đang bảo trì." }),
+        "GHE_DANG_HOAT_DONG" => Conflict(new { maKetQua, message = "Ghế đã hoạt động lại trước đó." }),
         "THU_LAI" => Conflict(new { maKetQua, message = "Ghế đang được cập nhật. Vui lòng thử lại." }),
         "DU_LIEU_KHONG_HOP_LE" => BadRequest(new { maKetQua, message = "Nhập mô tả hư hỏng (tối đa 300 ký tự)." }),
         _ => Problem("Không cập nhật được ghế.")

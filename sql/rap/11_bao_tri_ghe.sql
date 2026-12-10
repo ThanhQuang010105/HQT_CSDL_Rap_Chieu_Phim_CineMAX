@@ -1,10 +1,12 @@
 /* =====================================================================
    CineMaxDB - Bao tri ghe (schema rap - TV1), KT3 va KT4.
      rap.sp_DocBaoTriGhe      : phong, ghe va phieu dang mo cua cum rap.
+     rap.sp_ChiTietGhe        : mot ghe, phieu dang mo va cac suat sap chieu.
      rap.sp_BaoTriGhe         : bao hong ghe. Khoa ghe tren cac suat chua
                                 chieu con Trong; ghe Dang giu cho/Da ban giu
                                 nguyen va tra danh sach ve bi anh huong.
-     rap.sp_HoanTatBaoTriGhe  : dong phieu, mo lai ghe.
+     rap.sp_CapNhatMoTaBaoTriGhe : sua mo ta phieu dang mo (tao phieu neu chua co).
+     rap.sp_HoanTatBaoTriGhe  : mo lai ghe theo MaGhe, dong phieu dang mo neu co.
    Thu tu khoa: TRANG_THAI_GHE truoc, GHE sau (giong rap.sp_GiuGhe) de
    khong deadlock voi giao tac giu ghe.
    Chay sau rap/08 (dung rap.fn_LaKyThuatTrongCa).
@@ -46,12 +48,68 @@ BEGIN
     WHERE p.MaCumRap = @MaCumRap
     ORDER BY g.MaPhong, g.Hang, g.Cot;
 
-    SELECT bt.MaBaoTriGhe, bt.MaGhe, g.MaPhong, bt.ThoiGianBaoHong, bt.MoTa
-    FROM dbo.BAO_TRI_GHE bt
-    JOIN dbo.GHE g ON g.MaGhe = bt.MaGhe
+    -- Doc theo GHE: ghe du lieu mau dat san 'Bảo trì' khong co phieu van
+    -- hien de hoan tat (MaBaoTriGhe, ThoiGianBaoHong NULL).
+    SELECT bt.MaBaoTriGhe, g.MaGhe, g.MaPhong, bt.ThoiGianBaoHong, bt.MoTa
+    FROM dbo.GHE g
     JOIN dbo.PHONG_CHIEU p ON p.MaPhong = g.MaPhong
-    WHERE p.MaCumRap = @MaCumRap AND bt.TrangThai = N'Đang bảo trì'
-    ORDER BY bt.ThoiGianBaoHong DESC;
+    LEFT JOIN dbo.BAO_TRI_GHE bt ON bt.MaGhe = g.MaGhe AND bt.TrangThai = N'Đang bảo trì'
+    WHERE p.MaCumRap = @MaCumRap AND g.TrangThai = N'Bảo trì'
+    ORDER BY CASE WHEN bt.ThoiGianBaoHong IS NULL THEN 1 ELSE 0 END, bt.ThoiGianBaoHong DESC, g.MaGhe;
+END;
+GO
+
+/* ---------- 1b. Chi tiet mot ghe ----------
+   Tap 1: MaKetQua (OK, KHONG_CO_QUYEN, KHONG_TIM_THAY_GHE).
+   Tap 2: thong tin ghe, phong va phieu bao tri dang mo (neu co).
+   Tap 3: cac suat Mo ban chua ket thuc cua phong, kem trang thai ghe o tung
+          suat va ve dang giu/da ban (neu co). Chi doc, khong khoa. */
+CREATE OR ALTER PROCEDURE rap.sp_ChiTietGhe
+    @MaNhanVien INT,
+    @MaCumRap INT,
+    @MaGhe INT
+AS
+BEGIN
+    SET NOCOUNT ON;
+
+    DECLARE @LucNay DATETIME2(7) = CONVERT(DATETIME2(7), SYSUTCDATETIME() AT TIME ZONE 'UTC' AT TIME ZONE 'SE Asia Standard Time');
+    IF rap.fn_LaKyThuatTrongCa(@MaNhanVien, @MaCumRap, @LucNay) = 0
+    BEGIN
+        SELECT 'KHONG_CO_QUYEN' AS MaKetQua;
+        RETURN;
+    END;
+    IF NOT EXISTS (SELECT 1 FROM dbo.GHE g JOIN dbo.PHONG_CHIEU p ON p.MaPhong = g.MaPhong
+                   WHERE g.MaGhe = @MaGhe AND p.MaCumRap = @MaCumRap)
+    BEGIN
+        SELECT 'KHONG_TIM_THAY_GHE' AS MaKetQua;
+        RETURN;
+    END;
+
+    SELECT 'OK' AS MaKetQua;
+
+    SELECT g.MaGhe, CAST(g.Hang AS NVARCHAR(2)) AS Hang, CAST(g.Cot AS INT) AS Cot, g.LoaiGhe, g.TrangThai,
+           p.TenPhong, p.LoaiPhong, bt.ThoiGianBaoHong, bt.MoTa, nv.HoTen AS NguoiBaoHong
+    FROM dbo.GHE g
+    JOIN dbo.PHONG_CHIEU p ON p.MaPhong = g.MaPhong
+    LEFT JOIN dbo.BAO_TRI_GHE bt ON bt.MaGhe = g.MaGhe AND bt.TrangThai = N'Đang bảo trì'
+    LEFT JOIN dbo.NHAN_VIEN nv ON nv.MaNhanVien = bt.MaNhanVien
+    WHERE g.MaGhe = @MaGhe;
+
+    SELECT TOP (30) sc.MaSuatChieu, ph.TenPhim, sc.ThoiGianBatDau,
+           -- Giong so do ban ve (rap/04): ghe goc Bao tri thi o Trong van hien Bao tri.
+           CASE WHEN ttg.TrangThaiGhe = 0 AND g.TrangThai = N'Bảo trì' THEN N'Bảo trì'
+                ELSE CASE ttg.TrangThaiGhe WHEN 0 THEN N'Trống' WHEN 1 THEN N'Đang giữ chỗ'
+                                      WHEN 2 THEN N'Đã bán' WHEN 3 THEN N'Bảo trì' ELSE N'Chưa tạo' END
+           END AS TrangThaiGhe,
+           v.MaVe
+    FROM dbo.SUAT_CHIEU sc
+    JOIN dbo.GHE g ON g.MaPhong = sc.MaPhong AND g.MaGhe = @MaGhe
+    JOIN dbo.PHIM ph ON ph.MaPhim = sc.MaPhim
+    LEFT JOIN dbo.TRANG_THAI_GHE ttg ON ttg.MaSuatChieu = sc.MaSuatChieu AND ttg.MaGhe = @MaGhe
+    LEFT JOIN dbo.VE v ON v.MaSuatChieu = sc.MaSuatChieu AND v.MaGhe = @MaGhe
+                      AND v.TrangThai IN (N'Chưa xuất', N'Đã xuất')
+    WHERE sc.TrangThai = N'Mở bán' AND sc.ThoiGianKetThuc > @LucNay
+    ORDER BY sc.ThoiGianBatDau;
 END;
 GO
 
@@ -88,6 +146,8 @@ BEGIN
         -- UPDLOCK, HOLDLOCK: hai ky thuat vien khong cung mo hai phieu cho mot ghe.
         ELSE IF EXISTS (SELECT 1 FROM dbo.BAO_TRI_GHE WITH (UPDLOCK, HOLDLOCK)
                         WHERE MaGhe = @MaGhe AND TrangThai = N'Đang bảo trì')
+            SET @MaKetQua = 'DA_BAO_TRI';
+        ELSE IF EXISTS (SELECT 1 FROM dbo.GHE WHERE MaGhe = @MaGhe AND TrangThai = N'Bảo trì')
             SET @MaKetQua = 'DA_BAO_TRI';
 
         IF @MaKetQua = 'OK'
@@ -134,12 +194,17 @@ BEGIN
 END;
 GO
 
-/* ---------- 3. Hoan tat bao tri ghe (KT4) ----------
-   Ma ket qua: OK, KHONG_CO_QUYEN, KHONG_TIM_THAY_PHIEU, PHIEU_DA_HOAN_TAT, THU_LAI. */
-CREATE OR ALTER PROCEDURE rap.sp_HoanTatBaoTriGhe
+/* ---------- 2b. Cap nhat mo ta khi ghe dang bao tri ----------
+   Chi sua MoTa cua phieu dang mo, khong dong/mo lai ghe nen khong co khoang
+   ghe bi mo ban giua chung. Ghe du lieu mau dat san Bao tri chua co phieu thi
+   tao phieu moi (nguoi bao = nhan vien dang thao tac).
+   Ma ket qua: OK, KHONG_CO_QUYEN, DU_LIEU_KHONG_HOP_LE, KHONG_TIM_THAY_GHE,
+     GHE_DANG_HOAT_DONG, THU_LAI. */
+CREATE OR ALTER PROCEDURE rap.sp_CapNhatMoTaBaoTriGhe
     @MaNhanVien INT,
     @MaCumRap INT,
-    @MaBaoTriGhe INT
+    @MaGhe INT,
+    @MoTa NVARCHAR(MAX)
 AS
 BEGIN
     SET NOCOUNT ON;
@@ -147,7 +212,74 @@ BEGIN
     SET LOCK_TIMEOUT 5000;
 
     DECLARE @LucNay DATETIME2(7) = CONVERT(DATETIME2(7), SYSUTCDATETIME() AT TIME ZONE 'UTC' AT TIME ZONE 'SE Asia Standard Time');
-    DECLARE @MaKetQua VARCHAR(32) = 'OK', @MaGhe INT, @TrangThai NVARCHAR(20), @SoSuatDaMo INT = 0;
+    DECLARE @MaKetQua VARCHAR(32) = 'OK', @TrangThaiGhe NVARCHAR(20);
+    SET @MoTa = NULLIF(TRIM(@MoTa), N'');
+
+    BEGIN TRY
+        BEGIN TRANSACTION;
+
+        SELECT @TrangThaiGhe = g.TrangThai
+        FROM dbo.GHE g
+        JOIN dbo.PHONG_CHIEU p ON p.MaPhong = g.MaPhong
+        WHERE g.MaGhe = @MaGhe AND p.MaCumRap = @MaCumRap;
+
+        IF rap.fn_LaKyThuatTrongCa(@MaNhanVien, @MaCumRap, @LucNay) = 0
+            SET @MaKetQua = 'KHONG_CO_QUYEN';
+        ELSE IF @MoTa IS NULL OR LEN(@MoTa) > 300
+            SET @MaKetQua = 'DU_LIEU_KHONG_HOP_LE';
+        ELSE IF @TrangThaiGhe IS NULL
+            SET @MaKetQua = 'KHONG_TIM_THAY_GHE';
+        ELSE IF @TrangThaiGhe <> N'Bảo trì'
+            SET @MaKetQua = 'GHE_DANG_HOAT_DONG';
+
+        IF @MaKetQua = 'OK'
+        BEGIN
+            -- UPDLOCK, HOLDLOCK: hai nguoi cung luu khong tao hai phieu cho ghe chua co phieu.
+            UPDATE dbo.BAO_TRI_GHE WITH (UPDLOCK, HOLDLOCK)
+            SET MoTa = @MoTa
+            WHERE MaGhe = @MaGhe AND TrangThai = N'Đang bảo trì';
+
+            IF @@ROWCOUNT = 0
+                INSERT INTO dbo.BAO_TRI_GHE (MaGhe, MaNhanVien, ThoiGianBaoHong, MoTa)
+                VALUES (@MaGhe, @MaNhanVien, @LucNay, @MoTa);
+
+            -- Ghe dang Bao tri thi khong de suat sap chieu nao con Trong (du lieu mau).
+            UPDATE ttg
+            SET TrangThaiGhe = 3
+            FROM dbo.TRANG_THAI_GHE ttg
+            JOIN dbo.SUAT_CHIEU sc ON sc.MaSuatChieu = ttg.MaSuatChieu
+            WHERE ttg.MaGhe = @MaGhe AND ttg.TrangThaiGhe = 0
+              AND sc.TrangThai = N'Mở bán' AND sc.ThoiGianBatDau > @LucNay;
+
+            COMMIT TRANSACTION;
+        END
+        ELSE
+            ROLLBACK TRANSACTION;
+    END TRY
+    BEGIN CATCH
+        IF XACT_STATE() <> 0 ROLLBACK TRANSACTION;
+        IF ERROR_NUMBER() NOT IN (1205, 1222) THROW;
+        SET @MaKetQua = 'THU_LAI';
+    END CATCH;
+
+    SELECT @MaKetQua AS MaKetQua;
+END;
+GO
+
+/* ---------- 3. Hoan tat bao tri ghe (KT4) ----------
+   Ma ket qua: OK, KHONG_CO_QUYEN, KHONG_TIM_THAY_GHE, GHE_DANG_HOAT_DONG, THU_LAI. */
+CREATE OR ALTER PROCEDURE rap.sp_HoanTatBaoTriGhe
+    @MaNhanVien INT,
+    @MaCumRap INT,
+    @MaGhe INT
+AS
+BEGIN
+    SET NOCOUNT ON;
+    SET XACT_ABORT ON;
+    SET LOCK_TIMEOUT 5000;
+
+    DECLARE @LucNay DATETIME2(7) = CONVERT(DATETIME2(7), SYSUTCDATETIME() AT TIME ZONE 'UTC' AT TIME ZONE 'SE Asia Standard Time');
+    DECLARE @MaKetQua VARCHAR(32) = 'OK', @TrangThaiGhe NVARCHAR(20), @SoSuatDaMo INT = 0;
 
     BEGIN TRY
         BEGIN TRANSACTION;
@@ -156,16 +288,23 @@ BEGIN
             SET @MaKetQua = 'KHONG_CO_QUYEN';
         ELSE
         BEGIN
-            SELECT @MaGhe = bt.MaGhe, @TrangThai = bt.TrangThai
-            FROM dbo.BAO_TRI_GHE bt WITH (UPDLOCK, HOLDLOCK)
-            JOIN dbo.GHE g ON g.MaGhe = bt.MaGhe
-            JOIN dbo.PHONG_CHIEU p ON p.MaPhong = g.MaPhong
-            WHERE bt.MaBaoTriGhe = @MaBaoTriGhe AND p.MaCumRap = @MaCumRap;
+            -- Khoa phieu dang mo cua ghe (giong sp_BaoTriGhe) de hai ky thuat
+            -- vien khong cung hoan tat; ghe co the khong co phieu (du lieu mau).
+            IF EXISTS (SELECT 1 FROM dbo.BAO_TRI_GHE WITH (UPDLOCK, HOLDLOCK)
+                       WHERE MaGhe = @MaGhe AND TrangThai = N'Đang bảo trì')
+                SET @TrangThaiGhe = N'Bảo trì';
+            ELSE
+                SELECT @TrangThaiGhe = g.TrangThai
+                FROM dbo.GHE g
+                JOIN dbo.PHONG_CHIEU p ON p.MaPhong = g.MaPhong
+                WHERE g.MaGhe = @MaGhe AND p.MaCumRap = @MaCumRap;
 
-            IF @MaGhe IS NULL
-                SET @MaKetQua = 'KHONG_TIM_THAY_PHIEU';
-            ELSE IF @TrangThai <> N'Đang bảo trì'
-                SET @MaKetQua = 'PHIEU_DA_HOAN_TAT';
+            IF @TrangThaiGhe IS NULL
+               OR NOT EXISTS (SELECT 1 FROM dbo.GHE g JOIN dbo.PHONG_CHIEU p ON p.MaPhong = g.MaPhong
+                              WHERE g.MaGhe = @MaGhe AND p.MaCumRap = @MaCumRap)
+                SET @MaKetQua = 'KHONG_TIM_THAY_GHE';
+            ELSE IF @TrangThaiGhe <> N'Bảo trì'
+                SET @MaKetQua = 'GHE_DANG_HOAT_DONG';
         END;
 
         IF @MaKetQua = 'OK'
@@ -182,7 +321,7 @@ BEGIN
 
             UPDATE dbo.BAO_TRI_GHE
             SET TrangThai = N'Hoàn tất', ThoiGianHoanTat = @LucNay
-            WHERE MaBaoTriGhe = @MaBaoTriGhe;
+            WHERE MaGhe = @MaGhe AND TrangThai = N'Đang bảo trì';
 
             COMMIT TRANSACTION;
         END

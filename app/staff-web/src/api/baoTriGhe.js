@@ -5,4 +5,6 @@ const goi = (duongDan, tuyChon) => goiRap(`/bao-tri-ghe${duongDan}`, { ...tuyCho
 
 export const docBaoTriGhe = signal => goi('', { signal });
 export const baoHongGhe = (maGhe, moTa) => goi(`/${maGhe}`, { body: { moTa } });
-export const hoanTatBaoTriGhe = maBaoTriGhe => goi(`/phieu/${maBaoTriGhe}/hoan-tat`, { method: 'POST' });
+export const hoanTatBaoTriGhe = maGhe => goi(`/${maGhe}/hoan-tat`, { method: 'POST' });
+export const docChiTietGhe = (maGhe, signal) => goi(`/${maGhe}`, { signal });
+export const capNhatMoTaGhe = (maGhe, moTa) => goi(`/${maGhe}/mo-ta`, { method: 'PUT', body: { moTa } });

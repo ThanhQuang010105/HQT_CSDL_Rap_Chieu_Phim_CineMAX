@@ -80,12 +80,22 @@ public sealed record PhongGhe(int MaPhong, string TenPhong, string LoaiPhong);
 public sealed record GheKyThuat(int MaGhe, int MaPhong, string Hang, int Cot, string LoaiGhe, string TrangThai);
 
 public sealed record PhieuBaoTriGhe(
-    int MaBaoTriGhe, int MaGhe, int MaPhong, DateTime ThoiGianBaoHong, string? MoTa);
+    int? MaBaoTriGhe, int MaGhe, int MaPhong, DateTime? ThoiGianBaoHong, string? MoTa);
 
 public sealed record DuLieuBaoTriGhe(
     IReadOnlyList<PhongGhe> Phong, IReadOnlyList<GheKyThuat> Ghe, IReadOnlyList<PhieuBaoTriGhe> PhieuDangMo);
 
 public sealed record KetQuaDocBaoTriGhe(string MaKetQua, DuLieuBaoTriGhe? DuLieu = null);
+
+public sealed record ThongTinGhe(
+    int MaGhe, string Hang, int Cot, string LoaiGhe, string TrangThai, string TenPhong, string LoaiPhong,
+    DateTime? ThoiGianBaoHong, string? MoTa, string? NguoiBaoHong);
+
+public sealed record SuatCuaGhe(int MaSuatChieu, string TenPhim, DateTime ThoiGianBatDau, string TrangThaiGhe, int? MaVe);
+
+public sealed record ChiTietGhe(ThongTinGhe Ghe, IReadOnlyList<SuatCuaGhe> Suat);
+
+public sealed record KetQuaChiTietGhe(string MaKetQua, ChiTietGhe? DuLieu = null);
 
 public sealed record BaoHongGheRequest(string? MoTa);
 
@@ -96,6 +106,8 @@ public sealed record KetQuaBaoHongGhe(
     string MaKetQua, int SoSuatDaKhoa, IReadOnlyList<VeBiAnhHuong> VeBiAnhHuong);
 
 public sealed record KetQuaHoanTatGhe(string MaKetQua, int SoSuatDaMo = 0);
+
+public sealed record KetQuaCapNhatMoTaGhe(string MaKetQua);
 
 // ---------- Bảng giá vé (AD2) ----------
 public sealed record KetQuaDocBangGia(string MaKetQua, IReadOnlyList<DongGia> BangGia);

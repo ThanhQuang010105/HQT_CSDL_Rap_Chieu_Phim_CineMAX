@@ -90,6 +90,12 @@ public sealed class RapService(RapRepository repository)
         int maNhanVien, int maCumRap, CancellationToken cancellationToken) =>
         repository.DocBaoTriGheAsync(maNhanVien, maCumRap, cancellationToken);
 
+    public Task<KetQuaChiTietGhe> ChiTietGheAsync(
+        int maNhanVien, int maCumRap, int maGhe, CancellationToken cancellationToken) =>
+        maGhe <= 0
+            ? Task.FromResult(new KetQuaChiTietGhe("KHONG_TIM_THAY_GHE"))
+            : repository.ChiTietGheAsync(maNhanVien, maCumRap, maGhe, cancellationToken);
+
     public Task<KetQuaBaoHongGhe> BaoHongGheAsync(
         int maNhanVien, int maCumRap, int maGhe, BaoHongGheRequest request, CancellationToken cancellationToken)
     {
@@ -101,11 +107,21 @@ public sealed class RapService(RapRepository repository)
         return repository.BaoHongGheAsync(maNhanVien, maCumRap, maGhe, moTa, cancellationToken);
     }
 
+    public Task<KetQuaCapNhatMoTaGhe> CapNhatMoTaBaoTriGheAsync(
+        int maNhanVien, int maCumRap, int maGhe, BaoHongGheRequest request, CancellationToken cancellationToken)
+    {
+        var moTa = request.MoTa?.Trim();
+        if (maGhe <= 0 || moTa is not { Length: > 0 and <= 300 })
+            return Task.FromResult(new KetQuaCapNhatMoTaGhe("DU_LIEU_KHONG_HOP_LE"));
+
+        return repository.CapNhatMoTaBaoTriGheAsync(maNhanVien, maCumRap, maGhe, moTa, cancellationToken);
+    }
+
     public Task<KetQuaHoanTatGhe> HoanTatBaoTriGheAsync(
-        int maNhanVien, int maCumRap, int maBaoTriGhe, CancellationToken cancellationToken) =>
-        maBaoTriGhe <= 0
+        int maNhanVien, int maCumRap, int maGhe, CancellationToken cancellationToken) =>
+        maGhe <= 0
             ? Task.FromResult(new KetQuaHoanTatGhe("DU_LIEU_KHONG_HOP_LE"))
-            : repository.HoanTatBaoTriGheAsync(maNhanVien, maCumRap, maBaoTriGhe, cancellationToken);
+            : repository.HoanTatBaoTriGheAsync(maNhanVien, maCumRap, maGhe, cancellationToken);
 
     public Task<KetQuaDocBangGia> DocBangGiaAsync(int maNhanVien, CancellationToken cancellationToken) =>
         repository.DocBangGiaAsync(maNhanVien, cancellationToken);
