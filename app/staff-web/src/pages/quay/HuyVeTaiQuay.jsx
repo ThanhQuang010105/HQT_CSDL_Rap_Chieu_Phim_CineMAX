@@ -7,7 +7,7 @@ import useUnsavedChanges from '../../components/ui/useUnsavedChanges';
 import { docPhieu, huyVe, traCuuPhieu, xacNhanDaHoanTien } from '../../api/quay';
 import { NhanTrangThai, NutQuayLai, OTraCuu, ThongTinSuat, trangThaiPhieu } from './PhieuVe';
 import { khung, nutChinh, nutNguyHiem } from './kieu';
-import { KHOA_PHIEU_CHUYEN_HUY_VE, TIEN_MAT, dinhDangTien, khoanChoHoan, maHoaDon, ngayGio, tomTatHuyVe } from './banVe';
+import { KHOA_PHIEU_CHUYEN_HUY_VE, TIEN_MAT, dinhDangTien, khoanChoHoan, maHoaDon, monChoGiao, ngayGio, tomTatHuyVe } from './banVe';
 
 // BV8: hủy vé đã thanh toán tại quầy. Phạt tính trên từng vé từ số tiền khách thực trả (VE.TienThucTra):
 // hủy sớm / hủy muộn theo THAM_SO_HE_THONG (mặc định 20% / 100%); suất đã bắt đầu thì không hủy.
@@ -56,6 +56,7 @@ export default function HuyVeTaiQuay({ docBanNhap }) {
   const daThanhToan = phieu?.trangThaiHoaDon === 'Đã thanh toán';
   const tomTat = hoSo ? tomTatHuyVe(hoSo.ve, chon) : null;
   const choHoan = khoanChoHoan(hoSo?.ve ?? []);
+  const chuaGiao = monChoGiao(hoSo?.mon ?? []);
   // Thu bằng tiền mặt thì trả tiền mặt; ví điện tử, thẻ, QR đều hoàn về giao dịch gốc qua cổng.
   const quaCong = Boolean(phieu?.phuongThuc) && phieu.phuongThuc !== TIEN_MAT;
 
@@ -119,6 +120,13 @@ export default function HuyVeTaiQuay({ docBanNhap }) {
               <div className="mt-2"><ThongTinSuat phieu={phieu} /></div>
               {daThanhToan && <p className="mt-1 text-sm text-muted">Đã thu {dinhDangTien(phieu.soTienDaThu)} bằng {phieu.phuongThuc} lúc {ngayGio(phieu.thoiGianThanhToan)}.</p>}
               {!daThanhToan && <InlineError className="mt-3">Chỉ hủy được vé của hóa đơn đã thanh toán. Phiếu chưa thanh toán thì hủy cả phiếu ở màn hình Thanh toán.</InlineError>}
+
+              {daThanhToan && chuaGiao.length > 0 && (
+                <p className="mt-3 rounded-lg border border-line bg-canvas p-3 text-sm">
+                  <b>Món chưa giao:</b> {chuaGiao.map(m => `${m.tenMon} × ${m.soLuong}`).join(', ')}.
+                  {' '}Khách nhận tại quầy dịch vụ của rạp này bằng mã {maHoaDon(phieu.maHoaDon)}, kể cả khi vé đã hủy.
+                </p>
+              )}
 
               {daThanhToan && (
                 <fieldset className="mt-4" disabled={dangGui}>

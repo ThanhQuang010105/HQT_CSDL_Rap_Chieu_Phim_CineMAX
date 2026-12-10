@@ -6,7 +6,9 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
-    "lint": "eslint . --max-warnings 0"
+    "lint": "eslint . --max-warnings 0",
+    "test": "node --test \"tests/unit/*.test.js\"",
+    "test:coverage": "node --experimental-test-coverage \"--test-coverage-include=src/**\" --test-reporter=spec --test-reporter=lcov --test-reporter-destination=stdout --test-reporter-destination=coverage.lcov --test \"tests/unit/*.test.js\""
   },
   "dependencies": {
     "react": "^19.0.0",

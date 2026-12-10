@@ -194,7 +194,9 @@ GO
    trong giao tac cua rap: thu tuc khong tu COMMIT/ROLLBACK, loi nem len cho ben goi.
    Hoa don chua thu: huy mon kem + hoan kho DUNG MOT LAN, HOA_DON -> "Đã hủy".
    Hoa don da thu: moi ve con hieu luc cua suat mot dong HOAN_TIEN "Hủy suất (sự cố)",
-     khong phat, hoan du TienThucTra. Mon kem da thanh toan giu nguyen.
+     khong phat, hoan du TienThucTra. Khong hoan tien mon.
+     Mon "Đã thanh toán" (chua giao): giu phieu va ton kho, khach nhan bang ma hoa don cu tai dung rap.
+     Mon "Đã giao": giu nguyen.
    VE, DAT_VE va ghe do datve / rap xu ly. */
 CREATE OR ALTER PROCEDURE quay.sp_XuLyHuySuat
     @MaSuatChieu INT,

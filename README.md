@@ -53,9 +53,9 @@ GitHub Actions chạy khi mở hoặc cập nhật Pull Request vào `develop` h
 
 | Job | Kiểm tra |
 |---|---|
-| Build customer-web, Build staff-web | Cài theo lockfile, quét thư viện npm, ESLint và build hai web. Web nhân viên chạy thêm unit test và xuất LCOV. |
+| Build customer-web, Build staff-web | Cài theo lockfile, quét thư viện npm, ESLint, chạy unit test xuất LCOV và build hai web. |
 | Build and test .NET | Quét NuGet (gồm thư viện phụ thuộc gián tiếp), phân tích C#, build Release, chạy unit test và xuất Cobertura. |
-| SQL Server integration and staff E2E | Dùng SQL Server thật để kiểm tra nhập tồn đầu kỳ (QL6), bán tại quầy và giao món (DV1–DV3). Chromium chạy luồng lưu tồn và luồng lập rồi hủy phiếu trước khi thu tiền. |
+| SQL Server integration and staff E2E | Dùng SQL Server thật để kiểm tra nhập tồn đầu kỳ (QL6), bán tại quầy và giao món (DV1–DV3), lập phiếu đặt vé & giữ ghế đồng thời (TV2). Chromium chạy luồng lưu tồn và luồng lập rồi hủy phiếu trước khi thu tiền. |
 
 Lỗi lint, lỗi test và cảnh báo trong quá trình restore/build .NET làm job thất bại. Bộ phân tích backend cố định ở mức 8.0-recommended và áp dụng cho cả API, unit test và build Docker. Quét npm chặn lỗ hổng từ mức high. Tải báo cáo coverage ở mục **Artifacts** của lần chạy. Coverage hiện dùng để đo mức kiểm thử ban đầu.
 
@@ -63,6 +63,7 @@ Chạy lint và unit test từ gốc repo sau khi cài dependencies cho hai web.
 
 ~~~powershell
 npm --prefix app/customer-web run lint
+npm --prefix app/customer-web run test:coverage
 npm --prefix app/staff-web run lint
 npm --prefix app/staff-web run test:coverage
 dotnet test app/backend/CineMax.sln --configuration Release --collect "XPlat Code Coverage"
@@ -110,6 +111,7 @@ Cần .NET 8 SDK/ASP.NET Core Runtime 8, Node.js 22.13 trở lên và npm. Chạ
    3. `sql/00_contracts/02_tep_anh.sql` tạo bảng metadata ảnh Cloudflare R2 và liên kết với sản phẩm, combo và phim.
    4. `sql/00_contracts/03_thu_tuc_tep_anh.sql` cài thủ tục tra và gắn ảnh.
    5. `sql/dv/01_nhan_vien_mau_va_dang_nhap.sql` tạo dữ liệu mẫu và các stored procedure xác thực nhân viên.
+   6. `sql/rap/01_giu_ghe.sql`, `sql/rap/02_tra_ghe.sql`, `sql/datve/01_khach_hang_va_suat_mau.sql`, `sql/datve/02_tra_cuu_dat_ve.sql`, `sql/datve/03_khach_vang_lai_va_han_muc.sql`, `sql/datve/04_lap_phieu_giu_ghe.sql`, `sql/datve/05_don_dep_giu_cho_het_han.sql` cài stub giữ/trả ghế, dữ liệu khách hàng/suất mẫu và các module thủ tục đặt vé online + dọn giữ chỗ hết hạn.
 2. Kiểm tra connection string trong `app/backend/CineMax.Api/appsettings.json`. Chạy backend ở terminal riêng:
 
 ~~~powershell
@@ -222,6 +224,17 @@ Với database đã tồn tại, chạy [script nhập tồn đầu kỳ](sql/dv
 
 API `GET /api/dichvu/kho/ton-hien-tai` trả danh mục kho. API `GET /api/dichvu/kho/nhap-dau-ky` chỉ trả sản phẩm đang bán chưa có dòng tồn tại cụm rạp. API `POST /api/dichvu/kho/nhap-dau-ky` nhận `{"cacDong":[{"maSanPham":1,"soLuong":60}]}`. Cụm rạp lấy từ phiên quản lý. Nếu một dòng trong yêu cầu đã có tồn, SQL từ chối cả đợt nhập.
 
+## Đặt vé online & giữ ghế (TV2)
+
+Docker tự chạy `sql/rap/01_giu_ghe.sql`, `sql/rap/02_tra_ghe.sql` và các module `sql/datve/01_khach_hang_va_suat_mau.sql` → `05_don_dep_giu_cho_het_han.sql` → `02_tra_cuu_dat_ve.sql` → `03_khach_vang_lai_va_han_muc.sql` → `04_lap_phieu_giu_ghe.sql` khi khởi tạo database mới. Với database đã có, chạy lần lượt các file này trong SSMS (nếu cần bổ sung suất mẫu cho ngày kế tiếp, chạy `EXEC datve.sp_BoSungSuatDemo;`).
+
+Tài khoản khách hàng mẫu (mật khẩu `CineMax@123`, cookie riêng `cinemax.kh`):
+- `kh.an01` — hoạt động, có thẻ ưu đãi Sinh viên (15%).
+- `kh.binh02` — hoạt động, có thẻ ưu đãi Thành viên (5%) và 1 thẻ hết hạn.
+- `kh.khoa03` — bị khóa (dùng để kiểm tra từ chối đăng nhập).
+
+Giá ghế theo PA2 (`THAM_SO_HE_THONG`): Thường = `GiaVe`, VIP = `GiaVe + PhuThuGheVIP` (+20.000đ), Đôi = `GiaVe * HeSoGheDoi` (x2, 1 ghế Đôi tính 1 vé trong hạn mức 6 vé/ngày). API: `POST /api/auth/khach-hang/login`, `POST /api/auth/khach-hang/logout`, `GET /api/auth/khach-hang/me`, `GET /api/datve/suat-chieu`, `GET /api/datve/suat-chieu/{id}/so-do-ghe`, `GET /api/datve/the-uu-dai`, `POST /api/datve/phieu`, `PUT /api/datve/phieu/{id}/khach-vang-lai`, `GET /api/datve/phieu/{id}`.
+
 ## Báo cáo doanh thu (QL9)
 
 API `GET /api/bao-cao/doanh-thu?tuNgay=2026-11-17&denNgay=2026-11-19` nhận hai ngày định dạng `YYYY-MM-DD` và lấy cụm rạp từ phiên quản lý đang trực. Có thể truyền thêm `maCumRap` để xác nhận cụm đang lọc. Mã rạp khác phiên trả `403`.
@@ -235,7 +248,6 @@ Thêm `kemXepHang=true` để lấy `xepHang.topPhim`, `xepHang.topDichVu` và `
 Trong **Doanh thu**, chọn kỳ nhanh hoặc một khoảng ngày tùy chỉnh. KPI, biểu đồ, bảng và file CSV dùng cùng kỳ đã tải. KPI lấy thêm kỳ liền trước có cùng số ngày để so sánh. Khi giá trị kỳ trước bằng 0, thẻ hiển thị số tiền kỳ trước. Biểu đồ dùng vàng nâu cho vé và vàng thương hiệu cho dịch vụ. Dùng phím mũi tên khi focus trên một cột để xem số tiền đầy đủ.
 
 Database mới cài thủ tục qua `sql/docker-init.sql`. Với database hiện có, chạy [script báo cáo doanh thu](sql/dv/10_bao_cao_doanh_thu.sql) sau khi đã cài thủ tục xác thực nhân viên.
-
 ## SQL kiểm kê kho
 
 Database đang dùng chạy [script kiểm kê](sql/dv/09_kiem_ke.sql) sau script xác thực nhân viên và metadata ảnh. Script thêm `TON_KHO.PhienBan` kiểu `ROWVERSION`, chạy lại được. Database mới được cài qua `sql/docker-init.sql`.
@@ -343,7 +355,7 @@ WHERE OBJECT_ID(Ten) IS NULL
 - **Thanh toán** là một giao tác: sau khi khóa xong hóa đơn và phiếu mới lấy giờ hiện tại để xét hạn, kiểm tra lại đúng phiếu, ghi `THANH_TOAN`, xuất vé, bán ghế, chuyển món sang đã thanh toán. QR tại quầy là mô phỏng: nhân viên xem màn hình ngân hàng của khách rồi xác nhận. Tiền QR đến sau khi phiếu đã hết hạn hoặc đã hủy được ghi vào `HOAN_GIAO_DICH_TRE` (trạng thái `Chờ duyệt`); phiếu đã đóng thì dùng nút **Ghi nhận tiền về trễ** ở màn Thanh toán. Phần quản lý xử lý hoàn tiền trễ do thành viên khác phụ trách.
 - **Hủy phiếu hoặc hết hạn** là một giao tác: trả ghế, hủy món kèm và hoàn kho đúng một lần. Nếu `rap.sp_TraGhe` không trả `OK` hoặc trả thiếu ghế thì hoàn tác cả giao tác, phiếu giữ nguyên và trả `TRA_GHE_THAT_BAI` (job sẽ thử lại). Job nền gọi `sp_TuHuyPhieuQuaHan` mỗi `Quay:ChuKyTuHuyPhieuGiay` giây (mặc định 30, đặt 0 để tắt). Tra cứu và thanh toán cũng tự hủy phiếu quá hạn. Bấm hủy một phiếu đã quá hạn vẫn ghi `Hết hạn`.
 - **Hủy vé** tính trên từng vé từ `TienThucTra`: hủy sớm phạt `TyLePhatHuySom`, hủy muộn phạt `TyLePhatHuyMuon`. Suất đã bắt đầu thì không hủy. Hoàn tiền mặt cần bước **Xác nhận đã hoàn**. Ví, thẻ hay QR hoàn qua cổng mô phỏng. Món mua kèm không hoàn theo vé. Xác nhận hoàn chỉ ghi nhận đúng các khoản và tổng tiền đang hiện trên màn hình; khoản phát sinh sau vẫn chờ hoàn.
-- **Hủy suất hoặc chuyển phòng** (`quay.sp_XuLyHuySuat`, được gọi trong giao tác của rạp): hóa đơn chưa thu bị hủy cùng món kèm và hoàn kho đúng một lần. Vé đã thu được ghi `HOAN_TIEN` loại `Hủy suất (sự cố)`, không phạt, hoàn đủ tiền thực trả; quầy xác nhận hoàn ở màn **Hủy vé**. Món mua kèm đã thanh toán giữ nguyên.
+- **Hủy suất hoặc chuyển phòng** (`quay.sp_XuLyHuySuat`, được gọi trong giao tác của rạp): hóa đơn chưa thu bị hủy cùng món kèm và hoàn kho đúng một lần. Vé đã thu được ghi `HOAN_TIEN` loại `Hủy suất (sự cố)`, không phạt, hoàn đủ tiền thực trả; quầy xác nhận hoàn ở màn **Hủy vé**. Không hoàn tiền món: món đã thu nhưng chưa giao vẫn giữ phiếu `Đã thanh toán` và tồn kho, khách dùng mã hóa đơn cũ nhận tại đúng rạp (màn **Hủy vé** có dòng nhắc); món đã giao giữ nguyên.
 - Mọi thủ tục ghi khóa theo cùng thứ tự `HOA_DON → DAT_VE → VE/TRANG_THAI_GHE → DON_HANG_DICH_VU → TON_KHO`. Gặp deadlock hoặc hết thời gian chờ khóa, thủ tục hoàn tác và ném lỗi; API tự thử lại tối đa 3 lần, vẫn lỗi thì trả `THU_LAI`.
 
 ### API và màn hình
