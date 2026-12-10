@@ -8,7 +8,7 @@ function bamVungNen(event) {
   return event.clientX < left || event.clientX >= right || event.clientY < top || event.clientY >= bottom;
 }
 
-export default function SideDrawer({ title, subtitle, busy, onDismiss, notification, children, wide = false }) {
+export default function SideDrawer({ title, subtitle, busy, onDismiss, notification, children, wide = false, widthClass }) {
   const modal = useRef(null);
   const heading = useRef(null);
   const batDauTuNen = useRef(false);
@@ -38,7 +38,7 @@ export default function SideDrawer({ title, subtitle, busy, onDismiss, notificat
         batDauTuNen.current = false;
         if (dong && !busy) onDismiss();
       }}
-      className={"staff-drawer fixed inset-y-0 left-auto right-0 m-0 h-[100dvh] max-h-none w-full flex-col overflow-hidden bg-white text-ink shadow-xl backdrop:bg-ink/40 " + (wide ? "max-w-[560px]" : "max-w-[480px]")}>
+      className={"staff-drawer fixed inset-y-0 left-auto right-0 m-0 h-[100dvh] max-h-none w-full flex-col overflow-hidden bg-white text-ink shadow-xl backdrop:bg-ink/40 " + (widthClass ?? (wide ? "max-w-[560px]" : "max-w-[480px]"))}>
       <div className="relative z-10 flex shrink-0 items-start justify-between gap-3 border-b border-line px-5 py-4 sm:px-6">
         <div>
           <h2 ref={heading} id={titleId} tabIndex={-1} className="text-lg font-semibold">{title}</h2>

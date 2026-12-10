@@ -8,7 +8,7 @@ namespace CineMax.Api.Modules.TaiKhoan.Services;
 public enum KetQuaDangNhap { ThanhCong, SaiThongTin, TaiKhoanBiKhoa, DaNghiViec, NgoaiCa }
 
 // Thông tin đưa vào cookie đăng nhập và trả cho giao diện (GET /api/auth/me).
-public record NguoiDungDto(int MaNhanVien, string HoTen, VaiTro VaiTro, int? MaCumRap, string? TenCumRap);
+public record NguoiDungDto(int MaNhanVien, string HoTen, VaiTro VaiTro, int? MaCumRap, string? TenCumRap, int? MaPhanCong);
 
 // Thông tin khách hàng đưa vào cookie riêng cinemax.kh (GET /api/auth/khach-hang/me).
 public sealed record KhachHangDto(int MaKhachHang, string HoTen, string TenDangNhap, string? DienThoai, string? Email);
@@ -37,10 +37,8 @@ public partial class AuthService(TaiKhoanRepository repository)
         if (Chuan(tk.TrangThaiTaiKhoan) == "Khóa") return (KetQuaDangNhap.TaiKhoanBiKhoa, null, null);
         if (Chuan(tk.TrangThai) == "Nghỉ việc") return (KetQuaDangNhap.DaNghiViec, null, null);
 
-        var vaiTro = LayVaiTro(tk.LoaiNV);
-        if (vaiTro is null) return (KetQuaDangNhap.SaiThongTin, null, null);
-
-        if (vaiTro != VaiTro.QuanTri && tk.MaCumRap is null)
+        var isAdmin = Chuan(tk.LoaiNV) == "Quản trị hệ thống";
+        if (!isAdmin && tk.MaPhanCong is null)
         {
             var message = tk.BatDauSapToi is DateTime start && tk.KetThucSapToi is DateTime end
                 ? FormattableString.Invariant($"Chưa tới ca. Lịch trực sắp tới của bạn: {start:HH:mm}–{end:HH:mm} ngày {start:dd/MM/yyyy} tại {tk.RapSapToi}.")
@@ -48,8 +46,12 @@ public partial class AuthService(TaiKhoanRepository repository)
             return (KetQuaDangNhap.NgoaiCa, null, message);
         }
 
+        var vaiTro = isAdmin ? VaiTro.QuanTri : LayVaiTro(tk.LoaiNghiepVu ?? "");
+        if (vaiTro is null)
+            return (KetQuaDangNhap.NgoaiCa, null, "Ca trực chưa có vị trí làm việc hợp lệ. Vui lòng liên hệ quản lý.");
+
         return (KetQuaDangNhap.ThanhCong,
-            new NguoiDungDto(tk.MaNhanVien, tk.HoTen, vaiTro.Value, tk.MaCumRap, tk.TenCumRap), null);
+            new NguoiDungDto(tk.MaNhanVien, tk.HoTen, vaiTro.Value, tk.MaCumRap, tk.TenCumRap, tk.MaPhanCong), null);
     }
 
     public async Task<(KetQuaDangNhap KetQua, KhachHangDto? KhachHang)> DangNhapKhachHangAsync(
@@ -69,13 +71,13 @@ public partial class AuthService(TaiKhoanRepository repository)
             new KhachHangDto(kh.MaKhachHang, kh.HoTen, kh.TenDangNhap, kh.DienThoai, kh.Email));
     }
 
-    // NHAN_VIEN.LoaiNV -> vai trò. Thu ngân là nhân viên Bán vé (ChucVu), không phải loại riêng.
-    public static VaiTro? LayVaiTro(string loaiNV) => Chuan(loaiNV) switch
+    public static VaiTro? LayVaiTro(string loaiNghiepVu) => Chuan(loaiNghiepVu) switch
     {
         "Quản lý" => VaiTro.QuanLy,
         "Bán vé" => VaiTro.BanVe,
         "Dịch vụ" => VaiTro.DichVu,
         "Kỹ thuật" => VaiTro.KyThuat,
+        "Soát vé" or "Soát vé và sảnh" => VaiTro.SoatVe,
         "Quản trị hệ thống" => VaiTro.QuanTri,
         _ => null
     };
@@ -87,6 +89,7 @@ public partial class AuthService(TaiKhoanRepository repository)
         VaiTro.BanVe or VaiTro.ThuNgan => "Nhân viên bán vé",
         VaiTro.DichVu => "Nhân viên dịch vụ",
         VaiTro.KyThuat => "Nhân viên kỹ thuật",
+        VaiTro.SoatVe => "Nhân viên soát vé và sảnh",
         VaiTro.QuanTri => "Quản trị viên",
         _ => vaiTro.ToString()
     };

@@ -160,75 +160,8 @@ WHERE @MaQuanLy2 IS NOT NULL
                   WHERE x.MaNhanVien = nv.MaNhanVien AND x.NgayBatDau = CONVERT(DATE, d.TuNgay, 23));
 GO
 
-CREATE OR ALTER FUNCTION dv.fn_CaHienTaiHoacSapToi(@MaNhanVien int, @LucNay datetime2(7))
-RETURNS TABLE
-AS
-RETURN (
-    SELECT TOP (1) c.MaCumRap, c.TenCumRap, gio.BatDau, gio.KetThuc
-    FROM PHAN_CONG_CA p
-    JOIN CA_LAM ca ON ca.MaCa = p.MaCa
-    JOIN CUM_RAP c ON c.MaCumRap = p.MaCumRap
-    CROSS APPLY (VALUES (
-        DATEADD(day, DATEDIFF(day, '19000101', p.NgayLam), CAST(ca.GioBatDau AS datetime2)),
-        DATEADD(day, DATEDIFF(day, '19000101', p.NgayLam)
-                     + CASE WHEN ca.GioKetThuc < ca.GioBatDau THEN 1 ELSE 0 END,
-                CAST(ca.GioKetThuc AS datetime2))
-    )) gio(BatDau, KetThuc)
-    WHERE p.MaNhanVien = @MaNhanVien AND p.TrangThai = N'Đã phân công'
-      AND p.NgayLam >= DATEADD(day, -1, CONVERT(date, @LucNay))
-      AND gio.KetThuc > @LucNay
-    ORDER BY CASE WHEN gio.BatDau <= @LucNay THEN 0 ELSE 1 END,
-             CASE WHEN gio.BatDau <= @LucNay THEN gio.BatDau END DESC,
-             gio.BatDau, p.MaPhanCong
-);
-GO
-
-/* ---------- 5. SP dang nhap nhan vien (backend goi, khong viet SQL inline) ----------
-   Tra ve toi da 1 dong: thong tin tai khoan + chuoi bam mat khau + ca dang truc hoac ca sap toi gan nhat.
-   Viec so khop mat khau do backend lam (AuthService), SP khong tra ve mat khau ro. */
-CREATE OR ALTER PROCEDURE dv.sp_LayTaiKhoanNhanVien
-    @TenDangNhap VARCHAR(50)
-AS
-BEGIN
-    SET NOCOUNT ON;
-
-    DECLARE @LucNay datetime2(7) = CONVERT(datetime2(7), SYSUTCDATETIME() AT TIME ZONE 'UTC' AT TIME ZONE 'SE Asia Standard Time');
-
-    SELECT nv.MaNhanVien, nv.HoTen, nv.LoaiNV, nv.ChucVu,
-           nv.TrangThai, nv.TrangThaiTaiKhoan, nv.MatKhauMaHoa,
-           CASE WHEN lich.BatDau <= @LucNay THEN lich.MaCumRap END AS MaCumRap,
-           CASE WHEN lich.BatDau <= @LucNay THEN lich.TenCumRap END AS TenCumRap,
-           CASE WHEN lich.BatDau > @LucNay THEN lich.BatDau END AS BatDauSapToi,
-           CASE WHEN lich.BatDau > @LucNay THEN lich.KetThuc END AS KetThucSapToi,
-           CASE WHEN lich.BatDau > @LucNay THEN lich.TenCumRap END AS RapSapToi
-    FROM NHAN_VIEN nv
-    OUTER APPLY dv.fn_CaHienTaiHoacSapToi(nv.MaNhanVien, @LucNay) lich
-    WHERE nv.TenDangNhap = @TenDangNhap;
-END
-GO
-
 /* ---------- 6. Kiem tra nhanh (khong in chuoi bam) ---------- */
 SELECT MaNhanVien, TenDangNhap, HoTen, LoaiNV, ChucVu, TrangThai, TrangThaiTaiKhoan
 FROM NHAN_VIEN
 ORDER BY MaNhanVien;
-GO
-
-CREATE OR ALTER PROCEDURE dv.sp_KiemTraPhienNhanVien
-    @MaNhanVien INT,
-    @MaCumRap INT = NULL
-AS
-BEGIN
-    SET NOCOUNT ON;
-    DECLARE @LucNay datetime2(7) = CONVERT(datetime2(7), SYSUTCDATETIME() AT TIME ZONE 'UTC' AT TIME ZONE 'SE Asia Standard Time');
-
-    SELECT CAST(1 AS bit) AS HopLe, nv.LoaiNV
-    FROM dbo.NHAN_VIEN nv
-    WHERE nv.MaNhanVien = @MaNhanVien
-      AND nv.TrangThai = N'Đang làm'
-      AND nv.TrangThaiTaiKhoan = N'Hoạt động'
-      AND (nv.LoaiNV = N'Quản trị hệ thống' OR EXISTS (
-          SELECT 1 FROM dv.fn_CaHienTaiHoacSapToi(nv.MaNhanVien, @LucNay) ca
-          WHERE ca.BatDau <= @LucNay AND ca.MaCumRap = @MaCumRap
-      ));
-END
 GO
