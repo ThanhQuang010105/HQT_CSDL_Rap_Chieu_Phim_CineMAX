@@ -3,8 +3,8 @@ import staffFetch from './staffFetch';
 // Gọi API quầy bán vé (/api/quay) và ưu đãi (/api/quay/uu-dai).
 // Lỗi nghiệp vụ trả về { maKetQua, message, chiTiet, duLieu }: giữ nguyên để màn hình
 // xử lý từng mã (vd. TY_LE_GIAM_DA_DOI kèm tỷ lệ mới, GHE_DA_CO_NGUOI kèm ghế trùng).
-async function goi(duongDan, { method = 'GET', body, signal, quyen = 'bán vé' } = {}) {
-  const response = await staffFetch(`/api/quay/${duongDan}`, {
+async function goi(duongDan, { method = 'GET', body, signal, quyen = 'bán vé', goc = '/api/quay/' } = {}) {
+  const response = await staffFetch(`${goc}${duongDan}`, {
     method,
     headers: body ? { 'Content-Type': 'application/json' } : undefined,
     body: body ? JSON.stringify(body) : undefined,
@@ -65,6 +65,15 @@ export const huyPhieu = maHoaDon => POST(`phieu/${maHoaDon}/huy`);
 export const huyVe = (maHoaDon, danhSachVe) => POST(`phieu/${maHoaDon}/huy-ve`, { danhSachVe });
 export const xacNhanDaHoanTien = (maHoaDon, { danhSachHoanTien, tongTien }) =>
   POST(`phieu/${maHoaDon}/xac-nhan-hoan-tien`, { danhSachHoanTien, tongTien });
+
+// ---------- Xin nghỉ phép (/api/nghi-phep, dùng chung mọi vai trò ca trừ Quản lý) ----------
+// Chỉ đơn của chính nhân viên đang đăng nhập; quản lý duyệt ở màn Duyệt đơn nghỉ phép.
+const goiNghiPhep = (options = {}, duongDan = 'nghi-phep') => goi(duongDan, { ...options, goc: '/api/', quyen: 'xin nghỉ phép' });
+export const layDonNghiPhep = signal => goiNghiPhep({ signal });
+export const guiDonNghiPhep = ({ ngayBatDau, ngayKetThuc, lyDo }) =>
+  goiNghiPhep({ method: 'POST', body: { ngayBatDau, ngayKetThuc, lyDo: lyDo?.trim() || null } });
+// Thu hồi đơn đang chờ duyệt của chính mình; đơn được giữ lại với trạng thái Đã thu hồi.
+export const thuHoiDonNghiPhep = maDonNghiPhep => goiNghiPhep({ method: 'POST', body: {} }, `nghi-phep/${maDonNghiPhep}/thu-hoi`);
 
 // ---------- QL10: ưu đãi (vai trò Quản lý) ----------
 const goiUuDai = (duongDan, options = {}) => goi(`uu-dai/${duongDan}`, { ...options, quyen: 'quản lý ưu đãi' });

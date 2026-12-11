@@ -131,6 +131,23 @@ namespace CineMax.Api.Modules.Quay.Repositories
                  new("@TongTienDaDoiChieu", SqlDbType.Decimal) { Precision = 18, Scale = 2, Value = tongTien },
                  SoNguyen("@MaNhanVien", maNhanVien), SoNguyen("@MaCumRap", maCumRap)], ct);
 
+        // ---------- Xin nghỉ phép ----------
+        public virtual Task<KetQuaThuTuc> GuiDonNghiPhepAsync(
+            int maNhanVien, int maCumRap, DateOnly ngayBatDau, DateOnly ngayKetThuc, string? lyDo, CancellationToken ct) =>
+            GoiAsync("quay.sp_GuiDonNghiPhep",
+                [SoNguyen("@MaNhanVien", maNhanVien),
+                 SoNguyen("@MaCumRap", maCumRap),
+                 Ngay("@NgayBatDau", ngayBatDau),
+                 Ngay("@NgayKetThuc", ngayKetThuc),
+                 new("@LyDo", SqlDbType.NVarChar, 1000) { Value = ChuoiHoacNull(lyDo) }], ct);
+
+        public virtual Task<KetQuaThuTuc> LayDonNghiPhepCuaToiAsync(int maNhanVien, int maCumRap, CancellationToken ct) =>
+            GoiAsync("quay.sp_LayDonNghiPhepCuaToi", [SoNguyen("@MaNhanVien", maNhanVien), SoNguyen("@MaCumRap", maCumRap)], ct);
+
+        public virtual Task<KetQuaThuTuc> ThuHoiDonNghiPhepAsync(int maNhanVien, int maCumRap, int maDonNghiPhep, CancellationToken ct) =>
+            GoiAsync("quay.sp_ThuHoiDonNghiPhep",
+                [SoNguyen("@MaNhanVien", maNhanVien), SoNguyen("@MaCumRap", maCumRap), SoNguyen("@MaDonNghiPhep", maDonNghiPhep)], ct);
+
         // ---------- QL10 ----------
         public virtual Task<KetQuaThuTuc> LayDanhSachLoaiTheAsync(CancellationToken ct) =>
             GoiAsync("quay.sp_LayDanhSachLoaiThe", [], ct);

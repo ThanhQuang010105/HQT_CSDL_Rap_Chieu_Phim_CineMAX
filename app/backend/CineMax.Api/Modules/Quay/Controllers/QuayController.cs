@@ -186,6 +186,8 @@ namespace CineMax.Api.Modules.Quay.Controllers
             return this.PhanHoi(kq, k => k.DongDau!);
         }
 
+        // Xin nghỉ phép đã chuyển sang NghiPhepController (api/nghi-phep) để mọi vai trò ca dùng chung.
+
         internal static object HoSoPhieu(KetQuaThuTuc kq) => new { phieu = kq.DongDau, ve = kq.Bang(1), mon = kq.Bang(2) };
 
         private bool LayPhien(out int maNhanVien, out int maCumRap)

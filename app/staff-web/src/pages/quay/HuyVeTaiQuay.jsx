@@ -98,9 +98,9 @@ export default function HuyVeTaiQuay({ docBanNhap }) {
   }
 
   return (
-    <div className="pt-3">
+    <div className="quay-vung pt-3">
       <NutQuayLai />
-      <h2 className="mb-1 text-2xl font-bold tracking-tight">Hủy vé tại quầy</h2>
+      <h2 className="mb-1 text-2xl font-semibold tracking-tight">Hủy vé tại quầy</h2>
       <p className="mb-4 text-sm text-muted">Phí hủy (hủy sớm / hủy muộn theo tham số hệ thống) tính trên số tiền khách thực trả của từng vé; suất đã bắt đầu thì không hủy. Món mua kèm đã thanh toán không hoàn theo vé.</p>
       <div className="grid gap-4 xl:grid-cols-[20rem_minmax(0,1fr)]">
         <section className={`${khung} self-start p-4`}>
