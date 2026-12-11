@@ -24,7 +24,7 @@ public sealed class RapRepository
         await SangTapKeTiepAsync(reader, cancellationToken);
         var phim = new List<PhimLapLich>();
         while (await reader.ReadAsync(cancellationToken))
-            phim.Add(new(reader.GetInt32(0), reader.GetString(1), reader.GetInt32(2)));
+            phim.Add(new(reader.GetInt32(0), reader.GetString(1), reader.GetInt32(2), reader.GetInt32(3)));
 
         await SangTapKeTiepAsync(reader, cancellationToken);
         var phong = new List<PhongLapLich>();
@@ -104,7 +104,7 @@ public sealed class RapRepository
         while (await reader.ReadAsync(cancellationToken))
             cacSuat.Add(new(
                 reader.GetInt32(0), reader.GetString(1), reader.GetString(2),
-                reader.GetDateTime(3), reader.GetDateTime(4), reader.GetInt32(5)));
+                reader.GetDateTime(3), reader.GetDateTime(4), reader.GetInt32(5), reader.GetInt32(6), reader.GetString(7)));
 
         await SangTapKeTiepAsync(reader, cancellationToken);
         var phong = new List<PhongThayThe>();

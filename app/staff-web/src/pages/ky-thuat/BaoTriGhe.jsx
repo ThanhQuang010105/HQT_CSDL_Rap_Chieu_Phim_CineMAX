@@ -189,6 +189,9 @@ export default function BaoTriGhe() {
   const [ketQua, setKetQua] = useState(null); // kết quả lần báo hỏng gần nhất
   const [chiTiet, setChiTiet] = useState(null); // { maGhe, data } của ghế bảo trì đang chọn
   const [loiChiTiet, setLoiChiTiet] = useState('');
+  const [timGhe, setTimGhe] = useState('');
+  const [loiTimGhe, setLoiTimGhe] = useState('');
+  const [locPhongBaoTri, setLocPhongBaoTri] = useState(''); // '' = cả cụm rạp
   const dongThongBao = useCallback(() => setThongBao(''), []);
 
   useEffect(() => {
@@ -220,9 +223,10 @@ export default function BaoTriGhe() {
   const hang = [...new Set(gheCuaPhong.map(item => item.hang))];
   const ghe = gheCuaPhong.find(item => item.maGhe === maGhe);
   const gheHoatDong = ghe?.trangThai === 'Bảo trì' ? null : ghe;
-  // Ghế bảo trì đang chọn lên đầu danh sách.
-  const phieuCuaPhong = duLieu.phieuDangMo
-    .filter(item => item.maPhong === phong?.maPhong)
+  const tenPhongCua = ma => duLieu.phong.find(item => item.maPhong === ma)?.tenPhong ?? '';
+  // Ghế hỏng của cả cụm rạp, lọc theo phòng; ghế đang chọn lên đầu.
+  const gheBaoTri = duLieu.phieuDangMo
+    .filter(item => !locPhongBaoTri || item.maPhong === Number(locPhongBaoTri))
     .sort((a, b) => (b.maGhe === maGhe) - (a.maGhe === maGhe));
 
   function chonGhe(ma) {
@@ -235,6 +239,27 @@ export default function BaoTriGhe() {
   function chonPhong(ma) {
     setMaPhong(ma);
     chonGhe(null);
+    setLoiTimGhe('');
+  }
+
+  // Chọn ghế ở phòng khác thì chuyển sơ đồ sang phòng đó.
+  function chonGheBaoTri(item) {
+    setMaPhong(item.maPhong);
+    chonGhe(item.maGhe);
+  }
+
+  function timVaChonGhe(event) {
+    event.preventDefault();
+    const ma = timGhe.trim().toUpperCase().replace(/\s+/g, '');
+    if (!ma) return;
+    const thay = gheCuaPhong.find(item => tenGhe(item) === ma);
+    if (!thay) {
+      setLoiTimGhe(`${phong.tenPhong} không có ghế ${ma}.`);
+      return;
+    }
+    setLoiTimGhe('');
+    chonGhe(thay.maGhe);
+    document.getElementById(`ghe-${thay.maGhe}`)?.scrollIntoView({ block: 'nearest', inline: 'center' });
   }
 
   async function thucHien(viec) {
@@ -338,12 +363,24 @@ export default function BaoTriGhe() {
           <Card className="min-w-0 !p-5 lg:col-span-7">
             <h3 className="mb-3 text-base font-bold">Sơ đồ ghế · {phong.tenPhong}</h3>
             {loiTai && <InlineError className="mb-3">{loiTai}</InlineError>}
-            <label className="mb-4 block max-w-60">
-              <span className={kieuNhan}>Phòng chiếu</span>
-              <select className={kieuO} value={phong.maPhong} onChange={event => chonPhong(Number(event.target.value))}>
-                {duLieu.phong.map(item => <option key={item.maPhong} value={item.maPhong}>{item.tenPhong} · {item.loaiPhong}</option>)}
-              </select>
-            </label>
+            <div className="mb-4 flex flex-wrap items-end gap-3">
+              <label className="block w-60 max-w-full">
+                <span className={kieuNhan}>Phòng chiếu</span>
+                <select className={kieuO} value={phong.maPhong} onChange={event => chonPhong(Number(event.target.value))}>
+                  {duLieu.phong.map(item => <option key={item.maPhong} value={item.maPhong}>{item.tenPhong} · {item.loaiPhong}</option>)}
+                </select>
+              </label>
+              <form role="search" onSubmit={timVaChonGhe} className="flex items-end gap-2">
+                <label className="block w-32">
+                  <span className={kieuNhan}>Tìm ghế</span>
+                  <input type="search" className={kieuO} value={timGhe} placeholder="VD: E7" maxLength={4}
+                    aria-invalid={Boolean(loiTimGhe)} aria-describedby={loiTimGhe ? 'loi-tim-ghe' : undefined}
+                    onChange={event => { setTimGhe(event.target.value); setLoiTimGhe(''); }} />
+                </label>
+                <button type="submit" className="min-h-11 rounded-lg border border-line bg-white px-3 text-sm font-semibold text-ink hover:bg-canvas">Tìm</button>
+              </form>
+            </div>
+            {loiTimGhe && <p id="loi-tim-ghe" role="alert" className="-mt-2 mb-3 text-xs font-medium text-danger">{loiTimGhe}</p>}
             <div className="mb-5 flex flex-wrap items-center gap-5 text-xs text-muted">
               <ChuGiai kieu="border-line bg-white">Thường</ChuGiai>
               <ChuGiai kieu="border-amber-300 bg-amber-50">VIP</ChuGiai>
@@ -361,7 +398,7 @@ export default function BaoTriGhe() {
                     const hong = item.trangThai === 'Bảo trì';
                     const dangChon = item.maGhe === maGhe;
                     return (
-                      <button key={item.maGhe} type="button" aria-pressed={dangChon}
+                      <button key={item.maGhe} id={`ghe-${item.maGhe}`} type="button" aria-pressed={dangChon}
                         aria-label={`Ghế ${tenGhe(item)}, ${item.loaiGhe}, ${hong ? 'đang bảo trì' : 'hoạt động'}`}
                         onClick={() => chonGhe(item.maGhe)} style={hong ? SOC : undefined}
                         className={'h-8 rounded border text-[10px] font-semibold '
@@ -385,22 +422,29 @@ export default function BaoTriGhe() {
             <Card className="!p-5">{theTrenPhai()}</Card>
 
             <Card className="!p-5">
-              <h3 className="mb-3 text-base font-bold">Ghế đang bảo trì</h3>
+              <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                <h3 className="text-base font-bold">Ghế đang bảo trì ({duLieu.phieuDangMo.length})</h3>
+                <select aria-label="Lọc ghế bảo trì theo phòng" className={kieuOQuanLy + ' !min-h-9 text-xs'}
+                  value={locPhongBaoTri} onChange={event => setLocPhongBaoTri(event.target.value)}>
+                  <option value="">Cả cụm rạp</option>
+                  {duLieu.phong.map(item => <option key={item.maPhong} value={item.maPhong}>{item.tenPhong}</option>)}
+                </select>
+              </div>
               {!ghe && loiLuu && <InlineError className="mb-3">{loiLuu}</InlineError>}
-              <div className="overflow-x-auto">
+              <div className="max-h-96 overflow-auto">
                 <table className="w-full text-left text-xs">
-                  <DauBang cot={['Ghế', 'Báo hỏng lúc', 'Trạng thái', '']} />
+                  <DauBang cot={['Ghế', 'Phòng', 'Báo hỏng lúc', '']} />
                   <tbody className="divide-y divide-line">
-                    {phieuCuaPhong.map(item => {
-                      const gheHong = gheCuaPhong.find(g => g.maGhe === item.maGhe);
+                    {gheBaoTri.map(item => {
+                      const gheHong = duLieu.ghe.find(g => g.maGhe === item.maGhe);
                       const ten = gheHong ? tenGhe(gheHong) : String(item.maGhe);
                       const dangChon = item.maGhe === maGhe;
                       return (
-                        <tr key={item.maGhe} onClick={() => chonGhe(item.maGhe)}
+                        <tr key={item.maGhe} onClick={() => chonGheBaoTri(item)}
                           className={'cursor-pointer ' + (dangChon ? 'bg-blue-50' : 'hover:bg-canvas')}>
                           <td className={'px-3 py-3 font-bold ' + (dangChon ? 'border-l-4 border-brand' : '')}>{ten}</td>
-                          <td className="px-3 py-3 tabular-nums">{ngayGioNgan(item.thoiGianBaoHong)}</td>
-                          <td className="px-3 py-3"><span className={kieuNhanVang}>Đang bảo trì</span></td>
+                          <td className="whitespace-nowrap px-3 py-3">{tenPhongCua(item.maPhong)}</td>
+                          <td className="whitespace-nowrap px-3 py-3 tabular-nums">{ngayGioNgan(item.thoiGianBaoHong)}</td>
                           <td className="px-3 py-3 text-right">
                             <button type="button" disabled={dangLuu}
                               onClick={event => { event.stopPropagation(); hoanTat(item.maGhe, ten); }}
@@ -412,7 +456,11 @@ export default function BaoTriGhe() {
                   </tbody>
                 </table>
               </div>
-              {!phieuCuaPhong.length && <p role="status" className="px-3 py-5 text-xs text-muted">Chưa có ghế nào đang bảo trì.</p>}
+              {!gheBaoTri.length && (
+                <p role="status" className="px-3 py-5 text-xs text-muted">
+                  {duLieu.phieuDangMo.length ? 'Phòng này không có ghế nào đang bảo trì.' : 'Chưa có ghế nào đang bảo trì.'}
+                </p>
+              )}
             </Card>
           </div>
         </div>

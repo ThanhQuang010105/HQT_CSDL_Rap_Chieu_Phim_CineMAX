@@ -279,15 +279,17 @@ BEGIN
         BatDau DATETIME2(0), KetThuc DATETIME2(0)
     );
     INSERT INTO @Suat
-    SELECT TOP (100) sc.MaSuatChieu, pc.MaPhong, pc.LoaiPhong, sc.ThoiGianBatDau, sc.ThoiGianKetThuc
+    -- Suat cua phong dang Bao tri lay truoc de khong bi gioi han TOP cat mat.
+    SELECT TOP (300) sc.MaSuatChieu, pc.MaPhong, pc.LoaiPhong, sc.ThoiGianBatDau, sc.ThoiGianKetThuc
     FROM dbo.SUAT_CHIEU sc
     JOIN dbo.PHONG_CHIEU pc ON pc.MaPhong = sc.MaPhong
     WHERE pc.MaCumRap = @MaCumRap AND sc.TrangThai = N'Mở bán' AND sc.ThoiGianKetThuc > @LucNay
-    ORDER BY sc.ThoiGianBatDau, pc.TenPhong;
+    ORDER BY CASE WHEN pc.TrangThai = N'Bảo trì' THEN 0 ELSE 1 END, sc.ThoiGianBatDau, pc.TenPhong;
 
     SELECT s.MaSuatChieu, pc.TenPhong, p.TenPhim, s.BatDau, s.KetThuc,
            (SELECT COUNT(*) FROM dbo.VE v
-            WHERE v.MaSuatChieu = s.MaSuatChieu AND v.TrangThai IN (N'Chưa xuất', N'Đã xuất')) AS SoVe
+            WHERE v.MaSuatChieu = s.MaSuatChieu AND v.TrangThai IN (N'Chưa xuất', N'Đã xuất')) AS SoVe,
+           pc.MaPhong, pc.TrangThai AS TrangThaiPhong
     FROM @Suat s
     JOIN dbo.SUAT_CHIEU sc ON sc.MaSuatChieu = s.MaSuatChieu
     JOIN dbo.PHONG_CHIEU pc ON pc.MaPhong = sc.MaPhong

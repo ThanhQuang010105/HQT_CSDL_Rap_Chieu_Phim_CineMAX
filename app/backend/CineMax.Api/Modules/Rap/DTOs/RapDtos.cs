@@ -3,7 +3,7 @@
 // =============================================================
 namespace CineMax.Api.Modules.Rap.DTOs;
 
-public sealed record PhimLapLich(int MaPhim, string TenPhim, int ThoiLuong);
+public sealed record PhimLapLich(int MaPhim, string TenPhim, int ThoiLuong, int GioiHanTuoi);
 
 public sealed record PhongLapLich(int MaPhong, string TenPhong, string LoaiPhong, string TrangThai);
 
@@ -35,7 +35,7 @@ public sealed record KetQuaTaoSuatChieu(
 // ---------- Sự cố suất chiếu (QL13, QL14) ----------
 public sealed record SuatSapChieu(
     int MaSuatChieu, string TenPhong, string TenPhim,
-    DateTime ThoiGianBatDau, DateTime ThoiGianKetThuc, int SoVe);
+    DateTime ThoiGianBatDau, DateTime ThoiGianKetThuc, int SoVe, int MaPhong, string TrangThaiPhong);
 
 public sealed record PhongThayThe(int MaSuatChieu, int MaPhong, string TenPhong, string LoaiPhong, int SoGhe);
 

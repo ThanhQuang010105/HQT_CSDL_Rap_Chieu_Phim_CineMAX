@@ -42,6 +42,7 @@ export default function PhongChieu() {
   const [lanTai, setLanTai] = useState(0);
   const [maPhong, setMaPhong] = useState(null);
   const [maPhieu, setMaPhieu] = useState(null);
+  const [locTrangThai, setLocTrangThai] = useState('');
   const [thietBi, setThietBi] = useState(THIET_BI[0]);
   const [batDau, setBatDau] = useState(''); // để trống = thời điểm bấm lưu
   const [moTa, setMoTa] = useState('');
@@ -63,6 +64,8 @@ export default function PhongChieu() {
 
   const phong = duLieu.phong.find(item => item.maPhong === maPhong) ?? duLieu.phong[0];
   const phieuCuaPhong = duLieu.phieuDangMo.filter(item => item.maPhong === phong?.maPhong);
+  const phongHienThi = duLieu.phong.filter(item => !locTrangThai || item.trangThai === locTrangThai);
+  const demTrangThai = trangThai => duLieu.phong.filter(item => item.trangThai === trangThai).length;
   const phieu = phieuCuaPhong.find(item => item.maBaoTriPhong === maPhieu) ?? phieuCuaPhong[0];
 
   function chonPhong(ma) {
@@ -130,11 +133,21 @@ export default function PhongChieu() {
         <Card className="min-w-0 !p-5 lg:col-span-7">
           <h3 className="mb-3 text-base font-bold">Danh sách phòng chiếu</h3>
           {loiTai && <InlineError className="mb-3">{loiTai}</InlineError>}
+          <div role="group" aria-label="Lọc danh sách phòng" className="mb-3 flex flex-wrap gap-2">
+            {[['', 'Tất cả', duLieu.phong.length], ...TRANG_THAI.map(trangThai => [trangThai, trangThai, demTrangThai(trangThai)])]
+              .map(([giaTri, nhan, so]) => (
+                <button key={nhan} type="button" aria-pressed={locTrangThai === giaTri} onClick={() => setLocTrangThai(giaTri)}
+                  className={'rounded-full border px-3 py-1 text-xs font-semibold ' +
+                    (locTrangThai === giaTri ? 'border-brand bg-brand text-white' : 'border-line bg-white text-ink hover:bg-canvas')}>
+                  {nhan} ({so})
+                </button>
+              ))}
+          </div>
           <div className="overflow-x-auto">
             <table className="w-full text-left text-sm">
               <DauCot cot={['Phòng', 'Loại phòng', 'Số ghế', 'Trạng thái', 'Suất kế tiếp']} />
               <tbody className="divide-y divide-line">
-                {duLieu.phong.map(item => (
+                {phongHienThi.map(item => (
                   <tr key={item.maPhong} onClick={() => chonPhong(item.maPhong)}
                     className={'cursor-pointer ' + (item.maPhong === phong?.maPhong ? 'bg-blue-50' : 'hover:bg-canvas')}>
                     <td className="whitespace-nowrap px-3 py-3 font-semibold">
@@ -150,7 +163,11 @@ export default function PhongChieu() {
                 ))}
               </tbody>
             </table>
-            {!duLieu.phong.length && <p role="status" className="px-3 py-6 text-center text-sm text-muted">Cụm rạp chưa có phòng chiếu.</p>}
+            {!phongHienThi.length && (
+              <p role="status" className="px-3 py-6 text-center text-sm text-muted">
+                {duLieu.phong.length ? `Không có phòng nào ở trạng thái ${locTrangThai}.` : 'Cụm rạp chưa có phòng chiếu.'}
+              </p>
+            )}
           </div>
 
           <h3 className="mb-3 mt-6 text-base font-bold">Phiếu bảo trì đang mở</h3>

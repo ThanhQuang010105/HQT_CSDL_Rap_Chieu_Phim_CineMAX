@@ -3,11 +3,18 @@ import { docDuLieuLapLich, docLichChieuNgay, taoSuatChieu } from '../../api/lich
 import Card from '../../components/Card';
 import InlineError from '../../components/ui/InlineError';
 import Toast from '../../components/ui/Toast';
+import ChonPhim from './lich-chieu/ChonPhim';
 import SuCoSuatChieu from './lich-chieu/SuCoSuatChieu';
-import { gioCua, locBangGia, ngoaiGioMoCua, sangGio, timSuatTrung, tinhKhoangSuat } from './lich-chieu/tinhLich';
+import {
+  gioCua, gioTrongKeTiep, locBangGia, locSuat, ngoaiGioMoCua, sangGio, timSuatTrung, tinhKhoangSuat,
+} from './lich-chieu/tinhLich';
 import { dinhDangSo, kieuNutChinh, kieuNutPhu, kieuOQuanLy } from './kho/giaoDienKho';
 
 const homNayVietNam = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Ho_Chi_Minh' }).format(new Date());
+// "YYYY-MM-DDTHH:mm" theo giờ Việt Nam.
+const bayGioVietNam = () => new Intl.DateTimeFormat('sv-SE', {
+  timeZone: 'Asia/Ho_Chi_Minh', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit',
+}).format(new Date()).replace(' ', 'T');
 const kieuNhan = 'mb-1.5 block text-xs font-semibold text-ink';
 const kieuO = kieuOQuanLy + ' w-full';
 const kieuOChiDoc = kieuO + ' cursor-not-allowed !bg-canvas text-muted';
@@ -31,6 +38,10 @@ function ChonCumRap({ tenCumRap }) {
 
 export default function LichChieu({ user }) {
   const [tab, setTab] = useState('lap-lich');
+  const [suatCanXuLy, setSuatCanXuLy] = useState(null); // mở tab sự cố tại suất này
+  const [locPhong, setLocPhong] = useState('');
+  const [timPhim, setTimPhim] = useState('');
+  const [ghiChuGio, setGhiChuGio] = useState('');
   const [duLieu, setDuLieu] = useState(null);
   const [loiTai, setLoiTai] = useState('');
   const [ngay, setNgay] = useState(homNayVietNam);
@@ -77,6 +88,18 @@ export default function LichChieu({ user }) {
       : '';
   const duThongTin = phim && phong && giaChon && khoang;
   const coTheTao = duThongTin && !loiGio && !dangTaiLich && !dangLuu && phong.trangThai !== 'Bảo trì';
+  const suatHienThi = locSuat(cacSuat, { tuKhoa: timPhim, maPhong: locPhong });
+  const bayGio = bayGioVietNam();
+
+  function dienGioTrong() {
+    const phut = gioTrongKeTiep(cacSuat, phong.maPhong, ngay, duLieu.thamSo, bayGio, phim?.thoiLuong);
+    if (phut === null) {
+      setGhiChuGio(`${phong.tenPhong} không còn giờ trống${phim ? ' đủ cho phim này' : ''} trước giờ đóng cửa ngày đã chọn.`);
+      return;
+    }
+    setGio(sangGio(phut));
+    setGhiChuGio('');
+  }
 
   function lamMoi() {
     setMaPhim('');
@@ -84,6 +107,7 @@ export default function LichChieu({ user }) {
     setMaGia('');
     setGio('');
     setLoiLuu('');
+    setGhiChuGio('');
   }
 
   async function luu(event) {
@@ -110,7 +134,8 @@ export default function LichChieu({ user }) {
   }
 
   // Quay lại tab lập lịch thì tải lại lịch: suất có thể vừa bị hủy hoặc đổi phòng.
-  const veLapLich = () => { setLanTai(lan => lan + 1); setTab('lap-lich'); };
+  const veLapLich = () => { setLanTai(lan => lan + 1); setSuatCanXuLy(null); setTab('lap-lich'); };
+  const moXuLy = maSuatChieu => { setSuatCanXuLy(maSuatChieu); setTab('su-co'); };
 
   const [, tenTab, tieuDe] = cacTab.find(([ma]) => ma === tab);
 
@@ -133,7 +158,7 @@ export default function LichChieu({ user }) {
     </div>
   );
 
-  if (tab === 'su-co') return <>{dauTrang}<SuCoSuatChieu homNay={homNayVietNam()} onQuayLai={veLapLich} /></>;
+  if (tab === 'su-co') return <>{dauTrang}<SuCoSuatChieu homNay={homNayVietNam()} maSuatBanDau={suatCanXuLy} onQuayLai={veLapLich} /></>;
   if (loiTai) return <>{dauTrang}<InlineError>{loiTai}</InlineError></>;
   if (!duLieu) return <>{dauTrang}<Card><p role="status" className="text-muted">Đang tải dữ liệu lập lịch…</p></Card></>;
 
@@ -144,19 +169,14 @@ export default function LichChieu({ user }) {
       <Card className="min-w-0 lg:col-span-5 !p-5">
         <h3 className="mb-4 text-base font-bold">Tạo suất chiếu</h3>
         <form className="space-y-4" onSubmit={luu}>
-          <label className="block">
-            <span className={kieuNhan}>Phim</span>
-            <select required className={kieuO} value={maPhim} onChange={event => setMaPhim(event.target.value)}>
-              <option value="">Chọn phim</option>
-              {duLieu.phim.map(item => <option key={item.maPhim} value={item.maPhim}>{item.tenPhim} · {item.thoiLuong} phút</option>)}
-            </select>
-          </label>
+          <ChonPhim cacPhim={duLieu.phim} cacSuat={cacSuat} maPhim={maPhim} onChon={ma => { setMaPhim(ma); setGhiChuGio(''); }}
+            kieuNhan={kieuNhan} kieuO={kieuO} />
 
           <div className="grid grid-cols-2 gap-3">
           <ChonCumRap tenCumRap={user.tenCumRap} />
           <label className="block">
             <span className={kieuNhan}>Phòng chiếu</span>
-            <select required className={kieuO} value={maPhong} onChange={event => { setMaPhong(event.target.value); setMaGia(''); }}>
+            <select required className={kieuO} value={maPhong} onChange={event => { setMaPhong(event.target.value); setMaGia(''); setGhiChuGio(''); }}>
               <option value="">Chọn phòng</option>
               {duLieu.phong.map(item => (
                 <option key={item.maPhong} value={item.maPhong} disabled={item.trangThai === 'Bảo trì'}>
@@ -171,17 +191,24 @@ export default function LichChieu({ user }) {
             <div className="grid grid-cols-2 gap-3">
               <label className="block">
                 <span className={kieuNhan}>Ngày chiếu</span>
-                <input type="date" required min={homNayVietNam()} className={kieuO} value={ngay} onChange={event => setNgay(event.target.value)} />
+                <input type="date" required min={homNayVietNam()} className={kieuO} value={ngay} onChange={event => { setNgay(event.target.value); setGhiChuGio(''); }} />
               </label>
               <label className="block">
                 <span className={kieuNhan}>Giờ bắt đầu</span>
                 <input type="time" required aria-invalid={Boolean(loiGio)} aria-describedby="thong-bao-gio"
-                  className={kieuO + (loiGio ? ' !border-danger' : '')} value={gio} onChange={event => setGio(event.target.value)} />
+                  className={kieuO + (loiGio ? ' !border-danger' : '')} value={gio} onChange={event => { setGio(event.target.value); setGhiChuGio(''); }} />
               </label>
             </div>
-            <p id="thong-bao-gio" role="status" className={'mt-1.5 text-xs font-medium ' + (loiGio ? 'text-danger' : 'text-emerald-700')}>
-              {loiGio || (phong && khoang && !dangTaiLich ? `Không trùng giờ với suất khác trong ${phong.tenPhong}.` : '')}
-            </p>
+            <div className="mt-1.5 flex flex-wrap items-start justify-between gap-2">
+              <p id="thong-bao-gio" role="status" className={'text-xs font-medium ' + (loiGio || ghiChuGio ? 'text-danger' : 'text-emerald-700')}>
+                {loiGio || ghiChuGio || (phong && khoang && !dangTaiLich ? `Không trùng giờ với suất khác trong ${phong.tenPhong}.` : '')}
+              </p>
+              <button type="button" onClick={dienGioTrong} disabled={!phong || dangTaiLich}
+                title={phong ? 'Điền giờ sớm nhất còn trống trong phòng' : 'Chọn phòng trước'}
+                className="ml-auto whitespace-nowrap text-xs font-semibold text-brand hover:underline disabled:cursor-not-allowed disabled:text-muted disabled:no-underline">
+                Giờ trống kế tiếp
+              </button>
+            </div>
           </div>
 
           <div>
@@ -226,7 +253,18 @@ export default function LichChieu({ user }) {
             <span className={kieuNhan}>Ngày</span>
             <input type="date" className={kieuO} value={ngay} onChange={event => setNgay(event.target.value)} />
           </label>
-          <div className="w-52"><ChonCumRap tenCumRap={user.tenCumRap} /></div>
+          <label className="block w-40">
+            <span className={kieuNhan}>Phòng</span>
+            <select className={kieuO} value={locPhong} onChange={event => setLocPhong(event.target.value)}>
+              <option value="">Tất cả phòng</option>
+              {duLieu.phong.map(item => <option key={item.maPhong} value={item.maPhong}>{item.tenPhong}</option>)}
+            </select>
+          </label>
+          <label className="block min-w-40 flex-1">
+            <span className={kieuNhan}>Tìm phim</span>
+            <input type="search" className={kieuO} value={timPhim} placeholder="Tên phim"
+              onChange={event => setTimPhim(event.target.value)} />
+          </label>
         </div>
 
         {!dangTaiLich && lich.loi ? <InlineError>{lich.loi}</InlineError> : (
@@ -234,31 +272,42 @@ export default function LichChieu({ user }) {
             <table className="w-full text-left text-sm">
               <thead>
                 <tr className="border-y border-line bg-canvas text-xs font-semibold text-muted">
-                  {['Phòng', 'Phim', 'Bắt đầu', 'Kết thúc', 'Loại giá', 'Trạng thái'].map(cot => <th key={cot} scope="col" className="px-3 py-2.5">{cot}</th>)}
+                  {['Phòng', 'Phim', 'Giờ chiếu', 'Khung giá', 'Trạng thái', ''].map(cot => <th key={cot} scope="col" className="px-3 py-2.5">{cot}</th>)}
                 </tr>
               </thead>
               <tbody className="divide-y divide-line">
-                {cacSuat.map(suat => {
+                {suatHienThi.map(suat => {
                   const daHuy = suat.trangThai !== 'Mở bán';
+                  const conXuLy = !daHuy && suat.thoiGianKetThuc.slice(0, 16) > bayGio;
                   const biTrung = suat.maSuatChieu === suatTrung?.maSuatChieu;
                   return (
                     <tr key={suat.maSuatChieu} className={biTrung ? 'bg-danger-soft' : daHuy ? 'text-muted' : ''}>
                       <td className="whitespace-nowrap px-3 py-3 font-semibold">{suat.tenPhong}</td>
-                      <td className="px-3 py-3">{suat.tenPhim}</td>
-                      <td className="whitespace-nowrap px-3 py-3 tabular-nums">{gioCua(suat.thoiGianBatDau)}</td>
-                      <td className="whitespace-nowrap px-3 py-3 tabular-nums">{gioCua(suat.thoiGianKetThuc)}</td>
-                      <td className="whitespace-nowrap px-3 py-3">{suat.loaiPhong} · {suat.khungGio}</td>
+                      <td className="min-w-36 px-3 py-3">{suat.tenPhim}</td>
+                      <td className="whitespace-nowrap px-3 py-3 tabular-nums">{gioCua(suat.thoiGianBatDau)}–{gioCua(suat.thoiGianKetThuc)}</td>
+                      <td className="whitespace-nowrap px-3 py-3" title={suat.loaiPhong}>{suat.khungGio}</td>
                       <td className="whitespace-nowrap px-3 py-3">
                         <span className={'rounded px-2 py-0.5 text-xs font-medium ' + (daHuy ? 'bg-slate-100 text-slate-600' : 'bg-emerald-100 text-emerald-800')}>
                           {suat.trangThai}
                         </span>
+                      </td>
+                      <td className="whitespace-nowrap px-3 py-3 text-right">
+                        {conXuLy && (
+                          <button type="button" onClick={() => moXuLy(suat.maSuatChieu)}
+                            aria-label={`Xử lý sự cố suất ${gioCua(suat.thoiGianBatDau)} ${suat.tenPhim} tại ${suat.tenPhong}`}
+                            className="text-xs font-semibold text-brand hover:underline">Xử lý</button>
+                        )}
                       </td>
                     </tr>
                   );
                 })}
               </tbody>
             </table>
-            {!cacSuat.length && <p role="status" className="px-3 py-6 text-center text-sm text-muted">{dangTaiLich ? 'Đang tải…' : 'Ngày này chưa có suất chiếu.'}</p>}
+            {!suatHienThi.length && (
+              <p role="status" className="px-3 py-6 text-center text-sm text-muted">
+                {dangTaiLich ? 'Đang tải…' : cacSuat.length ? 'Không có suất nào khớp bộ lọc.' : 'Ngày này chưa có suất chiếu.'}
+              </p>
+            )}
           </div>
         )}
       </Card>
