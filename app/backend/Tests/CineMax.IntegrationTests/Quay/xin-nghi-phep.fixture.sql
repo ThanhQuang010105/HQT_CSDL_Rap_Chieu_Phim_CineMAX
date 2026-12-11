@@ -24,7 +24,9 @@ VALUES (N'Quản lý', N'CI nghỉ phép quản lý', '20000101', N'Khác', '079
        (N'Bán vé', N'CI nghỉ phép ngoài ca', '20000101', N'Khác', '079000009145', '0900009045', 8000000, @Rap, 'ci.np.ngoaica', @MatKhau, N'Hoạt động'),
        (N'Bán vé', N'CI nghỉ phép rạp khác', '20000101', N'Khác', '079000009146', '0900009046', 8000000, @RapKhac, 'ci.np.rapkhac', @MatKhau, N'Hoạt động'),
        -- Hồ sơ cũ chưa có cụm quản lý nhưng vẫn có ca: không quản lý nào thấy đơn của người này.
-       (N'Bán vé', N'CI nghỉ phép chưa có cụm quản lý', '20000101', N'Khác', '079000009147', '0900009047', 8000000, NULL, 'ci.np.mocoi', @MatKhau, N'Hoạt động');
+       (N'Bán vé', N'CI nghỉ phép chưa có cụm quản lý', '20000101', N'Khác', '079000009147', '0900009047', 8000000, NULL, 'ci.np.mocoi', @MatKhau, N'Hoạt động'),
+       -- Soát vé và sảnh có ca nhưng không thuộc ba vai trò được xin nghỉ.
+       (N'Soát vé', N'CI nghỉ phép soát vé', '20000101', N'Khác', '079000009148', '0900009048', 8000000, @Rap, 'ci.np.soatve', @MatKhau, N'Hoạt động');
 DECLARE @QuanLy INT = (SELECT MaNhanVien FROM dbo.NHAN_VIEN WHERE TenDangNhap = 'ci.np.ql');
 DECLARE @BanVe INT = (SELECT MaNhanVien FROM dbo.NHAN_VIEN WHERE TenDangNhap = 'ci.np.bv');
 DECLARE @BanVe2 INT = (SELECT MaNhanVien FROM dbo.NHAN_VIEN WHERE TenDangNhap = 'ci.np.bv2');
@@ -32,16 +34,18 @@ DECLARE @DichVu INT = (SELECT MaNhanVien FROM dbo.NHAN_VIEN WHERE TenDangNhap = 
 DECLARE @NgoaiCa INT = (SELECT MaNhanVien FROM dbo.NHAN_VIEN WHERE TenDangNhap = 'ci.np.ngoaica');
 DECLARE @RapKhacNV INT = (SELECT MaNhanVien FROM dbo.NHAN_VIEN WHERE TenDangNhap = 'ci.np.rapkhac');
 DECLARE @MoCoi INT = (SELECT MaNhanVien FROM dbo.NHAN_VIEN WHERE TenDangNhap = 'ci.np.mocoi');
+DECLARE @SoatVe INT = (SELECT MaNhanVien FROM dbo.NHAN_VIEN WHERE TenDangNhap = 'ci.np.soatve');
 
 INSERT dbo.NHAN_VIEN_VI_TRI (MaNhanVien, MaViTri)
 VALUES (@QuanLy, 'MANAGER'), (@BanVe, 'BOX_OFFICE'), (@BanVe2, 'BOX_OFFICE'), (@DichVu, 'CONCESSION'),
-       (@NgoaiCa, 'BOX_OFFICE'), (@RapKhacNV, 'BOX_OFFICE'), (@MoCoi, 'BOX_OFFICE');
+       (@NgoaiCa, 'BOX_OFFICE'), (@RapKhacNV, 'BOX_OFFICE'), (@MoCoi, 'BOX_OFFICE'), (@SoatVe, 'FLOOR');
 
 -- Ba ngày liền (hôm qua, hôm nay, ngày mai) hai ca Demo để luôn có ca đang trực; nhân viên ngoài ca không có phân công.
 INSERT dbo.PHAN_CONG_CA (MaNhanVien, NguoiPhanCa, MaCumRap, MaCa, NgayLam, MaViTri)
 SELECT nv.Ma, @QuanLy, nv.Rap, ca.MaCa, DATEADD(DAY, ngay.DoLech, @HomNay), nv.ViTri
 FROM (VALUES (@QuanLy, @Rap, 'MANAGER'), (@BanVe, @Rap, 'BOX_OFFICE'), (@BanVe2, @Rap, 'BOX_OFFICE'),
-             (@DichVu, @Rap, 'CONCESSION'), (@RapKhacNV, @RapKhac, 'BOX_OFFICE'), (@MoCoi, @Rap, 'BOX_OFFICE')) nv (Ma, Rap, ViTri)
+             (@DichVu, @Rap, 'CONCESSION'), (@RapKhacNV, @RapKhac, 'BOX_OFFICE'), (@MoCoi, @Rap, 'BOX_OFFICE'),
+             (@SoatVe, @Rap, 'FLOOR')) nv (Ma, Rap, ViTri)
 CROSS JOIN dbo.CA_LAM ca
 CROSS JOIN (VALUES (-1), (0), (1)) ngay (DoLech)
 WHERE ca.TenCa IN (N'Demo 00–12', N'Demo 12–24');
@@ -160,6 +164,67 @@ IF NOT EXISTS (SELECT 1 FROM @R WHERE MaKetQua = 'OK') THROW 51031, N'8. đơn b
 -- 9. Tổng số đơn của nhân viên bán vé: duyệt, từ chối, 30 ngày, gửi lại.
 SELECT @Dem = COUNT(*) FROM dbo.DON_NGHI_PHEP WHERE MaNhanVien = @BanVe;
 IF @Dem <> 4 THROW 51033, N'9. nhân viên bán vé phải có đúng 4 đơn: duyệt, từ chối, 30 ngày, gửi lại', 1;
+
+-- 10. Thu hồi đơn (quay.sp_ThuHoiDonNghiPhep): chỉ chủ đơn, chỉ khi còn Chờ duyệt, đơn được giữ lại để xem lịch sử.
+DECLARE @T TABLE (MaKetQua VARCHAR(32), MaDon INT, TrangThai NVARCHAR(20));
+DECLARE @Don4 INT, @Don5 INT;
+DELETE @R; INSERT @R EXEC quay.sp_GuiDonNghiPhep @BanVe2, @Rap, @Ngay10, @Ngay12, N'Đơn để thu hồi';
+SELECT @Don4 = MaDon FROM @R;
+IF @Don4 IS NULL THROW 51040, N'10. phải gửi được đơn để thu hồi', 1;
+
+DELETE @T; INSERT @T EXEC quay.sp_ThuHoiDonNghiPhep @BanVe, @Rap, @Don4;
+IF NOT EXISTS (SELECT 1 FROM @T WHERE MaKetQua = 'KHONG_TIM_THAY_DON' AND MaDon IS NULL)
+    THROW 51041, N'10. người khác không được thu hồi đơn của chủ đơn', 1;
+DELETE @T; INSERT @T EXEC quay.sp_ThuHoiDonNghiPhep @QuanLy, @Rap, @Don4;
+IF NOT EXISTS (SELECT 1 FROM @T WHERE MaKetQua = 'KHONG_CO_QUYEN') THROW 51042, N'10. quản lý không thu hồi qua luồng này', 1;
+DELETE @T; INSERT @T EXEC quay.sp_ThuHoiDonNghiPhep @NgoaiCa, @Rap, @Don4;
+IF NOT EXISTS (SELECT 1 FROM @T WHERE MaKetQua = 'KHONG_CO_QUYEN') THROW 51043, N'10. nhân viên ngoài ca không thu hồi được', 1;
+DELETE @T; INSERT @T EXEC quay.sp_ThuHoiDonNghiPhep @BanVe2, @Rap, 0;
+IF NOT EXISTS (SELECT 1 FROM @T WHERE MaKetQua = 'DU_LIEU_KHONG_HOP_LE') THROW 51044, N'10. mã đơn không hợp lệ', 1;
+DELETE @T; INSERT @T EXEC quay.sp_ThuHoiDonNghiPhep @BanVe2, @Rap, 2147483647;
+IF NOT EXISTS (SELECT 1 FROM @T WHERE MaKetQua = 'KHONG_TIM_THAY_DON') THROW 51045, N'10. đơn không tồn tại', 1;
+IF NOT EXISTS (SELECT 1 FROM dbo.DON_NGHI_PHEP WHERE MaDonNghiPhep = @Don4 AND TrangThaiDuyet = N'Chờ duyệt')
+    THROW 51046, N'10. các lần bị từ chối ở trên không được đổi trạng thái đơn', 1;
+
+DELETE @T; INSERT @T EXEC quay.sp_ThuHoiDonNghiPhep @BanVe2, @Rap, @Don4;
+IF NOT EXISTS (SELECT 1 FROM @T WHERE MaKetQua = 'OK' AND MaDon = @Don4 AND TrangThai = N'Đã thu hồi')
+    THROW 51047, N'10. chủ đơn phải thu hồi được đơn Chờ duyệt', 1;
+IF NOT EXISTS (SELECT 1 FROM dbo.DON_NGHI_PHEP
+               WHERE MaDonNghiPhep = @Don4 AND TrangThaiDuyet = N'Đã thu hồi' AND MaNguoiDuyet IS NULL AND NgayDuyet IS NULL)
+    THROW 51048, N'10. đơn thu hồi phải còn trong bảng, chưa có người duyệt', 1;
+
+-- Soát vé và sảnh đang trong ca vẫn không được xin, xem hay thu hồi nghỉ phép (chỉ Bán vé, Dịch vụ, Kỹ thuật).
+DELETE @R; INSERT @R EXEC quay.sp_GuiDonNghiPhep @SoatVe, @Rap, @Ngay10, @Ngay12, NULL;
+IF NOT EXISTS (SELECT 1 FROM @R WHERE MaKetQua = 'KHONG_CO_QUYEN') THROW 51057, N'10. soát vé và sảnh không được gửi đơn', 1;
+DELETE @OK; INSERT @OK EXEC quay.sp_LayDonNghiPhepCuaToi @SoatVe, @Rap;
+IF NOT EXISTS (SELECT 1 FROM @OK WHERE MaKetQua = 'KHONG_CO_QUYEN') THROW 51058, N'10. soát vé và sảnh không đọc được danh sách đơn', 1;
+DELETE @T; INSERT @T EXEC quay.sp_ThuHoiDonNghiPhep @SoatVe, @Rap, @Don4;
+IF NOT EXISTS (SELECT 1 FROM @T WHERE MaKetQua = 'KHONG_CO_QUYEN') THROW 51059, N'10. soát vé và sảnh không thu hồi được', 1;
+
+-- Thu hồi lần hai và quản lý duyệt/từ chối đơn đã thu hồi đều báo đơn đã xử lý, không đổi trạng thái.
+DELETE @T; INSERT @T EXEC quay.sp_ThuHoiDonNghiPhep @BanVe2, @Rap, @Don4;
+IF NOT EXISTS (SELECT 1 FROM @T WHERE MaKetQua = 'DON_DA_XU_LY' AND TrangThai = N'Đã thu hồi')
+    THROW 51049, N'10. thu hồi lần hai phải báo DON_DA_XU_LY', 1;
+DELETE @Xu; INSERT @Xu EXEC dv.sp_XuLyDonNghiPhep @QuanLy, @Rap, @Don4, 1;
+IF NOT EXISTS (SELECT 1 FROM @Xu WHERE MaKetQua = 'DON_DA_XU_LY') THROW 51050, N'10. quản lý không duyệt được đơn đã thu hồi', 1;
+DELETE @Xu; INSERT @Xu EXEC dv.sp_XuLyDonNghiPhep @QuanLy, @Rap, @Don4, 0;
+IF NOT EXISTS (SELECT 1 FROM @Xu WHERE MaKetQua = 'DON_DA_XU_LY') THROW 51051, N'10. quản lý không từ chối được đơn đã thu hồi', 1;
+
+-- Đơn đã thu hồi không còn chặn đơn mới trùng kỳ.
+DELETE @R; INSERT @R EXEC quay.sp_GuiDonNghiPhep @BanVe2, @Rap, @Ngay10, @Ngay12, N'Gửi lại sau khi thu hồi';
+IF NOT EXISTS (SELECT 1 FROM @R WHERE MaKetQua = 'OK') THROW 51052, N'10. đơn đã thu hồi không được chặn đơn mới trùng kỳ', 1;
+SELECT @Don5 = MaDon FROM @R;
+
+-- Quản lý duyệt trước thì nhân viên không thu hồi được nữa: đơn giữ nguyên Đã duyệt.
+DELETE @Xu; INSERT @Xu EXEC dv.sp_XuLyDonNghiPhep @QuanLy, @Rap, @Don5, 1;
+IF NOT EXISTS (SELECT 1 FROM @Xu WHERE MaKetQua = 'OK' AND TrangThai = N'Đã duyệt') THROW 51053, N'10. quản lý phải duyệt được đơn gửi lại', 1;
+DELETE @T; INSERT @T EXEC quay.sp_ThuHoiDonNghiPhep @BanVe2, @Rap, @Don5;
+IF NOT EXISTS (SELECT 1 FROM @T WHERE MaKetQua = 'DON_DA_XU_LY' AND TrangThai = N'Đã duyệt')
+    THROW 51054, N'10. đơn đã duyệt không được thu hồi', 1;
+IF NOT EXISTS (SELECT 1 FROM dbo.DON_NGHI_PHEP WHERE MaDonNghiPhep = @Don5 AND TrangThaiDuyet = N'Đã duyệt' AND MaNguoiDuyet = @QuanLy)
+    THROW 51055, N'10. đơn đã duyệt phải giữ nguyên người duyệt', 1;
+SELECT @Dem = COUNT(*) FROM dbo.DON_NGHI_PHEP WHERE MaNhanVien = @BanVe2;
+IF @Dem <> 3 THROW 51056, N'10. nhân viên bán vé 2 phải có 3 đơn: cùng kỳ, thu hồi, gửi lại', 1;
 
 SELECT 'QUAY_OK' AS KetQua;
 ROLLBACK TRANSACTION;

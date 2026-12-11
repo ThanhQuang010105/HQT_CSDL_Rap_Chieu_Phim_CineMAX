@@ -4,6 +4,10 @@ SET ANSI_NULLS ON;
 SET QUOTED_IDENTIFIER ON;
 GO
 
+/* Luu y: sp_ThuHoiDonNghiPhep can trang thai "Đã thu hồi" trong CK_DNP_TrangThai va CK_DNP_Duyet cua DON_NGHI_PHEP.
+   CSDL tao moi tu 00_contracts/01_taoCSDL.sql da co san; CSDL cu chay 00_contracts/07_them_trang_thai_thu_hoi_nghi_phep.sql
+   (giu du lieu) truoc file nay. */
+
 CREATE OR ALTER PROCEDURE quay.sp_GuiDonNghiPhep
     @MaNhanVien INT,
     @MaCumRap INT,
@@ -30,7 +34,7 @@ BEGIN
         SET @MaKetQua = 'DU_LIEU_KHONG_HOP_LE';
     ELSE IF NOT EXISTS (
         SELECT 1 FROM dv.fn_QuyenNhanVienTrongCa(@MaNhanVien, @LucNay)
-        WHERE MaCumRap = @MaCumRap AND LoaiNghiepVu IS NOT NULL AND LoaiNghiepVu <> N'Quản lý'
+        WHERE MaCumRap = @MaCumRap AND LoaiNghiepVu IN (N'Bán vé', N'Dịch vụ', N'Kỹ thuật')
     )
     -- Quan ly duyet don theo NHAN_VIEN.MaCumRapQuanLy (dv.sp_DocDonNghiPhep / sp_XuLyDonNghiPhep), nen chi nhan don
     -- cua nhan vien thuoc dung cum dang truc; ho so cu chua co cum quan ly se tao don khong ai duyet duoc.
@@ -60,7 +64,7 @@ BEGIN
             SET @NgayToiDaBatDau = DATEADD(DAY, 365, @HomNay);
             IF @MaNhanVienDaKhoa IS NULL OR NOT EXISTS (
                 SELECT 1 FROM dv.fn_QuyenNhanVienTrongCa(@MaNhanVien, @LucNay)
-                WHERE MaCumRap = @MaCumRap AND LoaiNghiepVu IS NOT NULL AND LoaiNghiepVu <> N'Quản lý'
+                WHERE MaCumRap = @MaCumRap AND LoaiNghiepVu IN (N'Bán vé', N'Dịch vụ', N'Kỹ thuật')
             )
                 SET @MaKetQua = 'KHONG_CO_QUYEN';
             ELSE IF @NgayBatDau <= @HomNay OR @NgayBatDau > @NgayToiDaBatDau
@@ -120,7 +124,7 @@ BEGIN
 
     IF @MaNhanVien IS NULL OR @MaCumRap IS NULL OR NOT EXISTS (
         SELECT 1 FROM dv.fn_QuyenNhanVienTrongCa(@MaNhanVien, quay.fn_BayGio())
-        WHERE MaCumRap = @MaCumRap AND LoaiNghiepVu IS NOT NULL AND LoaiNghiepVu <> N'Quản lý'
+        WHERE MaCumRap = @MaCumRap AND LoaiNghiepVu IN (N'Bán vé', N'Dịch vụ', N'Kỹ thuật')
     )
     BEGIN
         SELECT 'KHONG_CO_QUYEN' AS MaKetQua;
@@ -128,11 +132,106 @@ BEGIN
     END;
 
     SELECT 'OK' AS MaKetQua;
-    SELECT TOP (50) d.MaDonNghiPhep, d.NgayBatDau, d.NgayKetThuc, d.LyDo, d.TrangThaiDuyet,
-           ql.HoTen AS TenNguoiDuyet, d.NgayDuyet
-    FROM dbo.DON_NGHI_PHEP d
-    LEFT JOIN dbo.NHAN_VIEN ql ON ql.MaNhanVien = d.MaNguoiDuyet
-    WHERE d.MaNhanVien = @MaNhanVien
-    ORDER BY CASE WHEN d.TrangThaiDuyet = N'Chờ duyệt' THEN 0 ELSE 1 END, d.NgayBatDau DESC, d.MaDonNghiPhep DESC;
+    -- Tra ve TAT CA don "Chờ duyệt" (nhan vien phai thay nut thu hoi cua tung don, va moi don cho deu chan gui trung ky),
+    -- chi gioi han 50 don da xu ly. Don cho xep truoc, ngay nghi gan nhat len dau; don da xu ly xep theo ngay bat dau nghi
+    -- tu muon den som (khong phai theo thoi diem duyet/thu hoi).
+    WITH Don AS (
+        SELECT d.MaDonNghiPhep, d.NgayBatDau, d.NgayKetThuc, d.LyDo, d.TrangThaiDuyet,
+               ql.HoTen AS TenNguoiDuyet, d.NgayDuyet,
+               CASE WHEN d.TrangThaiDuyet = N'Chờ duyệt' THEN 0 ELSE 1 END AS Nhom
+        FROM dbo.DON_NGHI_PHEP d
+        LEFT JOIN dbo.NHAN_VIEN ql ON ql.MaNhanVien = d.MaNguoiDuyet
+        WHERE d.MaNhanVien = @MaNhanVien
+    ), XepHang AS (
+        SELECT Don.*,
+               ROW_NUMBER() OVER (
+                   PARTITION BY Nhom
+                   ORDER BY CASE WHEN Nhom = 0 THEN NgayBatDau END ASC,
+                            CASE WHEN Nhom = 1 THEN NgayBatDau END DESC,
+                            CASE WHEN Nhom = 0 THEN MaDonNghiPhep END ASC,
+                            MaDonNghiPhep DESC) AS Hang
+        FROM Don
+    )
+    SELECT MaDonNghiPhep, NgayBatDau, NgayKetThuc, LyDo, TrangThaiDuyet, TenNguoiDuyet, NgayDuyet
+    FROM XepHang
+    WHERE Nhom = 0 OR Hang <= 50
+    ORDER BY Nhom, Hang;
+END;
+GO
+
+/* ---------- Nhan vien thu hoi don nghi phep dang cho duyet cua chinh minh ----------
+   Chi chu don, chi khi con "Chờ duyệt". Don thu hoi van luu lai de xem lich su (MaNguoiDuyet, NgayDuyet van NULL)
+   va khong con chan don moi trung ky nghi. Khoa nhan vien roi khoa don theo cung thu tu voi dv.sp_XuLyDonNghiPhep:
+   khi quan ly duyet va nhan vien thu hoi dong thoi, chi mot thao tac thanh cong, thao tac sau nhan DON_DA_XU_LY. */
+CREATE OR ALTER PROCEDURE quay.sp_ThuHoiDonNghiPhep
+    @MaNhanVien INT,
+    @MaCumRap INT,
+    @MaDonNghiPhep INT
+AS
+BEGIN
+    SET NOCOUNT ON;
+    SET XACT_ABORT ON;
+    SET LOCK_TIMEOUT 5000;
+
+    DECLARE @MaKetQua VARCHAR(32) = 'OK', @TrangThai NVARCHAR(20) = NULL, @MaNhanVienDaKhoa INT;
+
+    IF @MaNhanVien IS NULL OR @MaNhanVien <= 0 OR @MaCumRap IS NULL OR @MaCumRap <= 0
+       OR @MaDonNghiPhep IS NULL OR @MaDonNghiPhep <= 0
+        SET @MaKetQua = 'DU_LIEU_KHONG_HOP_LE';
+    ELSE IF NOT EXISTS (
+        SELECT 1 FROM dv.fn_QuyenNhanVienTrongCa(@MaNhanVien, quay.fn_BayGio())
+        WHERE MaCumRap = @MaCumRap AND LoaiNghiepVu IN (N'Bán vé', N'Dịch vụ', N'Kỹ thuật')
+    )
+        SET @MaKetQua = 'KHONG_CO_QUYEN';
+
+    IF @MaKetQua = 'OK'
+    BEGIN
+        DECLARE @TuMoGiaoTac BIT = CASE WHEN @@TRANCOUNT = 0 THEN 1 ELSE 0 END;
+        BEGIN TRY
+            IF @TuMoGiaoTac = 1 BEGIN TRANSACTION;
+            ELSE SAVE TRANSACTION ThuHoiDonNghiPhep;
+
+            SELECT @MaNhanVienDaKhoa = MaNhanVien
+            FROM dbo.NHAN_VIEN WITH (UPDLOCK, ROWLOCK)
+            WHERE MaNhanVien = @MaNhanVien AND MaCumRapQuanLy = @MaCumRap;
+
+            -- Doc lai quyen sau khi co khoa (ca co the vua ket thuc trong luc cho khoa).
+            IF @MaNhanVienDaKhoa IS NULL OR NOT EXISTS (
+                SELECT 1 FROM dv.fn_QuyenNhanVienTrongCa(@MaNhanVien, quay.fn_BayGio())
+                WHERE MaCumRap = @MaCumRap AND LoaiNghiepVu IN (N'Bán vé', N'Dịch vụ', N'Kỹ thuật')
+            )
+                SET @MaKetQua = 'KHONG_CO_QUYEN';
+            ELSE
+            BEGIN
+                -- Don cua nguoi khac cung bao "khong tim thay" de khong lo don nao ton tai.
+                SELECT @TrangThai = TrangThaiDuyet
+                FROM dbo.DON_NGHI_PHEP WITH (UPDLOCK, ROWLOCK)
+                WHERE MaDonNghiPhep = @MaDonNghiPhep AND MaNhanVien = @MaNhanVien;
+
+                IF @TrangThai IS NULL
+                    SET @MaKetQua = 'KHONG_TIM_THAY_DON';
+                ELSE IF @TrangThai <> N'Chờ duyệt'
+                    SET @MaKetQua = 'DON_DA_XU_LY';
+                ELSE
+                BEGIN
+                    UPDATE dbo.DON_NGHI_PHEP
+                    SET TrangThaiDuyet = N'Đã thu hồi', MaNguoiDuyet = NULL, NgayDuyet = NULL
+                    WHERE MaDonNghiPhep = @MaDonNghiPhep AND MaNhanVien = @MaNhanVien AND TrangThaiDuyet = N'Chờ duyệt';
+                    SET @TrangThai = N'Đã thu hồi';
+                END;
+            END;
+
+            IF @TuMoGiaoTac = 1 COMMIT TRANSACTION;
+        END TRY
+        BEGIN CATCH
+            IF @TuMoGiaoTac = 1 AND XACT_STATE() <> 0 ROLLBACK TRANSACTION;
+            ELSE IF XACT_STATE() = 1 ROLLBACK TRANSACTION ThuHoiDonNghiPhep;
+            THROW;
+        END CATCH;
+    END;
+
+    SELECT @MaKetQua AS MaKetQua,
+           CASE WHEN @MaKetQua = 'OK' THEN @MaDonNghiPhep END AS MaDonNghiPhep,
+           @TrangThai AS TrangThaiDuyet;
 END;
 GO

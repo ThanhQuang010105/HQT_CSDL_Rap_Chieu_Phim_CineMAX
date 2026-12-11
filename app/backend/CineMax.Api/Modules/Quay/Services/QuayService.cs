@@ -177,6 +177,12 @@ namespace CineMax.Api.Modules.Quay.Services
         public Task<KetQuaThuTuc> LayDonNghiPhepCuaToiAsync(int maNhanVien, int maCumRap, CancellationToken ct) =>
             repository.LayDonNghiPhepCuaToiAsync(maNhanVien, maCumRap, ct);
 
+        // Chỉ chủ đơn, chỉ khi đơn còn Chờ duyệt: thủ tục SQL kiểm tra và khóa để không đua với quản lý duyệt.
+        public Task<KetQuaThuTuc> ThuHoiDonNghiPhepAsync(int maNhanVien, int maCumRap, int maDonNghiPhep, CancellationToken ct) =>
+            maDonNghiPhep <= 0
+                ? Task.FromResult(KetQuaThuTuc.Loi("DU_LIEU_KHONG_HOP_LE"))
+                : ThuLaiAsync(() => repository.ThuHoiDonNghiPhepAsync(maNhanVien, maCumRap, maDonNghiPhep, ct), ct);
+
         // ---------- QL10 ----------
         public Task<KetQuaThuTuc> LayDanhSachLoaiTheAsync(CancellationToken ct) => repository.LayDanhSachLoaiTheAsync(ct);
 

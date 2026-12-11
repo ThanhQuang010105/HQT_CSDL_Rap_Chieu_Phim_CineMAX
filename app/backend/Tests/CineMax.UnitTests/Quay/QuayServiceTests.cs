@@ -339,6 +339,8 @@ public sealed class QuayServiceTests
     [Theory]
     [InlineData("NGAY_NGHI_KHONG_HOP_LE", 400)]
     [InlineData("TRUNG_DON_NGHI_PHEP", 409)]
+    [InlineData("KHONG_TIM_THAY_DON", 404)]
+    [InlineData("DON_DA_XU_LY", 409)]
     public void AnhXaMaKetQuaNghiPhepSangHttp(string ma, int trangThai)
     {
         var (status, thongBao) = ThongBaoQuay.Lay(ma);

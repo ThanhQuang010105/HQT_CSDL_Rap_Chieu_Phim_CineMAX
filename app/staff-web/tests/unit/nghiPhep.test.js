@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { kiemTraDonNghi, ngayKetThucMuonNhat, ngayNghiMuonNhat, ngayNghiSomNhat, soNgayNghi } from '../../src/pages/quay/nghiPhep.js';
+import { homNayVietNam, kiemTraDonNghi, laDonThuHoiDuoc, ngayKetThucMuonNhat, ngayNghiMuonNhat, ngayNghiSomNhat, soNgayNghi } from '../../src/pages/chung/nghiPhep.js';
 
 const homNay = new Date(2030, 0, 10); // 10/01/2030
 
@@ -54,4 +54,16 @@ test('lý do tối đa 300 ký tự sau khi cắt khoảng trắng', () => {
   const base = { ngayBatDau: '2030-01-11', ngayKetThuc: '2030-01-11' };
   assert.equal(kiemTraDonNghi({ ...base, lyDo: `  ${'a'.repeat(300)}  ` }, homNay).hopLe, true);
   assert.ok(kiemTraDonNghi({ ...base, lyDo: 'a'.repeat(301) }, homNay).loi.lyDo);
+});
+
+test('chỉ đơn Chờ duyệt mới thu hồi được', () => {
+  assert.equal(laDonThuHoiDuoc({ trangThaiDuyet: 'Chờ duyệt' }), true);
+  for (const trangThaiDuyet of ['Đã duyệt', 'Từ chối', 'Đã thu hồi']) assert.equal(laDonThuHoiDuoc({ trangThaiDuyet }), false);
+  assert.equal(laDonThuHoiDuoc(null), false);
+});
+
+test('homNayVietNam lấy ngày theo giờ Việt Nam, không theo múi giờ máy', () => {
+  const ngay = d => [d.getFullYear(), d.getMonth() + 1, d.getDate()];
+  assert.deepEqual(ngay(homNayVietNam(new Date('2030-01-10T16:59:59Z'))), [2030, 1, 10]); // 23:59:59 ngày 10 ở Việt Nam
+  assert.deepEqual(ngay(homNayVietNam(new Date('2030-01-10T17:00:00Z'))), [2030, 1, 11]); // 00:00:00 ngày 11 ở Việt Nam
 });

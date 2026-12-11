@@ -54,7 +54,7 @@ export default function NghiPhep({ docBanNhap }) {
       <div className="flex flex-wrap gap-2 p-4">
         <TimNhanVien value={tuKhoa} onChange={setTuKhoa} />
         <select aria-label="Trạng thái duyệt" className={oNhap + ' sm:w-auto'} value={trangThaiDuyet} onChange={e => setTrangThai(e.target.value)}>
-          <option value="">Tất cả trạng thái</option><option>Chờ duyệt</option><option>Đã duyệt</option><option>Từ chối</option>
+          <option value="">Tất cả trạng thái</option><option>Chờ duyệt</option><option>Đã duyệt</option><option>Từ chối</option><option>Đã thu hồi</option>
         </select>
       </div>
       <BangNhanSu headers={headers} data={ds} label="Danh sách đơn nghỉ phép" empty="Không có đơn nghỉ phép phù hợp.">

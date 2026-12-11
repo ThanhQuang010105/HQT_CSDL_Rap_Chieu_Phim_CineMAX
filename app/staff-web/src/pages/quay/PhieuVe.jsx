@@ -16,6 +16,7 @@ const MAU_TRANG_THAI = {
   'Chờ duyệt': 'bg-amber-50 text-amber-800',
   'Đã duyệt': 'bg-emerald-50 text-emerald-800',
   'Từ chối': 'bg-danger-soft text-danger',
+  'Đã thu hồi': 'bg-slate-100 text-slate-600',
 };
 
 export function NhanTrangThai({ children }) {

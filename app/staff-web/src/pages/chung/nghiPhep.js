@@ -1,4 +1,4 @@
-import { ngayISO } from './banVe.js';
+import { ngayISO } from '../quay/banVe.js';
 
 // Quy tắc xin nghỉ phép: khớp thủ tục quay.sp_GuiDonNghiPhep (thủ tục mới là nơi quyết định, đây chỉ để báo lỗi sớm).
 export const SO_NGAY_NGHI_TOI_DA = 30;
@@ -6,6 +6,13 @@ export const SO_NGAY_DAT_TRUOC_TOI_DA = 365;
 export const LY_DO_TOI_DA = 300;
 
 const DANG_NGAY = /^(\d{4})-(\d{2})-(\d{2})$/;
+
+// "Hôm nay" theo lịch Việt Nam (như quay.fn_BayGio ở SQL), không phụ thuộc múi giờ của máy quầy.
+// Trả về Date có ngày/tháng/năm địa phương trùng ngày ở Việt Nam, để các hàm bên dưới dùng như cũ.
+export function homNayVietNam(bayGio = new Date()) {
+  const [nam, thang, ngay] = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Ho_Chi_Minh' }).format(bayGio).split('-').map(Number);
+  return new Date(nam, thang - 1, ngay);
+}
 
 const congNgay = (homNay, soNgay) => new Date(homNay.getFullYear(), homNay.getMonth(), homNay.getDate() + soNgay);
 
@@ -52,3 +59,6 @@ export function kiemTraDonNghi({ ngayBatDau = '', ngayKetThuc = '', lyDo = '' } 
   if (lyDo.trim().length > LY_DO_TOI_DA) loi.lyDo = `Lý do tối đa ${LY_DO_TOI_DA} ký tự.`;
   return { hopLe: Object.keys(loi).length === 0, loi };
 }
+
+// Chỉ đơn đang chờ duyệt mới thu hồi được; thủ tục quay.sp_ThuHoiDonNghiPhep kiểm tra lại cùng điều kiện và quyền chủ đơn.
+export const laDonThuHoiDuoc = don => don?.trangThaiDuyet === 'Chờ duyệt';

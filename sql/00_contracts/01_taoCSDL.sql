@@ -617,10 +617,11 @@ CREATE TABLE DON_NGHI_PHEP (
     CONSTRAINT PK_DON_NGHI_PHEP PRIMARY KEY (MaDonNghiPhep),
     CONSTRAINT FK_DNP_NHAN_VIEN FOREIGN KEY (MaNhanVien)   REFERENCES NHAN_VIEN(MaNhanVien),
     CONSTRAINT FK_DNP_NGUOI_DUYET FOREIGN KEY (MaNguoiDuyet) REFERENCES NHAN_VIEN(MaNhanVien),
-    CONSTRAINT CK_DNP_TrangThai CHECK (TrangThaiDuyet IN (N'Chờ duyệt', N'Đã duyệt', N'Từ chối')),
+    CONSTRAINT CK_DNP_TrangThai CHECK (TrangThaiDuyet IN (N'Chờ duyệt', N'Đã duyệt', N'Từ chối', N'Đã thu hồi')),
     CONSTRAINT CK_DNP_Ngay CHECK (NgayKetThuc >= NgayBatDau),
+    -- Chờ duyệt và Đã thu hồi chưa có người duyệt; Đã duyệt và Từ chối bắt buộc có người duyệt và ngày duyệt.
     CONSTRAINT CK_DNP_Duyet CHECK (
-           (TrangThaiDuyet = N'Chờ duyệt' AND MaNguoiDuyet IS NULL AND NgayDuyet IS NULL)
+           (TrangThaiDuyet IN (N'Chờ duyệt', N'Đã thu hồi') AND MaNguoiDuyet IS NULL AND NgayDuyet IS NULL)
         OR (TrangThaiDuyet IN (N'Đã duyệt', N'Từ chối') AND MaNguoiDuyet IS NOT NULL AND NgayDuyet IS NOT NULL))
 );
 GO

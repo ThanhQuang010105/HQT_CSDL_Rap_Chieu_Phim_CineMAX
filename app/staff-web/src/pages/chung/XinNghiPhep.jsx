@@ -3,15 +3,17 @@ import Icon from '../../components/Icon';
 import InlineError from '../../components/ui/InlineError';
 import Toast from '../../components/ui/Toast';
 import useUnsavedChanges from '../../components/ui/useUnsavedChanges';
-import { guiDonNghiPhep, layDonNghiPhep } from '../../api/quay';
-import { NhanTrangThai } from './PhieuVe';
-import { khung, nutPhu, nutVang } from './kieu';
-import { ngayGio, ngayThang } from './banVe';
+import ConfirmDialog from '../../components/ui/ConfirmDialog';
+import { guiDonNghiPhep, layDonNghiPhep, thuHoiDonNghiPhep } from '../../api/quay';
+// Dùng lại kiểu giao diện và hàm định dạng của quầy vé (Quang là chủ các file này).
+import { NhanTrangThai } from '../quay/PhieuVe';
+import { khung, nutPhu, nutVang } from '../quay/kieu';
+import { ngayGio, ngayThang } from '../quay/banVe';
 import {
-  LY_DO_TOI_DA, SO_NGAY_NGHI_TOI_DA, kiemTraDonNghi, ngayKetThucMuonNhat, ngayNghiMuonNhat, ngayNghiSomNhat, soNgayNghi,
+  LY_DO_TOI_DA, SO_NGAY_NGHI_TOI_DA, kiemTraDonNghi, laDonThuHoiDuoc, homNayVietNam, ngayKetThucMuonNhat, ngayNghiMuonNhat, ngayNghiSomNhat, soNgayNghi,
 } from './nghiPhep.js';
 
-const SO_DON_TOI_DA = 50; // khớp TOP (50) của quay.sp_LayDonNghiPhepCuaToi
+const SO_DON_DA_XU_LY_TOI_DA = 50; // khớp giới hạn đơn đã xử lý (xếp theo ngày bắt đầu nghỉ giảm dần) của quay.sp_LayDonNghiPhepCuaToi (đơn chờ duyệt luôn trả đủ)
 
 const FORM_TRONG = { ngayBatDau: '', ngayKetThuc: '', lyDo: '' };
 const o = 'mt-1 min-h-11 w-full rounded-lg border border-line bg-white px-3 text-sm';
@@ -42,8 +44,12 @@ export default function XinNghiPhep({ docBanNhap }) {
   const [dsDon, setDsDon] = useState(null);
   const [loiDs, setLoiDs] = useState(null);
   const [taiDs, setTaiDs] = useState(0);
+  const [donThuHoi, setDonThuHoi] = useState(null); // đơn đang hỏi xác nhận thu hồi
+  const [dangThuHoi, setDangThuHoi] = useState(false);
+  const dangThuHoiRef = useRef(false);
+  const [loiThuHoi, setLoiThuHoi] = useState(null);
 
-  const homNay = new Date();
+  const homNay = homNayVietNam();
   const kiemTra = kiemTraDonNghi(form, homNay);
   const soNgay = soNgayNghi(form.ngayBatDau, form.ngayKetThuc);
   const coNhap = form.ngayBatDau !== '' || form.ngayKetThuc !== '' || form.lyDo.trim() !== '';
@@ -97,14 +103,37 @@ export default function XinNghiPhep({ docBanNhap }) {
     }
   }
 
+  // Khung "đã gửi, đang chờ duyệt" chỉ đúng khi đơn vừa gửi còn chờ: đơn đó bị thu hồi hoặc đã được xử lý thì bỏ khung.
+  const quenKhungDaGui = maDon => setDaGui(hienTai => (hienTai?.maDonNghiPhep === maDon ? null : hienTai));
+
+  async function thuHoi() {
+    if (dangThuHoiRef.current || !donThuHoi) return;
+    dangThuHoiRef.current = true;
+    setDangThuHoi(true); setLoiThuHoi(null);
+    try {
+      await thuHoiDonNghiPhep(donThuHoi.maDonNghiPhep);
+      quenKhungDaGui(donThuHoi.maDonNghiPhep);
+      setThongBao(`Đã thu hồi đơn nghỉ phép #${donThuHoi.maDonNghiPhep}. Bạn có thể gửi đơn mới cho kỳ này.`);
+    } catch (error) {
+      // Quản lý vừa duyệt/từ chối (hoặc đơn đã thu hồi): báo rõ và tải lại để thấy trạng thái mới nhất.
+      setLoiThuHoi(error.message);
+      if (error.maKetQua === 'DON_DA_XU_LY') quenKhungDaGui(donThuHoi.maDonNghiPhep);
+    } finally {
+      dangThuHoiRef.current = false;
+      setDangThuHoi(false); setDonThuHoi(null);
+      setTaiDs(n => n + 1);
+    }
+  }
+
   const loiTruong = daBam ? kiemTra.loi : {};
   const conCho = dsDon?.filter(d => d.trangThaiDuyet === 'Chờ duyệt').length ?? 0;
+  const biCatLichSu = dsDon ? dsDon.length - conCho >= SO_DON_DA_XU_LY_TOI_DA : false;
 
   return (
     <div className="quay-vung pt-3">
       <div className="mb-4">
         <h2 className="text-2xl font-semibold tracking-tight">Xin nghỉ phép</h2>
-        <p className="mt-1 text-sm text-muted">Gửi đơn cho quản lý rạp duyệt. Chỉ xin nghỉ từ ngày mai trở đi; kết quả hiện ở danh sách bên cạnh.</p>
+        <p className="mt-1 text-sm text-muted">Gửi đơn cho quản lý rạp duyệt. Chỉ xin nghỉ từ ngày mai trở đi; kết quả hiện ở danh sách bên cạnh. Đơn còn chờ duyệt có thể thu hồi.</p>
       </div>
 
       <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,26rem)_minmax(0,1fr)]">
@@ -143,9 +172,9 @@ export default function XinNghiPhep({ docBanNhap }) {
             {loi && <InlineError>{loi}</InlineError>}
             {daGui && (
               <div role="status" className="rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-900">
-                <p className="font-semibold">Đã gửi đơn #{daGui.maDonNghiPhep}, đang chờ quản lý duyệt.</p>
+                <p className="font-semibold">Đã gửi đơn #{daGui.maDonNghiPhep} thành công.</p>
                 {daGui.soCaTrongKy > 0 && (
-                  <p className="mt-1 text-amber-900">Bạn còn {daGui.soCaTrongKy} ca được phân trong kỳ nghỉ. Quản lý cần điều chỉnh lịch ca trước khi duyệt đơn.</p>
+                  <p className="mt-1 text-amber-900">Tại thời điểm gửi đơn, bạn có {daGui.soCaTrongKy} ca đã được phân trong kỳ nghỉ.</p>
                 )}
               </div>
             )}
@@ -160,13 +189,14 @@ export default function XinNghiPhep({ docBanNhap }) {
         <section className={`${khung} p-4`} aria-labelledby="don-cua-toi">
           <div className="flex items-center justify-between gap-2">
             <h3 id="don-cua-toi" className="text-base font-semibold tracking-tight">
-              Đơn của tôi {dsDon && <span className="font-normal text-muted">({dsDon.length >= SO_DON_TOI_DA ? `${SO_DON_TOI_DA}+` : dsDon.length}{conCho > 0 && ` · ${conCho} chờ duyệt`})</span>}
+              Đơn của tôi {dsDon && <span className="font-normal text-muted">({biCatLichSu ? `${dsDon.length}+` : dsDon.length}{conCho > 0 && ` · ${conCho} chờ duyệt`})</span>}
             </h3>
             <button type="button" className={`${nutPhu} min-h-9 px-2`} aria-label="Tải lại danh sách đơn" onClick={() => setTaiDs(n => n + 1)}>
               <Icon name="refresh" />
             </button>
           </div>
           {loiDs && <InlineError className="mt-3">{loiDs}</InlineError>}
+          {loiThuHoi && <InlineError className="mt-3">{loiThuHoi}</InlineError>}
           {!dsDon && !loiDs && <p className="mt-3 text-sm text-muted" role="status">Đang tải đơn…</p>}
           {dsDon && !dsDon.length && !loiDs && <p className="mt-3 text-sm text-muted">Bạn chưa gửi đơn nghỉ phép nào.</p>}
           {dsDon?.length > 0 && (
@@ -184,15 +214,34 @@ export default function XinNghiPhep({ docBanNhap }) {
                       {don.trangThaiDuyet === 'Từ chối' ? 'Từ chối' : 'Duyệt'} bởi {don.tenNguoiDuyet ?? 'quản lý'} · {ngayGio(don.ngayDuyet)}
                     </p>
                   )}
+                  {laDonThuHoiDuoc(don) && (
+                    <div className="mt-2">
+                      <button type="button" className={`${nutPhu} min-h-9 px-3`} disabled={dangThuHoi}
+                        aria-label={`Thu hồi đơn nghỉ phép #${don.maDonNghiPhep}`}
+                        onClick={() => { setLoiThuHoi(null); setDonThuHoi(don); }}>
+                        Thu hồi đơn
+                      </button>
+                    </div>
+                  )}
                 </li>
               ))}
             </ul>
           )}
-          {dsDon?.length >= SO_DON_TOI_DA && (
-            <p className="mt-3 text-xs text-muted">Chỉ hiển thị tối đa {SO_DON_TOI_DA} đơn, ưu tiên đơn đang chờ duyệt rồi đến đơn mới nhất.</p>
+          {biCatLichSu && (
+            <p className="mt-3 text-xs text-muted">Hiển thị tất cả đơn đang chờ duyệt và tối đa {SO_DON_DA_XU_LY_TOI_DA} đơn đã xử lý, sắp theo ngày bắt đầu nghỉ từ muộn đến sớm.</p>
           )}
         </section>
       </div>
+
+      <ConfirmDialog open={donThuHoi !== null} title="Thu hồi đơn nghỉ phép?" tone="danger" confirmLabel="Thu hồi đơn" busy={dangThuHoi}
+        description={donThuHoi ? `Đơn #${donThuHoi.maDonNghiPhep}` : undefined}
+        onConfirm={thuHoi} onDismiss={() => setDonThuHoi(null)}>
+        {donThuHoi && (
+          <p className="text-sm">
+            Kỳ nghỉ <b><KhoangNghi don={donThuHoi} /></b> sẽ không còn chờ quản lý duyệt. Đơn vẫn được lưu trong danh sách với trạng thái “Đã thu hồi”; bạn có thể gửi đơn mới cho kỳ này.
+          </p>
+        )}
+      </ConfirmDialog>
 
       <Toast message={thongBao} onDismiss={dongThongBao} />
     </div>

@@ -144,6 +144,10 @@ namespace CineMax.Api.Modules.Quay.Repositories
         public virtual Task<KetQuaThuTuc> LayDonNghiPhepCuaToiAsync(int maNhanVien, int maCumRap, CancellationToken ct) =>
             GoiAsync("quay.sp_LayDonNghiPhepCuaToi", [SoNguyen("@MaNhanVien", maNhanVien), SoNguyen("@MaCumRap", maCumRap)], ct);
 
+        public virtual Task<KetQuaThuTuc> ThuHoiDonNghiPhepAsync(int maNhanVien, int maCumRap, int maDonNghiPhep, CancellationToken ct) =>
+            GoiAsync("quay.sp_ThuHoiDonNghiPhep",
+                [SoNguyen("@MaNhanVien", maNhanVien), SoNguyen("@MaCumRap", maCumRap), SoNguyen("@MaDonNghiPhep", maDonNghiPhep)], ct);
+
         // ---------- QL10 ----------
         public virtual Task<KetQuaThuTuc> LayDanhSachLoaiTheAsync(CancellationToken ct) =>
             GoiAsync("quay.sp_LayDanhSachLoaiThe", [], ct);
