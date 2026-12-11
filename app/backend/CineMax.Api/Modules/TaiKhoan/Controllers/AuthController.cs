@@ -21,6 +21,7 @@ namespace CineMax.Api.Modules.TaiKhoan.Controllers
         private const string ClaimCumRap = "cinemax:cum_rap";
         internal const string ClaimMaCumRap = "cinemax:ma_cum_rap";
         internal const string ClaimMaPhanCong = "cinemax:ma_phan_cong";
+        internal const string ClaimDauPhien = "cinemax:dau_phien";
         private const string ClaimTenDangNhap = "cinemax:ten_dang_nhap";
         private const string ClaimDienThoai = "cinemax:dien_thoai";
         private const string ClaimEmail = "cinemax:email";
@@ -56,6 +57,7 @@ namespace CineMax.Api.Modules.TaiKhoan.Controllers
             if (nguoiDung.TenCumRap is not null) claims.Add(new Claim(ClaimCumRap, nguoiDung.TenCumRap));
             if (nguoiDung.MaCumRap is not null) claims.Add(new Claim(ClaimMaCumRap, nguoiDung.MaCumRap.Value.ToString(CultureInfo.InvariantCulture)));
             if (nguoiDung.MaPhanCong is int maPhanCong) claims.Add(new Claim(ClaimMaPhanCong, maPhanCong.ToString(CultureInfo.InvariantCulture)));
+            claims.Add(new Claim(ClaimDauPhien, nguoiDung.DauPhienTaiKhoan.ToString()));
 
             var identity = new ClaimsIdentity(claims, CookieAuthenticationDefaults.AuthenticationScheme);
             await HttpContext.SignInAsync(CookieAuthenticationDefaults.AuthenticationScheme, new ClaimsPrincipal(identity));

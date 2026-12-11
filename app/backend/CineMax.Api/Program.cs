@@ -75,7 +75,8 @@ builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationSc
             {
                 int? maCumRap = int.TryParse(principal.FindFirstValue(AuthController.ClaimMaCumRap), out var rap) ? rap : null;
                 int? maPhanCong = int.TryParse(principal.FindFirstValue(AuthController.ClaimMaPhanCong), out var ca) ? ca : null;
-                var nghiepVu = await repository.LayLoaiNghiepVuTrongPhienAsync(id, maCumRap, maPhanCong, ctx.HttpContext.RequestAborted);
+                Guid? dauPhien = Guid.TryParse(principal.FindFirstValue(AuthController.ClaimDauPhien), out var stamp) ? stamp : null;
+                var nghiepVu = await repository.LayLoaiNghiepVuTrongPhienAsync(id, maCumRap, maPhanCong, dauPhien, ctx.HttpContext.RequestAborted);
                 if (nghiepVu != null && AuthService.LayVaiTro(nghiepVu) is { } vaiTro && principal.IsInRole(vaiTro.ToString()))
                     return;
             }
