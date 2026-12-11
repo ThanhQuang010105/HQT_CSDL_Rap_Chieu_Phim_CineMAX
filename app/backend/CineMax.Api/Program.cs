@@ -37,8 +37,13 @@ builder.Services.AddScoped<BaoCaoDoanhThuRepository>();
 builder.Services.AddScoped<BaoCaoDoanhThuService>();
 builder.Services.AddScoped<KhoRepository>();
 builder.Services.AddScoped<KhoService>();
+
+builder.Services.AddScoped<ThamSoRepository>();
+builder.Services.AddScoped<ThamSoService>();
+
 builder.Services.AddScoped<NhanSuRepository>();
 builder.Services.AddHostedService<TuPhanCaBackgroundService>();
+
 builder.Services.AddScoped<DanhMucRepository>();
 builder.Services.AddScoped<PhieuDichVuRepository>();
 builder.Services.AddScoped<PhieuDichVuService>();

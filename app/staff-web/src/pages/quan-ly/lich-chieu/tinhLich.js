@@ -1,4 +1,6 @@
 // Tính trước trên màn hình để báo lỗi sớm. Stored procedure vẫn là nơi quyết định.
+import { boDau } from '../kho/giaoDienKho.js';
+
 export const sangPhut = gio => {
   const khop = /^(\d{2}):(\d{2})/.exec(gio ?? '');
   return khop ? Number(khop[1]) * 60 + Number(khop[2]) : null;
@@ -53,3 +55,55 @@ export const ngayGio = thoiGian => `${thoiGian.slice(8, 10)}/${thoiGian.slice(5,
 // Mã hiển thị của suất: SC-ngày tháng chiếu-mã trong CSDL.
 export const maSuat = (ma, thoiGianBatDau) =>
   `SC-${thoiGianBatDau.slice(8, 10)}${thoiGianBatDau.slice(5, 7)}-${String(ma).padStart(2, '0')}`;
+
+// ---------- Tìm kiếm ----------
+// Mọi từ gõ vào đều phải có trong chuỗi, không phân biệt dấu và hoa thường.
+export function khopMoiTu(chuoi, tuKhoa) {
+  const cacTu = boDau(tuKhoa ?? '').split(/\s+/).filter(Boolean);
+  const nguon = boDau(chuoi);
+  return cacTu.every(tu => nguon.includes(tu));
+}
+
+export const nhanTuoi = gioiHanTuoi => (gioiHanTuoi ? `T${gioiHanTuoi}` : 'P');
+
+// Gợi ý phim: phim đang có suất trong ngày lên trước, rồi phim có tên bắt đầu bằng từ khóa, rồi theo tên.
+export function goiYPhim(cacPhim, tuKhoa, cacSuat = []) {
+  const coSuat = new Set(cacSuat.map(suat => suat.tenPhim));
+  const dau = boDau((tuKhoa ?? '').trim());
+  const diem = phim => (coSuat.has(phim.tenPhim) ? 0 : 2) + (dau && boDau(phim.tenPhim).startsWith(dau) ? 0 : 1);
+  return cacPhim
+    .filter(phim => khopMoiTu(phim.tenPhim, tuKhoa))
+    .sort((a, b) => diem(a) - diem(b) || a.tenPhim.localeCompare(b.tenPhim, 'vi'));
+}
+
+// Lọc suất theo phòng và từ khóa (tên phim, tên phòng hoặc mã suất SC-ddMM-xx).
+export const locSuat = (cacSuat, { tuKhoa = '', maPhong = '' } = {}) => cacSuat.filter(suat =>
+  (!maPhong || String(suat.maPhong) === String(maPhong)) &&
+  khopMoiTu(`${suat.tenPhim} ${suat.tenPhong} ${maSuat(suat.maSuatChieu, suat.thoiGianBatDau)}`, tuKhoa));
+
+// Sự cố: suất của phòng đang bảo trì cần xử lý trước, sau đó theo giờ chiếu.
+export const sapXepSuCo = cacSuat => [...cacSuat].sort((a, b) =>
+  Number(b.trangThaiPhong === 'Bảo trì') - Number(a.trangThaiPhong === 'Bảo trì') ||
+  a.thoiGianBatDau.localeCompare(b.thoiGianBatDau));
+
+// ---------- Giờ trống kế tiếp ----------
+const lenNamPhut = phut => Math.ceil(phut / 5) * 5;
+
+// Giờ bắt đầu sớm nhất (bội 5 phút) còn trống trong phòng: không trước giờ mở cửa,
+// hôm nay thì phải còn thời gian bán vé (sau lúc này + số phút đóng bán trước giờ chiếu),
+// và đủ chỗ cho phim (nếu đã chọn) cộng thời gian dọn.
+// bayGio dạng "YYYY-MM-DDTHH:mm". Hết chỗ trước giờ đóng cửa thì trả null.
+export function gioTrongKeTiep(cacSuat, maPhong, ngay, thamSo, bayGio, thoiLuong = 0) {
+  if (!maPhong || !ngay || !thamSo) return null;
+  let tu = thamSo.gioMoCua;
+  if (ngay < bayGio.slice(0, 10)) return null;
+  if (ngay === bayGio.slice(0, 10)) tu = Math.max(tu, sangPhut(bayGio.slice(11, 16)) + thamSo.phutDongBanTruocGio + 1);
+  const doDai = thoiLuong ? thoiLuong + thamSo.phutDonDep : 1;
+  const cacKhoang = cacSuat
+    .filter(suat => suat.maPhong === maPhong && suat.trangThai === 'Mở bán')
+    .map(suat => [phutTuNgay(suat.thoiGianBatDau, ngay), phutTuNgay(suat.thoiGianKetThuc, ngay)]);
+  const ungVien = [tu, ...cacKhoang.map(([, ketThuc]) => ketThuc)]
+    .map(lenNamPhut).filter(phut => phut >= tu).sort((a, b) => a - b);
+  return ungVien.find(batDau => batDau < thamSo.gioDongCua &&
+    cacKhoang.every(([bd, kt]) => batDau + doDai <= bd || batDau >= kt)) ?? null;
+}
