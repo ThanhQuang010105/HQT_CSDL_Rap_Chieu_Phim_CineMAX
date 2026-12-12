@@ -30,6 +30,20 @@ export default function SideDrawer({ title, subtitle, busy, onDismiss, notificat
 
   return createPortal(
     <dialog ref={modal} aria-labelledby={titleId}
+      onKeyDown={event => {
+        // Không can thiệp vào hộp thoại xác nhận đang mở phía trên Drawer.
+        if (event.key !== 'Tab' || !event.currentTarget.contains(event.target)) return;
+        const controls = [...event.currentTarget.querySelectorAll('button, input, select, textarea, a[href], [tabindex]')]
+          .filter(element => element.tabIndex >= 0 && !element.matches(':disabled') && element.getClientRects().length);
+        const first = controls[0], last = controls.at(-1);
+        if (!first) { event.preventDefault(); return; }
+        const active = document.activeElement;
+        if (event.shiftKey && (active === first || !controls.includes(active))) {
+          event.preventDefault(); last.focus();
+        } else if (!event.shiftKey && active === last) {
+          event.preventDefault(); first.focus();
+        }
+      }}
       onCancel={event => { event.preventDefault(); if (!busy) onDismiss(); }}
       onPointerDown={event => { batDauTuNen.current = event.button === 0 && bamVungNen(event); }}
       onPointerCancel={() => { batDauTuNen.current = false; }}

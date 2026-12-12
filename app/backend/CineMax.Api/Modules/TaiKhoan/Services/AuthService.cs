@@ -8,7 +8,7 @@ namespace CineMax.Api.Modules.TaiKhoan.Services;
 public enum KetQuaDangNhap { ThanhCong, SaiThongTin, TaiKhoanBiKhoa, DaNghiViec, NgoaiCa }
 
 // Thông tin đưa vào cookie đăng nhập và trả cho giao diện (GET /api/auth/me).
-public record NguoiDungDto(int MaNhanVien, string HoTen, VaiTro VaiTro, int? MaCumRap, string? TenCumRap, int? MaPhanCong);
+public record NguoiDungDto(int MaNhanVien, string HoTen, VaiTro VaiTro, int? MaCumRap, string? TenCumRap, int? MaPhanCong, Guid DauPhienTaiKhoan);
 
 // Thông tin khách hàng đưa vào cookie riêng cinemax.kh (GET /api/auth/khach-hang/me).
 public sealed record KhachHangDto(int MaKhachHang, string HoTen, string TenDangNhap, string? DienThoai, string? Email);
@@ -51,7 +51,7 @@ public partial class AuthService(TaiKhoanRepository repository)
             return (KetQuaDangNhap.NgoaiCa, null, "Ca trực chưa có vị trí làm việc hợp lệ. Vui lòng liên hệ quản lý.");
 
         return (KetQuaDangNhap.ThanhCong,
-            new NguoiDungDto(tk.MaNhanVien, tk.HoTen, vaiTro.Value, tk.MaCumRap, tk.TenCumRap, tk.MaPhanCong), null);
+            new NguoiDungDto(tk.MaNhanVien, tk.HoTen, vaiTro.Value, tk.MaCumRap, tk.TenCumRap, tk.MaPhanCong, tk.DauPhienTaiKhoan), null);
     }
 
     public async Task<(KetQuaDangNhap KetQua, KhachHangDto? KhachHang)> DangNhapKhachHangAsync(
