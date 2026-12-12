@@ -3,7 +3,7 @@
 // =============================================================
 namespace CineMax.Api.Modules.Rap.DTOs;
 
-public sealed record PhimLapLich(int MaPhim, string TenPhim, int ThoiLuong);
+public sealed record PhimLapLich(int MaPhim, string TenPhim, int ThoiLuong, int GioiHanTuoi);
 
 public sealed record PhongLapLich(int MaPhong, string TenPhong, string LoaiPhong, string TrangThai);
 
@@ -35,7 +35,7 @@ public sealed record KetQuaTaoSuatChieu(
 // ---------- Sự cố suất chiếu (QL13, QL14) ----------
 public sealed record SuatSapChieu(
     int MaSuatChieu, string TenPhong, string TenPhim,
-    DateTime ThoiGianBatDau, DateTime ThoiGianKetThuc, int SoVe);
+    DateTime ThoiGianBatDau, DateTime ThoiGianKetThuc, int SoVe, int MaPhong, string TrangThaiPhong);
 
 public sealed record PhongThayThe(int MaSuatChieu, int MaPhong, string TenPhong, string LoaiPhong, int SoGhe);
 
@@ -73,6 +73,41 @@ public sealed record TrangThaiPhongRequest(string? TrangThai);
 public sealed record BaoTriPhongRequest(string? LoaiThietBi, string? MoTa, DateTime? ThoiGianBatDau);
 
 public sealed record KetQuaPhongChieu(string MaKetQua, int SoSuatSapChieu = 0);
+
+// ---------- Bảo trì ghế (KT3, KT4) ----------
+public sealed record PhongGhe(int MaPhong, string TenPhong, string LoaiPhong);
+
+public sealed record GheKyThuat(int MaGhe, int MaPhong, string Hang, int Cot, string LoaiGhe, string TrangThai);
+
+public sealed record PhieuBaoTriGhe(
+    int? MaBaoTriGhe, int MaGhe, int MaPhong, DateTime? ThoiGianBaoHong, string? MoTa);
+
+public sealed record DuLieuBaoTriGhe(
+    IReadOnlyList<PhongGhe> Phong, IReadOnlyList<GheKyThuat> Ghe, IReadOnlyList<PhieuBaoTriGhe> PhieuDangMo);
+
+public sealed record KetQuaDocBaoTriGhe(string MaKetQua, DuLieuBaoTriGhe? DuLieu = null);
+
+public sealed record ThongTinGhe(
+    int MaGhe, string Hang, int Cot, string LoaiGhe, string TrangThai, string TenPhong, string LoaiPhong,
+    DateTime? ThoiGianBaoHong, string? MoTa, string? NguoiBaoHong);
+
+public sealed record SuatCuaGhe(int MaSuatChieu, string TenPhim, DateTime ThoiGianBatDau, string TrangThaiGhe, int? MaVe);
+
+public sealed record ChiTietGhe(ThongTinGhe Ghe, IReadOnlyList<SuatCuaGhe> Suat);
+
+public sealed record KetQuaChiTietGhe(string MaKetQua, ChiTietGhe? DuLieu = null);
+
+public sealed record BaoHongGheRequest(string? MoTa);
+
+public sealed record VeBiAnhHuong(
+    int? MaVe, int MaSuatChieu, string TenPhim, DateTime ThoiGianBatDau, string TrangThaiGhe);
+
+public sealed record KetQuaBaoHongGhe(
+    string MaKetQua, int SoSuatDaKhoa, IReadOnlyList<VeBiAnhHuong> VeBiAnhHuong);
+
+public sealed record KetQuaHoanTatGhe(string MaKetQua, int SoSuatDaMo = 0);
+
+public sealed record KetQuaCapNhatMoTaGhe(string MaKetQua);
 
 // ---------- Bảng giá vé (AD2) ----------
 public sealed record KetQuaDocBangGia(string MaKetQua, IReadOnlyList<DongGia> BangGia);

@@ -212,7 +212,7 @@ BEGIN
 
     SELECT 'OK' AS MaKetQua;
 
-    SELECT MaPhim, TenPhim, ThoiLuong FROM dbo.PHIM ORDER BY TenPhim;
+    SELECT MaPhim, TenPhim, ThoiLuong, GioiHanTuoi FROM dbo.PHIM ORDER BY TenPhim;
 
     SELECT MaPhong, TenPhong, LoaiPhong, TrangThai
     FROM dbo.PHONG_CHIEU WHERE MaCumRap = @MaCumRap ORDER BY TenPhong;

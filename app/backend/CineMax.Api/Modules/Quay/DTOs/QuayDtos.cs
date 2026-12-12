@@ -64,6 +64,9 @@ namespace CineMax.Api.Modules.Quay.DTOs
     // Các khoản chờ hoàn nhân viên đang thấy trên màn hình và tổng tiền đã đối chiếu.
     public sealed record XacNhanHoanTienRequest(IReadOnlyList<int>? DanhSachHoanTien, decimal? TongTien);
 
+    // ---------- Xin nghỉ phép (nhân viên gửi, quản lý duyệt ở QL3) ----------
+    public sealed record GuiDonNghiPhepRequest(DateOnly? NgayBatDau, DateOnly? NgayKetThuc, string? LyDo);
+
     // ---------- QL10: cập nhật tỷ lệ giảm (phân số 0.05 - 0.20) ----------
     public sealed record CapNhatTyLeGiamRequest(decimal TyLeGiamMoi, decimal? TyLeGiamCuDaXem);
 }

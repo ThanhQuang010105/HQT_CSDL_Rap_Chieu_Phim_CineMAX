@@ -9,7 +9,7 @@ import useUnsavedChanges from '../../../components/ui/useUnsavedChanges';
 import { goiTaiKhoan } from '../../../api/taiKhoanNhanVien';
 import { kieuOQuanLy } from '../../quan-ly/kho/giaoDienKho';
 
-export default function FormTaoTaiKhoan({ nhanVien, docBanNhap, onDirty, onSaved, onCancel, notification }) {
+export default function FormTaoTaiKhoan({ nhanVien, docBanNhap, onDirty, onSaved, onReload, onCancel, notification }) {
   const [ten, setTen] = useState('');
   const [matKhau, setMatKhau] = useState('');
   const [hien, setHien] = useState(false);
@@ -63,9 +63,9 @@ export default function FormTaoTaiKhoan({ nhanVien, docBanNhap, onDirty, onSaved
     setLoi(null);
     const trangThaiMoi = nhanVien.trangThaiTaiKhoan === 'Khóa' ? 'Hoạt động' : 'Khóa';
     try {
-      await goiTaiKhoan({ maNhanVien: nhanVien.maNhanVien,
+      const ketQua = await goiTaiKhoan({ maNhanVien: nhanVien.maNhanVien,
         action: action === 'reset' ? 'mat-khau' : 'trang-thai',
-        body: { trangThaiDaXem: nhanVien.trangThaiTaiKhoan,
+        body: { trangThaiDaXem: nhanVien.trangThaiTaiKhoan, phienBanDaXem: nhanVien.phienBan,
           ...(action === 'reset' ? { matKhau } : { trangThaiMoi }) } });
       if (action === 'reset') {
         setMatKhau('');
@@ -73,11 +73,20 @@ export default function FormTaoTaiKhoan({ nhanVien, docBanNhap, onDirty, onSaved
         setDaGui(false);
         onDirty(false);
       }
-      onSaved({ ...nhanVien, trangThaiTaiKhoan: action === 'reset' ? nhanVien.trangThaiTaiKhoan : trangThaiMoi },
+      onSaved({ ...nhanVien, phienBan: ketQua.phienBan, trangThaiTaiKhoan: action === 'reset' ? nhanVien.trangThaiTaiKhoan : trangThaiMoi },
         action === 'reset' ? 'Đã cấp lại mật khẩu. Nhân viên cần đăng nhập bằng mật khẩu mới.'
           : trangThaiMoi === 'Khóa' ? 'Đã khóa tài khoản và thu hồi phiên đăng nhập.' : 'Đã mở khóa tài khoản.');
     } catch (error) { setLoi(error); }
     finally { setBusy(false); setConfirm(null); }
+  }
+
+  async function taiLai() {
+    setBusy(true);
+    try {
+      await onReload();
+      setLoi(null);
+    } catch (error) { setLoi(error); }
+    finally { setBusy(false); }
   }
 
   const o = kieuOQuanLy + ' mt-1.5 w-full';
@@ -156,6 +165,7 @@ export default function FormTaoTaiKhoan({ nhanVien, docBanNhap, onDirty, onSaved
             {nhanVien.trangThaiTaiKhoan === 'Khóa' ? 'Mở khóa tài khoản' : 'Khóa tài khoản'}</button>
         </div>}
         {loi && loi.maKetQua !== 'TEN_DANG_NHAP_DA_TON_TAI' && <InlineError>{loi.message}</InlineError>}
+        {loi?.maKetQua === 'TAI_KHOAN_DA_THAY_DOI' && <button type="button" className={dialogSecondary + ' w-full'} disabled={busy} onClick={taiLai}>Tải lại hồ sơ</button>}
       </div>
       <div className="flex shrink-0 justify-end gap-2 border-t border-line bg-white px-6 py-4">
         <button type="button" className={dialogSecondary} disabled={busy} onClick={nhapMatKhau ? huyNhap : onCancel}>{nhapMatKhau ? 'Hủy' : 'Đóng'}</button>

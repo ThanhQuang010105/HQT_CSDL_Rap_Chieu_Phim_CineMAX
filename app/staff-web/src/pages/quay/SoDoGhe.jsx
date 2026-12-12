@@ -12,7 +12,7 @@ const KIEU_TRANG_THAI = {
   2: 'border-slate-300 bg-slate-300 text-slate-600 cursor-not-allowed',
   3: 'border-slate-200 bg-[repeating-linear-gradient(45deg,#e2e8f0_0_4px,#f8fafc_4px_8px)] text-slate-400 cursor-not-allowed',
 };
-const DANG_CHON = 'border-brand bg-brand text-white hover:bg-brand-dark';
+const DANG_CHON = 'border-brand bg-brand text-gold shadow-[0_0_0_2px_#f5bc42] hover:bg-brand-dark';
 
 function O({ ghe, dangChon, khoa, chiXem, onChon }) {
   const trong = ghe.trangThaiGhe === 0;
@@ -22,7 +22,7 @@ function O({ ghe, dangChon, khoa, chiXem, onChon }) {
   return (
     <button type="button" aria-pressed={dangChon} aria-label={nhan} title={nhan}
       disabled={chiXem || !trong || (khoa && !dangChon)} onClick={() => onChon(ghe)}
-      className={`grid h-9 ${rong} shrink-0 place-items-center rounded-md border text-[11px] font-semibold tabular-nums transition-colors motion-reduce:transition-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand disabled:opacity-100 ${kieu} ${khoa && !dangChon && trong ? 'opacity-50' : ''}`}>
+      className={`quay-ghe grid h-9 ${rong} shrink-0 place-items-center border text-[11px] font-semibold tabular-nums transition-colors motion-reduce:transition-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand disabled:opacity-100 ${kieu} ${khoa && !dangChon && trong ? 'opacity-50' : ''}`}>
       {ghe.tenGhe}
     </button>
   );
@@ -33,7 +33,7 @@ export function ChuThichGhe({ phuThuVip, heSoDoi }) {
     ['border-slate-300 bg-white', 'Thường'],
     ['border-amber-400 bg-amber-50', `VIP${phuThuVip ? ` (+${dinhDangTien(phuThuVip)})` : ''}`],
     ['border-pink-400 bg-pink-50 w-6', `Đôi${heSoDoi ? ` (×${Number(heSoDoi)})` : ''}`],
-    ['border-brand bg-brand', 'Đang chọn'],
+    ['border-brand bg-brand shadow-[0_0_0_1.5px_#f5bc42]', 'Đang chọn'],
     ['border-orange-300 bg-orange-100', 'Đang giữ'],
     ['border-slate-300 bg-slate-300', 'Đã bán'],
     [KIEU_TRANG_THAI[3], 'Bảo trì'],
@@ -55,7 +55,7 @@ export default function SoDoGhe({ dsGhe, chon = new Set(), onChon = () => {}, kh
     <div className="overflow-x-auto pb-2">
       <div className="mx-auto w-max min-w-full">
         <div aria-hidden="true" className="mx-auto mb-6 w-4/5 max-w-xl">
-          <div className="h-1.5 rounded-full bg-gradient-to-r from-brand/20 via-brand to-brand/20" />
+          <div className="quay-man-hinh" />
           <p className="mt-1 text-center text-[11px] font-semibold uppercase tracking-[0.3em] text-muted">Màn hình</p>
         </div>
         <div role="group" aria-label="Sơ đồ ghế" className="space-y-2">

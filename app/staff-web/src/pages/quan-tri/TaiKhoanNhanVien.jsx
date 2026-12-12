@@ -59,6 +59,7 @@ export default function TaiKhoanNhanVien({ docBanNhap }) {
       </div>
     </section>
     {choice && <FormTaoTaiKhoan key={choice.maNhanVien} nhanVien={choice} docBanNhap={docBanNhap} onDirty={setDirty}
+      onReload={async () => setData(await goiTaiKhoan())}
       onCancel={() => chon(null)} notification={<Toast inline message={toast} onDismiss={dismissToast} />}
       onSaved={(updated, message) => {
         setData(old => old.map(n => n.maNhanVien === updated.maNhanVien ? updated : n));

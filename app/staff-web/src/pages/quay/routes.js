@@ -5,6 +5,7 @@ import ThanhToanVe from './ThanhToanVe';
 import HuyVeTaiQuay from './HuyVeTaiQuay';
 import SoDoGheSuat from './SoDoGheSuat';
 import InLaiPhieu from './InLaiPhieu';
+import './quayVe.css';
 
 export default [
   { id: 'quay/ban-ve-quay', title: 'Bán vé tại quầy', icon: 'ticket', component: BanVeTaiQuay, hidePageHeading: true, headerTitle: 'Bán vé tại quầy' },
