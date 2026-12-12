@@ -207,6 +207,13 @@ BEGIN
         RETURN;
     END;
 
+    IF datve.fn_CoQuyenPhieuOnline(@MaDatVe, NULL, @MaBiMatPhienHash) = 0
+    BEGIN
+        SELECT 'KHONG_CO_QUYEN' AS MaKetQua, CAST(NULL AS NVARCHAR(500)) AS DanhSachGheTrung,
+               CAST(NULL AS INT) AS SoVeDaDatHomNay, CAST(NULL AS INT) AS VeToiDaMoiNgay;
+        RETURN;
+    END;
+
     DECLARE @MaKetQua VARCHAR(32) = 'OK';
     DECLARE @SoVeDaDatHomNay INT = NULL;
     DECLARE @VeToiDaMoiNgay INT = 6;
@@ -216,12 +223,28 @@ BEGIN
         IF @TuMoGiaoTac = 1
         BEGIN
             EXEC datve.sp_DonDepGiuChoHetHan @MaSuatChieu = NULL, @MaDatVe = @MaDatVe, @TraVeResultSet = 0;
+            IF EXISTS (SELECT 1 FROM dbo.DAT_VE WHERE MaDatVe = @MaDatVe AND KenhDat = N'Online' AND TrangThai = N'Hết hạn')
+            BEGIN
+                SELECT 'PHIEU_HET_HAN' AS MaKetQua, CAST(NULL AS NVARCHAR(500)) AS DanhSachGheTrung,
+                       CAST(NULL AS INT) AS SoVeDaDatHomNay, CAST(NULL AS INT) AS VeToiDaMoiNgay;
+                RETURN;
+            END;
             BEGIN TRANSACTION;
         END
         ELSE
             SAVE TRANSACTION sp_CapNhatKhachVL_Save;
 
         SET @VeToiDaMoiNgay = COALESCE((SELECT CAST(GiaTri AS INT) FROM dbo.THAM_SO_HE_THONG WITH (HOLDLOCK) WHERE TenThamSo = 'VeToiDaMoiNgay'), 6);
+
+        DECLARE @MaHoaDon INT = (SELECT MaHoaDon FROM dbo.DAT_VE WHERE MaDatVe = @MaDatVe AND KenhDat = N'Online');
+        IF @MaHoaDon IS NOT NULL
+        BEGIN
+            -- Khoa HOA_DON truoc DAT_VE theo dung thu tu khoa toan nhom (HOA_DON -> DAT_VE -> DON_HANG_DICH_VU).
+            SELECT @MaHoaDon = hd.MaHoaDon
+            FROM dbo.HOA_DON hd WITH (UPDLOCK, HOLDLOCK)
+            WHERE hd.MaHoaDon = @MaHoaDon
+              AND EXISTS (SELECT 1 FROM dbo.DAT_VE d WHERE d.MaHoaDon = hd.MaHoaDon AND d.KenhDat = N'Online');
+        END;
 
         DECLARE @TrangThaiPhieu NVARCHAR(30) = NULL,
                 @ThoiGianHetHan DATETIME2(0) = NULL,
@@ -237,7 +260,9 @@ BEGIN
         FROM dbo.DAT_VE dv WITH (UPDLOCK, ROWLOCK)
         LEFT JOIN dbo.KHACH_HANG kh ON kh.MaKhachHang = dv.MaKhachHang
         LEFT JOIN datve.PHIEN_PHIEU_VANG_LAI ppvl ON ppvl.MaDatVe = dv.MaDatVe
-        WHERE dv.MaDatVe = @MaDatVe;
+        WHERE dv.MaDatVe = @MaDatVe AND dv.KenhDat = N'Online';
+
+        SET @LucNay = CONVERT(DATETIME2(0), SYSUTCDATETIME() AT TIME ZONE 'UTC' AT TIME ZONE 'SE Asia Standard Time');
 
         IF @TrangThaiPhieu IS NULL
             SET @MaKetQua = 'KHONG_TIM_THAY_PHIEU';
@@ -279,7 +304,13 @@ BEGIN
             BEGIN
                 UPDATE dbo.DAT_VE
                 SET MaKhachHang = @MaKhachHang
-                WHERE MaDatVe = @MaDatVe;
+                WHERE MaDatVe = @MaDatVe AND KenhDat = N'Online';
+
+                -- Dong bo MaKhachHang cho don dich vu kem ve (neu khach da chon mon o Buoc 2 truoc khi dien thong tin Buoc 3).
+                UPDATE dbo.DON_HANG_DICH_VU
+                SET MaKhachHang = @MaKhachHang
+                WHERE MaHoaDon = @MaHoaDon
+                  AND TrangThai = N'Chờ thanh toán';
 
                 IF @TuMoGiaoTac = 1 COMMIT TRANSACTION;
                 EXEC datve.sp_DocChiTietPhieuDat @MaDatVe = @MaDatVe, @MaKhachHang = NULL;
