@@ -280,6 +280,7 @@ test('khách vãng lai giữ ghế ở Bước 1 và chỉ đúng phiên tạo p
   const giuNgay = await readJson(giuNgayRes, 200);
   assert.equal(giuNgay.maKetQua, 'OK');
   assert.equal(giuNgay.phieuDat.maKhachHang, null);
+  assert.equal(giuNgay.phieuDat.trangThaiHoaDon, 'Chờ thanh toán');
   assert.equal(giuNgay.phieuDat.trangThaiPhieu, 'Đang giữ chỗ');
   assert.ok(giuNgay.phieuDat.soGiayConLai > 0 && giuNgay.phieuDat.soGiayConLai <= 600);
 
@@ -289,6 +290,15 @@ test('khách vãng lai giữ ghế ở Bước 1 và chỉ đúng phiên tạo p
     dienThoaiKhachVangLai: '0909999888',
     emailKhachVangLai: 'attacker@example.com',
   };
+
+  const beforeSave = await request(`/api/datve/phieu/${maDatVe}/thanh-toan`, {
+    cookie: guestHoldCookie, body: { phuongThuc: 'QR', maYeuCau: 'CI-GUEST-BEFORE-SAVE' },
+  });
+  assert.equal((await readJson(beforeSave, 409)).maKetQua, 'CHUA_LUU_THONG_TIN_KHACH');
+  const invalid = await request(`/api/datve/phieu/${maDatVe}/khach-vang-lai`, {
+    method: 'PUT', cookie: guestHoldCookie, body: { ...payloadGiaMao, dienThoaiKhachVangLai: '09099998888' },
+  });
+  assert.equal((await readJson(invalid, 400)).maKetQua, 'THONG_TIN_KHACH_KHONG_HOP_LE');
 
   // Phiên khác không có cookie -> 403
   const khongCookie = await readJson(
@@ -322,6 +332,12 @@ test('khách vãng lai giữ ghế ở Bước 1 và chỉ đúng phiên tạo p
   );
   assert.equal(phienThanhVienKhac.maKetQua, 'KHONG_CO_QUYEN');
 
+  // Cookie vãng lai cũ không cho phép phiên đang đăng nhập sửa phiếu vãng lai.
+  const mixedSession = await request(`/api/datve/phieu/${maDatVe}/khach-vang-lai`, {
+    cookie: kh1.cookie + '; ' + guestHoldCookie, method: 'PUT', body: payloadGiaMao,
+  });
+  assert.equal(mixedSession.status, 403);
+
   // Xác nhận DB chưa bị ghi đè
   const chuPhieuTruoc = runSql(`
     SET NOCOUNT ON;
@@ -348,6 +364,16 @@ test('khách vãng lai giữ ghế ở Bước 1 và chỉ đúng phiên tạo p
   assert.ok(ganKhach.phieuDat.maKhachHang > 0);
   assert.equal(ganKhach.phieuDat.tenKhachHang, 'Lê Vãng Lai Bước 3');
   assert.equal(ganKhach.phieuDat.dienThoai, '0908123456');
+  assert.equal(ganKhach.phieuDat.thoiGianHetHan, giuNgay.phieuDat.thoiGianHetHan);
+  const traPhieu = runSql(`
+    SET ANSI_NULLS ON; SET QUOTED_IDENTIFIER ON; SET NOCOUNT ON; SET XACT_ABORT ON; SET LOCK_TIMEOUT 5000;
+    SELECT CONCAT(kh.HoTen, '|', kh.DienThoai, '|', d.KenhDat, '|', d.TrangThai, '|', h.TrangThai, '|',
+      (SELECT COUNT(*) FROM dbo.THANH_TOAN t WHERE t.MaHoaDon = d.MaHoaDon), '|',
+      (SELECT COUNT(*) FROM datve.SU_KIEN_THU_ONLINE WHERE MaDatVe = d.MaDatVe))
+    FROM dbo.DAT_VE d JOIN dbo.KHACH_HANG kh ON kh.MaKhachHang = d.MaKhachHang
+    JOIN dbo.HOA_DON h ON h.MaHoaDon = d.MaHoaDon
+    WHERE d.MaDatVe = ${maDatVe};`);
+  assert.equal(traPhieu, 'Lê Vãng Lai Bước 3|0908123456|Online|Đang giữ chỗ|Chờ thanh toán|0|0');
 
   // Không cho khách vãng lai khác SĐT mượn lại email đã thuộc khách vãng lai trên
   const trungEmailVangLai = await readJson(

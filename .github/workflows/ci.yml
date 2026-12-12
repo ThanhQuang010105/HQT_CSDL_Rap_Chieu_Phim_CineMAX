@@ -120,6 +120,12 @@ jobs:
       - name: Run API and SQL Server integration tests
         run: node --test --test-concurrency=1 "app/backend/Tests/CineMax.IntegrationTests/**/*.test.mjs"
 
+      - name: Test customer checkout in Chromium
+        working-directory: app/customer-web
+        run: |
+          npm ci
+          npm run test:e2e
+
       - name: Test staff workflows in Chromium
         working-directory: app/staff-web
         run: npm run test:e2e

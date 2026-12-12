@@ -220,14 +220,26 @@ API `GET /api/dichvu/kho/ton-hien-tai` trả danh mục kho. API `GET /api/dichv
 
 ## Đặt vé online & giữ ghế (TV2)
 
-Docker tự chạy `sql/rap/01_giu_ghe.sql`, `sql/rap/02_tra_ghe.sql` và các module `sql/datve/01_khach_hang_va_suat_mau.sql` → `05_don_dep_giu_cho_het_han.sql` → `02_tra_cuu_dat_ve.sql` → `03_khach_vang_lai_va_han_muc.sql` → `04_lap_phieu_giu_ghe.sql` khi khởi tạo database mới. Với database đã có, chạy lần lượt các file này trong SSMS (nếu cần bổ sung suất mẫu cho ngày kế tiếp, chạy `EXEC datve.sp_BoSungSuatDemo;`).
+Docker nạp các hợp đồng TV1–TV4 và module đặt vé theo đúng thứ tự trong `sql/docker-init.sql` khi khởi tạo database mới. Với database đã có, dùng danh sách nâng cấp F2 bên dưới; nếu cần bổ sung suất mẫu cho ngày kế tiếp, chạy `EXEC datve.sp_BoSungSuatDemo;`.
 
 Tài khoản khách hàng mẫu (mật khẩu `CineMax@123`, cookie riêng `cinemax.kh`):
 - `kh.an01` — hoạt động, có thẻ ưu đãi Sinh viên (15%).
 - `kh.binh02` — hoạt động, có thẻ ưu đãi Thành viên (5%) và 1 thẻ hết hạn.
 - `kh.khoa03` — bị khóa (dùng để kiểm tra từ chối đăng nhập).
 
-Giá ghế theo PA2 (`THAM_SO_HE_THONG`): Thường = `GiaVe`, VIP = `GiaVe + PhuThuGheVIP` (+20.000đ), Đôi = `GiaVe * HeSoGheDoi` (x2, 1 ghế Đôi tính 1 vé trong hạn mức 6 vé/ngày). API: `POST /api/auth/khach-hang/login`, `POST /api/auth/khach-hang/logout`, `GET /api/auth/khach-hang/me`, `GET /api/datve/suat-chieu`, `GET /api/datve/suat-chieu/{id}/so-do-ghe`, `GET /api/datve/the-uu-dai`, `POST /api/datve/phieu`, `PUT /api/datve/phieu/{id}/khach-vang-lai`, `GET /api/datve/phieu/{id}`.
+Giá ghế theo PA2 (`THAM_SO_HE_THONG`): Thường = `GiaVe`, VIP = `GiaVe + PhuThuGheVIP` (+20.000đ), Đôi = `GiaVe * HeSoGheDoi` (x2, 1 ghế Đôi tính 1 vé trong hạn mức 6 vé/ngày). Ưu đãi thẻ chỉ giảm trên tiền vé, không áp dụng cho món bắp nước/combo mua kèm. API: `POST /api/auth/khach-hang/login`, `POST /api/auth/khach-hang/logout`, `GET /api/auth/khach-hang/me`, `GET /api/datve/suat-chieu`, `GET /api/datve/suat-chieu/{id}/so-do-ghe`, `GET /api/datve/suat-chieu/{id}/dich-vu`, `GET /api/datve/the-uu-dai`, `POST /api/datve/phieu`, `POST /api/datve/phieu/{id}/dich-vu`, `PUT /api/datve/phieu/{id}/khach-vang-lai`, `GET /api/datve/phieu/{id}`.
+
+F2 chốt món tại Bước 2 qua API thật. Nút **Hủy phiếu đặt vé** gọi `POST /api/datve/phieu/{id}/huy` và chỉ xóa phiếu trên UI khi server hủy thành công. Hủy/hết hạn trả ghế qua `rap.sp_TraGhe`, hoàn kho theo biến động thực tế và hủy hóa đơn qua hợp đồng TV3; gọi lại không hoàn kho lần hai. Món đã thanh toán/đã giao hoặc ghế không trả đủ khiến toàn bộ hủy bị rollback.
+
+Khách vãng lai giữ ghế ở Bước 1 và chọn món ở Bước 2 bằng phiên phiếu. Tại Bước 3, nhập họ tên, số điện thoại, email tùy chọn rồi bấm **Lưu thông tin**. API `PUT /api/datve/phieu/{id}/khach-vang-lai` xác minh phiên và hạn, gắn khách vào phiếu và đơn món chờ trong cùng giao tác. Bấm **Sửa** sẽ khóa lựa chọn thanh toán cho đến khi lưu lại. Thành viên dùng tài khoản đang đăng nhập.
+
+Khách chọn trả tại quầy nhận mã phiếu `PD-…`, mã hóa đơn `HD-…` và hạn gốc. Hóa đơn ở trạng thái Chờ thanh toán. Phần tra cứu và thu phiếu Online từ web nhân viên chờ TV3 bàn giao. Trước khi thu, TV3 cần kiểm tra `DAT_VE.MaKhachHang`, ca, cụm rạp và hạn. Mã `DV-…` cũ vẫn tra được trên web khách.
+
+F3 gửi mã yêu cầu của trình duyệt đến `POST /api/datve/phieu/{id}/thanh-toan`. Cổng giả lập phía server cấp mã giao dịch và lưu số tiền bằng tổng hóa đơn. Bộ điều phối gọi SP của TV3, TV2, TV1 và TV4 để chốt giao tác. Job thử lại biên nhận đã lưu, kể cả sau khi khởi động lại. Khi thiếu SP bàn giao, API trả 503 trước khi tạo khoản thu. Bản mặc định dùng API thật. Mở `?demo=1` để xem dữ liệu giao diện mẫu. Đặt `CINEMAX_DEMO_EXPIRY=true` trong Compose để bật nút hết hạn trên phiếu có quyền.
+
+Khi nâng cấp từ F2, nạp `sql/datve/09_cap_nhat_trang_thai_online.sql`, `09b_su_kien_thu_online.sql`, `10_thanh_toan_online.sql`, `11_ve_da_xuat.sql` rồi nạp lại `02b_chi_tiet_phieu_dat.sql`, `03_khach_vang_lai_va_han_muc.sql`, `04_lap_phieu_giu_ghe.sql`, `05_don_dep_giu_cho_het_han.sql`, `07_them_mon_kem_ve_online.sql` và `08_huy_phieu_online.sql` trước khi chạy API F3.
+
+Nâng cấp DB đã có: nạp `sql/quay/08_hop_dong_hoa_don_online.sql`, `sql/datve/05a_phien_va_huy_mon_online.sql`, `05b_quyen_phieu_online.sql`, `05_don_dep_giu_cho_het_han.sql`, `02b_chi_tiet_phieu_dat.sql`, `03_khach_vang_lai_va_han_muc.sql`, `06_danh_muc_mon_online.sql`, `07_them_mon_kem_ve_online.sql`, `08_huy_phieu_online.sql` theo thứ tự này (các hợp đồng `dv/02..04` phải có trước). Docker chỉ tự nạp khi tạo DB mới. Hai SP hóa đơn mới thuộc schema Quầy, là phần bổ sung cần TV3 review trong PR F2; không đổi luồng bán tại quầy.
 
 ## Báo cáo doanh thu (QL9)
 

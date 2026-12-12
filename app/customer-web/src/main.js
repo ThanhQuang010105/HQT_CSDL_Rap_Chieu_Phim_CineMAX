@@ -1,16 +1,21 @@
 import { getCurrentCustomer, login, logout } from './api/auth.js';
 import { customerSessionExpiredEvent } from './api/customerFetch.js';
 import {
-  capNhatKhachVangLaiPhieuDat,
   docDanhSachSuatMoBan,
   docSuatVaSoDoGhe,
   docTheUuDaiConHieuLuc,
   taoPhieuDat,
+  huyPhieuOnline,
 } from './api/datVe.js';
 import {
   dinhDangTien,
   gomGheTheoHang,
 } from './pages/datVeHelpers.js';
+import { taoDieuPhoiHuyPhieu } from './pages/huyPhieuOnlineController.js';
+import { taoDieuPhoiDichVuKemVe } from './pages/dichVuKemVeController.js';
+import { ganThongTinNhanVe } from './pages/thongTinNhanVe.js';
+import { ganTraCuuVe } from './pages/veDaXuat.js';
+import { dongHoPhieu, taoDieuPhoiThanhToan } from './pages/thanhToanController.js';
 
 let dangGuiPhieu = false;
 let gioiHanVeHienTai = 6;
@@ -234,9 +239,21 @@ function veSoDoGheThat(soDo, cacGheTrung = []) {
   bridge.updateSeats();
 }
 
-async function moSuatChieuThat(maSuatChieu) {
+async function moSuatChieuThat(maSuatChieu, daXacNhan = false) {
   const bridge = getBridge();
   if (!bridge) return;
+  if (bridge.liveBookingId && !daXacNhan) {
+    bridge.showSystemModal({
+      title: 'Đổi suất chiếu?',
+      htmlContent: '<p>Phiếu đang giữ sẽ được hủy trên hệ thống, trả ghế và hoàn kho món kèm trước khi đổi suất.</p>',
+      confirmText: 'Hủy phiếu và đổi suất', cancelText: 'Giữ phiếu hiện tại', showCancel: true,
+      onConfirm: async () => {
+        bridge.closeSystemModal();
+        if (await bridge.handleLiveCancel()) await moSuatChieuThat(maSuatChieu, true);
+      },
+    });
+    return;
+  }
   try {
     const soDo = await docSuatVaSoDoGhe(maSuatChieu);
     if (!soDo.dangMoBan) {
@@ -609,9 +626,6 @@ async function xuLyGiuGheGiaoTac1() {
       maSuatChieu: bridge.liveShowtimeId,
       danhSachMaGhe,
       maThe,
-      hoTenKhachVangLai: null,
-      dienThoaiKhachVangLai: null,
-      emailKhachVangLai: null,
       yeuCauDangNhap: Boolean(bridge.isLoggedIn),
     });
     bridge.completeLiveHold(ketQua.phieuDat);
@@ -635,58 +649,58 @@ async function xuLyGiuGheGiaoTac1() {
   }
 }
 
-async function xuLyGanKhachVangLaiTaiBuoc3({ hoTen, dienThoai, email }) {
-  const bridge = getBridge();
-  if (!bridge || !bridge.liveBookingId || dangGuiPhieu) return;
-
-  const btnSubmit = document.getElementById('booking-submit');
-  const feedbackEl = document.getElementById('booking-feedback');
-  const previousLabel = btnSubmit?.textContent || 'Xác nhận thanh toán';
-  let thanhCong = false;
-
-  dangGuiPhieu = true;
-  if (feedbackEl) feedbackEl.textContent = '';
-  if (btnSubmit) {
-    btnSubmit.disabled = true;
-    btnSubmit.textContent = 'Đang xác nhận...';
-  }
-
-  try {
-    const ketQua = await capNhatKhachVangLaiPhieuDat(bridge.liveBookingId, {
-      hoTenKhachVangLai: hoTen,
-      dienThoaiKhachVangLai: dienThoai,
-      emailKhachVangLai: email || null,
-    });
-    thanhCong = true;
-    bridge.completeLiveGuestAttach(ketQua.phieuDat);
-  } catch (err) {
-    const msg = err.message || 'Không thể cập nhật thông tin người nhận vé.';
-    if (feedbackEl) feedbackEl.textContent = msg;
-    bridge.showToast(msg);
-  } finally {
-    dangGuiPhieu = false;
-    if (btnSubmit && !thanhCong) {
-      btnSubmit.textContent = previousLabel;
-      btnSubmit.disabled = false;
-    }
-  }
-}
-
 function khoiTaoKetNoiBackend() {
   const bridge = getBridge();
   if (!bridge) return;
 
+  bridge.guestContact = ganThongTinNhanVe(bridge);
+  if (bridge.bookingDemo) {
+    document.title = 'CineMax · Dữ liệu minh họa';
+    document.getElementById('home-filter-count').textContent = 'Chế độ minh họa · vé mẫu';
+    return;
+  }
+  bridge.dongHoPhieu = dongHoPhieu;
+  ganTraCuuVe(bridge);
+  fetch('/api/datve/ping').then(r => r.ok && r.json()).then(info => {
+    bridge.demoExpiryEnabled = info?.moPhongHetHan === true;
+  }).catch(() => {});
+  bridge.expireBooking = async () => {
+    const id = bridge.liveBookingId;
+    try {
+      await huyPhieuOnline(id, Boolean(bridge.isLoggedIn), true);
+      if (bridge.liveBookingId !== id) return;
+      bridge.clearBooking();
+      bridge.openHome();
+      bridge.refreshLiveShowtimes();
+      bridge.showToast('Phiếu đã hết hạn trên hệ thống.');
+    } catch (err) {
+      if (bridge.liveBookingId === id) bridge.showLivePaymentError(err.message);
+    }
+  };
   bridge.openLoginModal = moHopThoaiDangNhap;
   bridge.signOut = dangXuatThat;
   bridge.handleLiveBookingHold = xuLyGiuGheGiaoTac1;
-  bridge.handleLiveAttachGuest = xuLyGanKhachVangLaiTaiBuoc3;
   bridge.renderLiveMovieDetail = renderLiveMovieDetail;
   bridge.applyHomeFilters = apDungBoLocTrangChu;
   bridge.resetHomeFilters = xoaBoLocTrangChu;
   bridge.syncDetailFiltersFromHome = dongBoBoLocSangChiTietPhim;
   bridge.onLiveDetailCityChange = onLiveDetailCityChange;
 
+  const dichVuKemVe = taoDieuPhoiDichVuKemVe(getBridge);
+  bridge.loadLiveBookingMenu = dichVuKemVe.loadLiveBookingMenu;
+  bridge.handleLiveCommitSnacks = dichVuKemVe.handleLiveCommitSnacks;
+  bridge.renderLiveBookingMenuState = dichVuKemVe.renderLiveBookingMenuState;
+  bridge.syncCommittedSnacks = dichVuKemVe.syncCommittedSnacks;
+  bridge.getLiveBookingSnackSummary = dichVuKemVe.getLiveBookingSnackSummary;
+  bridge.resetLiveSnacks = dichVuKemVe.resetLiveSnacks;
+  bridge.handleLiveCancel = taoDieuPhoiHuyPhieu(getBridge);
+  bridge.refreshLiveShowtimes = taiDanhSachSuatThat;
+  const thanhToan = taoDieuPhoiThanhToan(getBridge);
+  bridge.handleLivePaymentResolve = thanhToan.handleLivePaymentResolve;
+  bridge.resetLivePayment = thanhToan.resetLivePayment;
+
   window.addEventListener(customerSessionExpiredEvent, () => {
+    bridge.clearBooking();
     bridge.setPrivilegeCards([]);
     bridge.applyLogin(false);
   });

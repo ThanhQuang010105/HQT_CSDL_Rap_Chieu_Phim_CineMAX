@@ -48,6 +48,7 @@ services:
         condition: service_completed_successfully
     environment:
       ConnectionStrings__CineMaxDB: 'Server=db,1433;Database=CineMaxDB;User ID=sa;Password="${CINEMAX_SQL_PASSWORD:?Set CINEMAX_SQL_PASSWORD in .env}";Encrypt=True;TrustServerCertificate=True;'
+      DatVe__ChoPhepMoPhongHetHan: ${CINEMAX_DEMO_EXPIRY:-false}
       R2__AccountId: ${R2__AccountId:-}
       R2__AccessKeyId: ${R2__AccessKeyId:-}
       R2__SecretAccessKey: ${R2__SecretAccessKey:-}

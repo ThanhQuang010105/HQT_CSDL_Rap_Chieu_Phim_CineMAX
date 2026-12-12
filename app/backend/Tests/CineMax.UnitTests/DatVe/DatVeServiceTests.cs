@@ -57,13 +57,14 @@ public sealed class DatVeServiceTests
     }
 
     [Theory]
+    [InlineData("Khách", null, null)]
     [InlineData("", "0901234567", null)]
     [InlineData("   ", "0901234567", null)]
     [InlineData("Nguyen Van A", "1901234567", null)]
     [InlineData("Nguyen Van A", "090123456", null)]
     [InlineData("Nguyen Van A", "09012345678", null)]
     [InlineData("Nguyen Van A", "0901234567", "khong-phai-email")]
-    public async Task TuChoiThongTinKhachVangLaiSaiDinhDang(string hoTen, string dienThoai, string? email)
+    public async Task TuChoiThongTinKhachVangLaiSaiDinhDang(string? hoTen, string? dienThoai, string? email)
     {
         var request = new TaoPhieuDatRequest(
             1, [1],
@@ -112,6 +113,17 @@ public sealed class DatVeServiceTests
 
         Assert.Equal("KHONG_CO_QUYEN", thieu.MaKetQua);
         Assert.Equal("KHONG_CO_QUYEN", saiDoDai.MaKetQua);
+    }
+
+    [Theory]
+    [InlineData(null, null)]
+    [InlineData(" ", "0901234567")]
+    [InlineData("Khách QA", "09012345678")]
+    public async Task LuuTaiBuocBaBatBuocHoTenVaSoDienThoaiHopLe(string? hoTen, string? dienThoai)
+    {
+        var request = new CapNhatKhachVangLaiRequest(hoTen, dienThoai);
+        var result = await service.CapNhatKhachVangLaiPhieuDatAsync(1, new byte[32], request, CancellationToken.None);
+        Assert.Equal("THONG_TIN_KHACH_KHONG_HOP_LE", result.MaKetQua);
     }
 
     [Fact]
