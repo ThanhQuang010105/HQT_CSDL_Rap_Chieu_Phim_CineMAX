@@ -53,8 +53,14 @@ services:
       R2__SecretAccessKey: ${R2__SecretAccessKey:-}
       R2__BucketName: ${R2__BucketName:-}
       R2__PublicUrl: ${R2__PublicUrl:-}
+      CongThanhToanGiaLap__ThuMucDuLieu: /app/App_Data/cong-thanh-toan-gia-lap
     ports:
       - "127.0.0.1:5090:8080"
+    volumes:
+      # Giao dịch của cổng thanh toán giả lập: giữ khi tạo lại container API (build lại, up --force-recreate).
+      # `docker compose down -v` xóa cùng lúc sql-data và volume này, nên CSDL và cổng luôn được reset cùng nhau.
+      - cong-thanh-toan-data:/app/App_Data
 
 volumes:
   sql-data:
+  cong-thanh-toan-data:

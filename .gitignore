@@ -9,3 +9,6 @@ TestResults/
 test-results/
 playwright-report/
 coverage.lcov
+
+# Dữ liệu runtime của backend (cổng thanh toán giả lập)
+app/backend/CineMax.Api/App_Data/
