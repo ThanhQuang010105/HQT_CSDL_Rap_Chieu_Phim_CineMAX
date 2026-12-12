@@ -1,7 +1,6 @@
 import { getCurrentCustomer, login, logout } from './api/auth.js';
 import { customerSessionExpiredEvent } from './api/customerFetch.js';
 import {
-  capNhatKhachVangLaiPhieuDat,
   docDanhSachSuatMoBan,
   docSuatVaSoDoGhe,
   docTheUuDaiConHieuLuc,
@@ -14,6 +13,7 @@ import {
 } from './pages/datVeHelpers.js';
 import { taoDieuPhoiHuyPhieu } from './pages/huyPhieuOnlineController.js';
 import { taoDieuPhoiDichVuKemVe } from './pages/dichVuKemVeController.js';
+import { ganThongTinNhanVe } from './pages/thongTinNhanVe.js';
 import { ganTraCuuVe } from './pages/veDaXuat.js';
 import { dongHoPhieu, taoDieuPhoiThanhToan } from './pages/thanhToanController.js';
 
@@ -626,9 +626,6 @@ async function xuLyGiuGheGiaoTac1() {
       maSuatChieu: bridge.liveShowtimeId,
       danhSachMaGhe,
       maThe,
-      hoTenKhachVangLai: null,
-      dienThoaiKhachVangLai: null,
-      emailKhachVangLai: null,
       yeuCauDangNhap: Boolean(bridge.isLoggedIn),
     });
     bridge.completeLiveHold(ketQua.phieuDat);
@@ -652,50 +649,11 @@ async function xuLyGiuGheGiaoTac1() {
   }
 }
 
-async function xuLyGanKhachVangLaiTaiBuoc3({ hoTen, dienThoai, email }) {
-  const bridge = getBridge();
-  if (!bridge || !bridge.liveBookingId || dangGuiPhieu) return;
-  const maDatVe = bridge.liveBookingId;
-
-  const btnSubmit = document.getElementById('booking-submit');
-  const feedbackEl = document.getElementById('booking-feedback');
-  const previousLabel = btnSubmit?.textContent || 'Xác nhận thanh toán';
-  let thanhCong = false;
-
-  dangGuiPhieu = true;
-  if (feedbackEl) feedbackEl.textContent = '';
-  if (btnSubmit) {
-    btnSubmit.disabled = true;
-    btnSubmit.textContent = 'Đang xác nhận...';
-  }
-
-  try {
-    const ketQua = await capNhatKhachVangLaiPhieuDat(maDatVe, {
-      hoTenKhachVangLai: hoTen,
-      dienThoaiKhachVangLai: dienThoai,
-      emailKhachVangLai: email || null,
-    });
-    if (getBridge()?.liveBookingId !== maDatVe || ketQua.phieuDat?.maDatVe !== maDatVe) return;
-    thanhCong = true;
-    bridge.completeLiveGuestAttach(ketQua.phieuDat);
-  } catch (err) {
-    if (getBridge()?.liveBookingId !== maDatVe) return;
-    const msg = err.message || 'Không thể cập nhật thông tin người nhận vé.';
-    if (feedbackEl) feedbackEl.textContent = msg;
-    bridge.showToast(msg);
-  } finally {
-    dangGuiPhieu = false;
-    if (btnSubmit && !thanhCong && getBridge()?.liveBookingId === maDatVe) {
-      btnSubmit.textContent = previousLabel;
-      btnSubmit.disabled = false;
-    }
-  }
-}
-
 function khoiTaoKetNoiBackend() {
   const bridge = getBridge();
   if (!bridge) return;
 
+  bridge.guestContact = ganThongTinNhanVe(bridge);
   if (bridge.bookingDemo) {
     document.title = 'CineMax · Dữ liệu minh họa';
     document.getElementById('home-filter-count').textContent = 'Chế độ minh họa · vé mẫu';
@@ -722,7 +680,6 @@ function khoiTaoKetNoiBackend() {
   bridge.openLoginModal = moHopThoaiDangNhap;
   bridge.signOut = dangXuatThat;
   bridge.handleLiveBookingHold = xuLyGiuGheGiaoTac1;
-  bridge.handleLiveAttachGuest = xuLyGanKhachVangLaiTaiBuoc3;
   bridge.renderLiveMovieDetail = renderLiveMovieDetail;
   bridge.applyHomeFilters = apDungBoLocTrangChu;
   bridge.resetHomeFilters = xoaBoLocTrangChu;
@@ -743,6 +700,7 @@ function khoiTaoKetNoiBackend() {
   bridge.resetLivePayment = thanhToan.resetLivePayment;
 
   window.addEventListener(customerSessionExpiredEvent, () => {
+    bridge.clearBooking();
     bridge.setPrivilegeCards([]);
     bridge.applyLogin(false);
   });

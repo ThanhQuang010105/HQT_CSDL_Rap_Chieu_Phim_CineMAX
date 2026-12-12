@@ -35,7 +35,8 @@ BEGIN
             ELSE IF @trangThai = N'Đã hủy' SET @kq = 'PHIEU_DA_HUY';
             ELSE IF @trangThai = N'Hết hạn' OR @han <= CONVERT(DATETIME2(7), SYSUTCDATETIME() AT TIME ZONE 'UTC' AT TIME ZONE 'SE Asia Standard Time')
                 SET @kq = 'PHIEU_HET_HAN';
-            ELSE IF @trangThai <> N'Đang giữ chỗ' OR @trangThaiHD <> N'Chờ thanh toán' OR @kh IS NULL OR @tong <= 0
+            ELSE IF @kh IS NULL SET @kq = 'CHUA_LUU_THONG_TIN_KHACH'
+            ELSE IF @trangThai <> N'Đang giữ chỗ' OR @trangThaiHD <> N'Chờ thanh toán' OR @tong <= 0
                 SET @kq = 'DU_LIEU_KHONG_HOP_LE';
             ELSE IF OBJECT_ID(N'quay.sp_GhiNhanThanhToan', N'P') IS NULL
                 OR OBJECT_ID(N'quay.sp_TiepNhanHoanGiaoDichTre', N'P') IS NULL

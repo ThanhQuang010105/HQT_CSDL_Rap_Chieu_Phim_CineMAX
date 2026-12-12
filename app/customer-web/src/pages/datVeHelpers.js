@@ -42,16 +42,20 @@ export function gomGheTheoHang(danhSachGhe) {
     }));
 }
 
-export function kiemTraThongTinKhachVangLai({ hoTen, dienThoai, email }) {
+export function loiThongTinNhanVe({ hoTen, dienThoai, email }) {
   const ten = (hoTen || '').trim();
   const sdt = (dienThoai || '').trim();
   const mail = (email || '').trim();
+  const errors = {};
+  if (!ten) errors.name = 'Vui lòng nhập họ tên khách hàng.';
+  else if (ten.length > 100) errors.name = 'Họ tên không vượt quá 100 ký tự.';
+  if (!SO_DIEN_THOAI_REGEX.test(sdt)) errors.phone = 'Số điện thoại phải gồm đúng 10 chữ số và bắt đầu bằng số 0.';
+  if (mail && (mail.length > 100 || !EMAIL_REGEX.test(mail))) errors.email = 'Địa chỉ email không hợp lệ.';
+  return errors;
+}
 
-  if (!ten) return 'Vui lòng nhập họ tên khách hàng.';
-  if (ten.length > 100) return 'Họ tên không vượt quá 100 ký tự.';
-  if (!SO_DIEN_THOAI_REGEX.test(sdt)) return 'Số điện thoại phải gồm đúng 10 chữ số và bắt đầu bằng số 0.';
-  if (mail && (mail.length > 100 || !EMAIL_REGEX.test(mail))) return 'Địa chỉ email không hợp lệ.';
-  return '';
+export function kiemTraThongTinKhachVangLai(contact) {
+  return Object.values(loiThongTinNhanVe(contact))[0] || '';
 }
 
 export function dinhDangTien(soTien) {

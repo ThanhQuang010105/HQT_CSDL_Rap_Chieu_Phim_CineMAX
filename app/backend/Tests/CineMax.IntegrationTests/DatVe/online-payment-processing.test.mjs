@@ -25,18 +25,43 @@ before(async () => {
 });
 after(() => { for (const name of installed) sql('DROP PROCEDURE ' + name); });
 
-async function book(isMember) {
+async function book(isMember, saveGuest = true) {
   const seat = Number(sql(`SELECT TOP(1) MaGhe FROM dbo.TRANG_THAI_GHE WHERE MaSuatChieu=${show} AND TrangThaiGhe=0 ORDER BY MaGhe DESC;`));
   const res = await request('/api/datve/phieu', { cookie:isMember ? member : undefined,
     body:{ maSuatChieu:show,danhSachMaGhe:[seat],yeuCauDangNhap:isMember } });
   const booking = (await readJson(res,200)).phieuDat;
   const cookie = isMember ? member : cookies(res);
   const path = '/api/datve/phieu/' + booking.maDatVe;
-  if (!isMember) await readJson(await request(path+'/khach-vang-lai',{method:'PUT',cookie,
+  if (!isMember && saveGuest) await readJson(await request(path+'/khach-vang-lai',{method:'PUT',cookie,
     body:{hoTenKhachVangLai:'QA F3',dienThoaiKhachVangLai:'0931888119'}}),200);
   return {booking,cookie,path,seat};
 }
 const stock = () => sql(`SELECT SoLuongTon FROM dbo.TON_KHO WHERE MaCumRap=${cinema} AND MaSanPham=${product};`);
+
+test('khi có đủ SP, thu Online và chốt vé tại quầy đều đòi hỏi lưu khách trước', async () => {
+  const { booking, path, cookie } = await book(false, false);
+  const body = { phuongThuc: 'QR', maYeuCau: randomUUID() };
+  const response = await request(path + '/thanh-toan', { cookie, body });
+  assert.equal((await readJson(response, 409)).maKetQua, 'CHUA_LUU_THONG_TIN_KHACH');
+  assert.equal(sql(`SELECT COUNT(*) FROM datve.SU_KIEN_THU_ONLINE WHERE MaDatVe = ${booking.maDatVe};`), '0');
+  assert.equal(sql(`BEGIN TRANSACTION;
+    DECLARE @k VARCHAR(32);
+    EXEC datve.sp_CapNhatTrangThaiDatVe ${booking.maDatVe}, N'Đã thanh toán', @k OUTPUT;
+    SELECT CONCAT(@k, '|', @@TRANCOUNT, '|', XACT_STATE());
+    ROLLBACK;`), 'CHUA_LUU_THONG_TIN_KHACH|1|1');
+
+  const contact = { hoTenKhachVangLai: 'QA Lưu khách', dienThoaiKhachVangLai: '0931888124' };
+  const save = () => request(path + '/khach-vang-lai', { method: 'PUT', cookie, body: contact });
+  const saved = (await readJson(await save(), 200)).phieuDat;
+  const repeated = (await readJson(await save(), 200)).phieuDat;
+  assert.ok(saved.maKhachHang > 0);
+  assert.equal(repeated.maKhachHang, saved.maKhachHang);
+  assert.equal(repeated.thoiGianHetHan, booking.thoiGianHetHan);
+  assert.equal(repeated.trangThaiHoaDon, 'Chờ thanh toán');
+  const result = await readJson(await request(path + '/thanh-toan', { cookie, body }), 200);
+  assert.equal(result.phieuDat.maKhachHang, saved.maKhachHang);
+  assert.equal(result.phieuDat.trangThaiPhieu, 'Đã thanh toán');
+});
 
 test('thành viên thu đúng vé + món một lần, hai POST đồng thời và xem lại theo phiên',async()=>{
   const {booking,cookie,path,seat}=await book(true);
@@ -89,6 +114,12 @@ test('đã thu nhưng bán ghế lỗi, phục hồi sau hết hạn chỉ ghi m
     assert.equal(res.maKetQua,'THU_LAI');
     assert.equal(sql(`SELECT COUNT(*) FROM dbo.THANH_TOAN WHERE MaHoaDon=${booking.maHoaDon};`),'0');
     assert.equal(sql(`SELECT COUNT(*) FROM datve.SU_KIEN_THU_ONLINE WHERE MaDatVe=${booking.maDatVe} AND KetQua IS NULL;`),'1');
+    const edit = await request(path + '/khach-vang-lai', {
+      method: 'PUT', cookie, body: { hoTenKhachVangLai: 'Sửa sau thu', dienThoaiKhachVangLai: '0931888130' },
+    });
+    assert.equal((await readJson(edit, 409)).maKetQua, 'PHIEU_DANG_THANH_TOAN');
+    assert.equal(sql(`SELECT kh.DienThoai FROM dbo.DAT_VE d JOIN dbo.KHACH_HANG kh ON kh.MaKhachHang = d.MaKhachHang
+      WHERE d.MaDatVe = ${booking.maDatVe};`), '0931888119');
     assert.equal((await request(path+'/huy',{body:{moPhongHetHan:true,yeuCauDangNhap:true}})).status,401);
     if (demoExpiry) {
       assert.equal((await request(path+'/huy',{cookie:member,body:{moPhongHetHan:true}})).status,403);

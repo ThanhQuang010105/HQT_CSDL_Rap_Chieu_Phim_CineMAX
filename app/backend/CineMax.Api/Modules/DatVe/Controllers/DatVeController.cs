@@ -137,10 +137,8 @@ public sealed class DatVeController(DatVeService service) : ControllerBase
         [FromBody] CapNhatKhachVangLaiRequest request,
         CancellationToken cancellationToken)
     {
-        var tokenHash = GuestBookingTokenHelper.DocVaBamCookie(
-            Request.Cookies[GuestBookingTokenHelper.GuestHoldCookieName],
-            maDatVe);
-        if (tokenHash is null)
+        var (maKhachHang, tokenHash, _) = await GuestBookingTokenHelper.DocPhienHienTaiAsync(HttpContext, maDatVe);
+        if (maKhachHang is not null || tokenHash is null)
             return StatusCode(StatusCodes.Status403Forbidden,
                 new { maKetQua = "KHONG_CO_QUYEN", message = "Phiên của bạn không có quyền cập nhật thông tin người nhận cho phiếu này." });
 
@@ -149,6 +147,7 @@ public sealed class DatVeController(DatVeService service) : ControllerBase
         return maKetQua switch
         {
             "OK" => Ok(ketQua),
+            "PHIEU_DANG_THANH_TOAN" => Conflict(new { maKetQua, message = "Phiếu đã ghi nhận khoản thu. Bạn không thể đổi thông tin nhận vé." }),
             "PHIEU_HET_HAN" => Conflict(new { maKetQua, message = "Phiếu giữ chỗ đã hết hạn hoặc không còn ở trạng thái đang giữ chỗ." }),
             "VUOT_HAN_MUC_VE" => Conflict(new
             {

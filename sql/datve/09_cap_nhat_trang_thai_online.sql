@@ -26,7 +26,7 @@ BEGIN
         RETURN;
     END;
 
-    DECLARE @MaHoaDon INT, @TrangThaiHD NVARCHAR(20), @TrangThaiPhieu NVARCHAR(30),
+    DECLARE @MaHoaDon INT, @MaKhachHang INT, @TrangThaiHD NVARCHAR(20), @TrangThaiPhieu NVARCHAR(30),
             @SoVe INT = 0, @SoVeChuaXuat INT = 0, @SoVeDaXuat INT = 0;
     SELECT @MaHoaDon = MaHoaDon FROM dbo.DAT_VE
     WHERE MaDatVe = @MaDatVe AND KenhDat = N'Online';
@@ -42,11 +42,14 @@ BEGIN
         SELECT @TrangThaiHD = h.TrangThai
         FROM dbo.HOA_DON h WITH (UPDLOCK, HOLDLOCK)
         WHERE h.MaHoaDon = @MaHoaDon;
-        SELECT @TrangThaiPhieu = TrangThai FROM dbo.DAT_VE WITH (UPDLOCK, HOLDLOCK)
+        SELECT @TrangThaiPhieu = TrangThai, @MaKhachHang = MaKhachHang
+        FROM dbo.DAT_VE WITH (UPDLOCK, HOLDLOCK)
         WHERE MaDatVe = @MaDatVe AND MaHoaDon = @MaHoaDon AND KenhDat = N'Online';
 
         SET @MaKetQua = 'PHIEU_KHONG_CHO_THANH_TOAN';
-        IF @TrangThaiHD = N'Đã thanh toán' AND EXISTS (
+        IF @TrangThaiPhieu = N'Đang giữ chỗ' AND @MaKhachHang IS NULL
+            SET @MaKetQua = 'CHUA_LUU_THONG_TIN_KHACH';
+        ELSE IF @TrangThaiHD = N'Đã thanh toán' AND EXISTS (
             SELECT 1 FROM dbo.THANH_TOAN WHERE MaHoaDon = @MaHoaDon AND TrangThai = N'Thành công'
         )
         BEGIN

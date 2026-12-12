@@ -43,6 +43,8 @@ CREATE OR ALTER PROCEDURE datve.sp_XacDinhHoacTaoKhachVangLai
 AS
 BEGIN
     SET NOCOUNT ON;
+    SET XACT_ABORT ON;
+    SET LOCK_TIMEOUT 5000;
 
     SET @MaKhachHang = NULL;
     SET @MaKetQua = 'OK';
@@ -144,6 +146,8 @@ CREATE OR ALTER PROCEDURE datve.sp_DemVeHopLeTrongNgay
 AS
 BEGIN
     SET NOCOUNT ON;
+    SET XACT_ABORT ON;
+    SET LOCK_TIMEOUT 5000;
 
     DECLARE @DauNgay DATETIME2(0) = CAST(CAST(@LucNay AS DATE) AS DATETIME2(0));
     DECLARE @CuoiNgay DATETIME2(0) = DATEADD(DAY, 1, @DauNgay);
@@ -177,7 +181,7 @@ BEGIN
     SET XACT_ABORT ON;
     SET LOCK_TIMEOUT 5000;
 
-    DECLARE @LucNay DATETIME2(0) = CONVERT(DATETIME2(0), SYSUTCDATETIME() AT TIME ZONE 'UTC' AT TIME ZONE 'SE Asia Standard Time');
+    DECLARE @LucNay DATETIME2(7);
     DECLARE @HoTenClean NVARCHAR(100) = NULLIF(LTRIM(RTRIM(@HoTenKhachVangLai)), N'');
     DECLARE @DienThoaiClean VARCHAR(20) = NULLIF(LTRIM(RTRIM(@DienThoaiKhachVangLai)), '');
     DECLARE @EmailClean VARCHAR(100) = NULLIF(LTRIM(RTRIM(@EmailKhachVangLai)), '');
@@ -237,14 +241,10 @@ BEGIN
         SET @VeToiDaMoiNgay = COALESCE((SELECT CAST(GiaTri AS INT) FROM dbo.THAM_SO_HE_THONG WITH (HOLDLOCK) WHERE TenThamSo = 'VeToiDaMoiNgay'), 6);
 
         DECLARE @MaHoaDon INT = (SELECT MaHoaDon FROM dbo.DAT_VE WHERE MaDatVe = @MaDatVe AND KenhDat = N'Online');
-        IF @MaHoaDon IS NOT NULL
-        BEGIN
-            -- Khoa HOA_DON truoc DAT_VE theo dung thu tu khoa toan nhom (HOA_DON -> DAT_VE -> DON_HANG_DICH_VU).
-            SELECT @MaHoaDon = hd.MaHoaDon
-            FROM dbo.HOA_DON hd WITH (UPDLOCK, HOLDLOCK)
-            WHERE hd.MaHoaDon = @MaHoaDon
-              AND EXISTS (SELECT 1 FROM dbo.DAT_VE d WHERE d.MaHoaDon = hd.MaHoaDon AND d.KenhDat = N'Online');
-        END;
+        DECLARE @TrangThaiHoaDon NVARCHAR(30);
+        SELECT @TrangThaiHoaDon = TrangThai
+        FROM dbo.HOA_DON WITH (UPDLOCK, HOLDLOCK)
+        WHERE MaHoaDon = @MaHoaDon;
 
         DECLARE @TrangThaiPhieu NVARCHAR(30) = NULL,
                 @ThoiGianHetHan DATETIME2(0) = NULL,
@@ -260,9 +260,9 @@ BEGIN
         FROM dbo.DAT_VE dv WITH (UPDLOCK, ROWLOCK)
         LEFT JOIN dbo.KHACH_HANG kh ON kh.MaKhachHang = dv.MaKhachHang
         LEFT JOIN datve.PHIEN_PHIEU_VANG_LAI ppvl ON ppvl.MaDatVe = dv.MaDatVe
-        WHERE dv.MaDatVe = @MaDatVe AND dv.KenhDat = N'Online';
+        WHERE dv.MaDatVe = @MaDatVe AND dv.MaHoaDon = @MaHoaDon AND dv.KenhDat = N'Online';
 
-        SET @LucNay = CONVERT(DATETIME2(0), SYSUTCDATETIME() AT TIME ZONE 'UTC' AT TIME ZONE 'SE Asia Standard Time');
+        SET @LucNay = CONVERT(DATETIME2(7), SYSUTCDATETIME() AT TIME ZONE 'UTC' AT TIME ZONE 'SE Asia Standard Time');
 
         IF @TrangThaiPhieu IS NULL
             SET @MaKetQua = 'KHONG_TIM_THAY_PHIEU';
@@ -273,6 +273,9 @@ BEGIN
             SET @MaKetQua = 'KHONG_CO_QUYEN';
         ELSE IF @TrangThaiPhieu <> N'Đang giữ chỗ' OR @ThoiGianHetHan <= @LucNay
             SET @MaKetQua = 'PHIEU_HET_HAN';
+        ELSE IF @TrangThaiHoaDon <> N'Chờ thanh toán'
+             OR EXISTS (SELECT 1 FROM datve.SU_KIEN_THU_ONLINE WHERE MaDatVe = @MaDatVe)
+            SET @MaKetQua = 'PHIEU_DANG_THANH_TOAN';
 
         DECLARE @MaKhachHang INT = NULL;
         IF @MaKetQua = 'OK'
@@ -304,7 +307,7 @@ BEGIN
             BEGIN
                 UPDATE dbo.DAT_VE
                 SET MaKhachHang = @MaKhachHang
-                WHERE MaDatVe = @MaDatVe AND KenhDat = N'Online';
+                WHERE MaDatVe = @MaDatVe AND MaHoaDon = @MaHoaDon AND KenhDat = N'Online';
 
                 -- Dong bo MaKhachHang cho don dich vu kem ve (neu khach da chon mon o Buoc 2 truoc khi dien thong tin Buoc 3).
                 UPDATE dbo.DON_HANG_DICH_VU
@@ -312,9 +315,15 @@ BEGIN
                 WHERE MaHoaDon = @MaHoaDon
                   AND TrangThai = N'Chờ thanh toán';
 
-                IF @TuMoGiaoTac = 1 COMMIT TRANSACTION;
-                EXEC datve.sp_DocChiTietPhieuDat @MaDatVe = @MaDatVe, @MaKhachHang = NULL;
-                RETURN;
+                -- Có thể đã chờ khóa khách hoặc đơn món qua hạn. Khi đó hoàn tác cả lần lưu.
+                IF @ThoiGianHetHan <= CONVERT(DATETIME2(7), SYSUTCDATETIME() AT TIME ZONE 'UTC' AT TIME ZONE 'SE Asia Standard Time')
+                    SET @MaKetQua = 'PHIEU_HET_HAN';
+                ELSE
+                BEGIN
+                    IF @TuMoGiaoTac = 1 COMMIT TRANSACTION;
+                    EXEC datve.sp_DocChiTietPhieuDat @MaDatVe = @MaDatVe, @MaKhachHang = NULL;
+                    RETURN;
+                END;
             END;
         END;
 

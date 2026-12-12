@@ -163,6 +163,9 @@ footer{padding:20px max(24px,calc((100vw - 1192px)/2));border-top:1px solid var(
 
 @media(max-width:410px){#user-guest-view .btn-action{padding-inline:10px}.guest-account-text{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}}
 #user-guest-view,#user-logged-view{display:block;min-width:0}
+#guest-contact-saved:not([hidden]){display:flex;justify-content:space-between;align-items:center;gap:12px;line-height:1.6;overflow-wrap:anywhere}
+#guest-saved-name{color:var(--primary-light)}
+#guest-save,#guest-edit{width:auto;flex-shrink:0}
 #user-name-text{display:block;font-size:inherit}
 .account-links{display:grid;gap:2px;margin-block:4px}
 .account-links .nav-link{width:100%;text-align:left;padding-inline:10px}
@@ -642,7 +645,7 @@ footer{padding:20px max(24px,calc((100vw - 1192px)/2));border-top:1px solid var(
   </div>
   <h1>Tra cứu vé</h1>
   <form id="live-guest-ticket" class="surface" hidden>
-    <label class="field">Mã phiếu đặt Online<input name="booking" inputmode="numeric" required placeholder="DV-123"></label>
+    <label class="field">Mã phiếu đặt Online<input name="booking" required placeholder="PD-123"></label>
     <button class="btn-action btn-primary">Xem vé của phiên này</button>
     <p role="status"></p>
   </form>
@@ -726,7 +729,7 @@ footer{padding:20px max(24px,calc((100vw - 1192px)/2));border-top:1px solid var(
   <div class="split">
     <div class="surface">
       <h2>Nhận tại quầy của rạp</h2>
-      <p class="muted" style="margin-top:0;margin-bottom:10px">Ưu đãi thẻ chỉ áp dụng cho vé, không áp dụng cho bắp nước. Nếu không mua bắp nước, giữ số lượng bằng 0 và bấm Thanh toán.</p>
+      <p class="muted" style="margin-top:0;margin-bottom:10px">Ưu đãi thẻ chỉ áp dụng cho vé, không áp dụng cho bắp nước. Nếu không mua bắp nước, giữ số lượng bằng 0 và bấm Tiếp tục.</p>
       <div id="booking-menu" class="product-list"></div>
     </div>
     <aside class="summary-card">
@@ -738,7 +741,7 @@ footer{padding:20px max(24px,calc((100vw - 1192px)/2));border-top:1px solid var(
       <div class="detail-item" id="step2-discount-row" hidden><span class="key">Thẻ ưu đãi</span><strong class="val" id="step2-discount-text"></strong></div>
       <div class="detail-item"><span class="key">Bắp nước</span><strong class="val" id="sum-combo-text"></strong></div>
       <div class="detail-item"><span class="key">Tổng hóa đơn</span><strong class="val total-price" id="sum-total-step2"></strong></div>
-      <button type="button" id="step2-continue" class="btn-action btn-primary" onclick="goToStep(3)">Thanh toán</button>
+      <button type="button" id="step2-continue" class="btn-action btn-primary" onclick="goToStep(3)">Tiếp tục</button>
       <button type="button" class="btn-action btn-ghost" onclick="goToStep(1)">← Quay lại chọn ghế</button>
     </aside>
   </div>
@@ -757,12 +760,24 @@ footer{padding:20px max(24px,calc((100vw - 1192px)/2));border-top:1px solid var(
       <button type="button" class="btn-action btn-ghost" id="checkout-reselect" onclick="restartAfterExpiry()" hidden>Chọn lại ghế</button>
       <div id="guest-contact-form">
         <h2>Thông tin nhận vé</h2>
-        <label class="field" for="guest-name">Họ và tên<input id="guest-name" type="text" placeholder="Nhập họ tên" aria-describedby="guest-name-error"></label>
-        <p class="field-error" id="guest-name-error" role="alert"></p>
-        <label class="field" for="guest-phone">Số điện thoại<input id="guest-phone" type="tel" placeholder="Nhập số điện thoại" aria-describedby="guest-phone-error"></label>
-        <p class="field-error" id="guest-phone-error" role="alert"></p>
-        <label class="field" for="guest-email">Email (không bắt buộc)<input id="guest-email" type="email" placeholder="Nhập email" aria-describedby="guest-email-error"></label>
-        <p class="field-error" id="guest-email-error" role="alert"></p>
+        <form id="guest-contact-editor" novalidate>
+          <label class="field" for="guest-name">Họ và tên<input id="guest-name" type="text" autocomplete="name" maxlength="100" required placeholder="Nhập họ tên" aria-describedby="guest-name-error"></label>
+          <p class="field-error" id="guest-name-error" role="alert"></p>
+          <label class="field" for="guest-phone">Số điện thoại<input id="guest-phone" type="tel" autocomplete="tel" required placeholder="Nhập số điện thoại" aria-describedby="guest-phone-error"></label>
+          <p class="field-error" id="guest-phone-error" role="alert"></p>
+          <label class="field" for="guest-email">Email (không bắt buộc)<input id="guest-email" type="email" autocomplete="email" maxlength="100" placeholder="Nhập email" aria-describedby="guest-email-error"></label>
+          <p class="field-error" id="guest-email-error" role="alert"></p>
+          <p class="field-error" id="guest-save-error" role="alert"></p>
+          <button type="submit" class="btn-action btn-primary" id="guest-save">Lưu thông tin</button>
+        </form>
+        <div id="guest-contact-saved" hidden>
+          <div role="status">
+            <strong id="guest-saved-name"></strong>
+            <div id="guest-saved-phone"></div>
+            <div id="guest-saved-email"></div>
+          </div>
+          <button type="button" class="btn-action btn-ghost" id="guest-edit">Sửa</button>
+        </div>
       </div>
       <div id="member-contact-box" style="display:none">
         <h2>Thông tin nhận vé</h2>
@@ -787,14 +802,14 @@ footer{padding:20px max(24px,calc((100vw - 1192px)/2));border-top:1px solid var(
       <div class="detail-item"><span class="key">Bắp nước</span><strong class="val" id="step3-combo-price"></strong></div>
       <div class="detail-item"><span class="key">Tổng phải thu</span><strong class="val total-price" id="step3-total-price"></strong></div>
       <label class="field" for="booking-payment">Phương thức
-        <select id="booking-payment" onchange="updatePaymentLabel()">
+        <select id="booking-payment" disabled onchange="updatePaymentLabel()">
           <option value="momo">Ví MoMo</option>
           <option value="vnpay">VNPAY-QR</option>
           <option value="card">Thẻ Visa / Mastercard</option>
           <option value="counter">Thanh toán tại quầy vé</option>
         </select>
       </label>
-      <button type="button" class="btn-action btn-primary" id="booking-submit" onclick="completePayment()">Xác nhận thanh toán</button>
+      <button type="button" class="btn-action btn-primary" id="booking-submit" disabled onclick="completePayment()">Xác nhận thanh toán</button>
       <section class="payment-demo-panel" id="payment-demo-panel" hidden>
         <h3 id="payment-demo-heading" tabindex="-1"></h3>
         <div class="detail-item"><span class="key">Mã hóa đơn</span><strong class="val" id="payment-hold-invoice"></strong></div>
@@ -946,7 +961,8 @@ footer{padding:20px max(24px,calc((100vw - 1192px)/2));border-top:1px solid var(
     function syncLiveDeadline(phieu) {
       const clock = window.__cinemaxBridge.dongHoPhieu(phieu);
       liveDeadline = clock.hanSql;
-      holdUntil = clock.mocDemNguoc;
+      // Phản hồi lưu khách hoặc thêm món đến muộn không được kéo dài hạn của phiếu.
+      holdUntil = holdUntil ? Math.min(holdUntil, clock.mocDemNguoc) : clock.mocDemNguoc;
     }
     const DEMO_BASE_TIME = Date.parse('2026-11-21T17:30:00+07:00');
     const DEMO_LOADED_AT = Date.now();
@@ -2571,16 +2587,12 @@ footer{padding:20px max(24px,calc((100vw - 1192px)/2));border-top:1px solid var(
       checkoutOpenedFromCart = false;
       if (window.__cinemaxBridge) {
         window.__cinemaxBridge.liveBookingId = null;
-        window.__cinemaxBridge.liveGuestAttached = false;
+        window.__cinemaxBridge.guestContact?.reset();
         window.__cinemaxBridge.resetLiveSnacks?.();
         window.__cinemaxBridge.resetLivePayment?.();
         window.__cinemaxBridge.setLivePaymentBusy?.(false);
       }
-      const counterOption = document.querySelector('#booking-payment option[value="counter"]');
-      if (counterOption) {
-        counterOption.disabled = false;
-        counterOption.textContent = 'Thanh toán tại quầy vé';
-      }
+      document.getElementById('booking-payment').selectedIndex = 0;
       releaseBookingSnackHold();
       if (!keepShow) {
         bookingContext = null;
@@ -2733,19 +2745,18 @@ footer{padding:20px max(24px,calc((100vw - 1192px)/2));border-top:1px solid var(
       button.textContent = state === 'failed'
         ? 'Thử lại thanh toán'
         : (counter ? 'Xác nhận giữ chỗ trả tại quầy' : 'Xác nhận thanh toán');
-      button.disabled = !hasLiveHold() || waiting;
+      const guestContact = window.__cinemaxBridge?.guestContact;
+      const canEdit = hasLiveHold() && !waiting && !confirmed;
+      guestContact?.render(canEdit);
+      button.disabled = !canEdit || (!isLoggedIn && !guestContact?.saved);
       button.hidden = waiting || expired || confirmed;
-      method.disabled = waiting || expired || confirmed;
+      method.disabled = button.disabled;
 
       // Ẩn nút Hủy phiếu đặt vé lúc chờ mô phỏng thanh toán (pending) và khi thanh toán xong / hết hạn
       if (cancelBtn) cancelBtn.hidden = (waiting && !window.__cinemaxBridge?.liveBookingId) || confirmed || expired;
       if (backBtn) {
         backBtn.disabled = waiting || expired || confirmed;
         backBtn.hidden = waiting || confirmed;
-      }
-
-      for (const id of ['guest-name', 'guest-phone', 'guest-email']) {
-        document.getElementById(id).readOnly = waiting || expired || confirmed;
       }
 
       if (expired && expiredHoldSnapshot && !expiredHoldSnapshot.counter && !window.__cinemaxBridge?.liveBookingId) {
@@ -2876,47 +2887,10 @@ footer{padding:20px max(24px,calc((100vw - 1192px)/2));border-top:1px solid var(
         updateHold();
         return;
       }
-      for (const id of ['guest-name', 'guest-phone', 'guest-email']) {
-        document.getElementById(id).removeAttribute('aria-invalid');
-      }
-      const name = document.getElementById('guest-name');
-      const phone = document.getElementById('guest-phone');
-      const email = document.getElementById('guest-email');
-      if (!isLoggedIn) {
-        const fields = [
-          [name, !!name.value.trim(), 'Nhập họ và tên người nhận vé.'],
-          [phone, /^0[0-9]{9}$/.test(phone.value.trim()), 'Nhập số điện thoại gồm 10 chữ số.'],
-          [email, email.validity.valid, 'Kiểm tra lại địa chỉ email.']
-        ];
-        let firstInvalid;
-        for (const [field, valid, message] of fields) {
-          const error = document.getElementById(field.id + '-error');
-          error.textContent = valid ? '' : message;
-          if (!valid) {
-            field.setAttribute('aria-invalid', 'true');
-            firstInvalid = firstInvalid || field;
-          }
-        }
-        if (firstInvalid) {
-          firstInvalid.focus();
-          return;
-        }
-      }
-
-      if (
-        !isLoggedIn &&
-        window.__cinemaxBridge?.liveBookingId &&
-        window.__cinemaxBridge.handleLiveAttachGuest
-      ) {
-        const guestSig = `${name.value.trim()}|${phone.value.trim()}|${email.value.trim()}`;
-        if (!window.__cinemaxBridge.liveGuestAttached || window.__cinemaxBridge.liveGuestSignature !== guestSig) {
-          window.__cinemaxBridge.handleLiveAttachGuest({
-            hoTen: name.value.trim(),
-            dienThoai: phone.value.trim(),
-            email: email.value.trim() || null
-          });
-          return;
-        }
+      const contact = window.__cinemaxBridge?.guestContact?.saved;
+      if (!isLoggedIn && !contact) {
+        feedback.textContent = 'Hãy lưu thông tin nhận vé trước khi thanh toán.';
+        return;
       }
 
       const method = document.getElementById('booking-payment');
@@ -2924,7 +2898,7 @@ footer{padding:20px max(24px,calc((100vw - 1192px)/2));border-top:1px solid var(
       const snacks = reservedSnackHolds.booking ? reservedSnackHolds.booking.lines.map(l => ({ ...l })) : [];
       const order = {
         memberId: isLoggedIn ? demoMember.id : null,
-        customer: isLoggedIn ? { ...demoMember } : { name: name.value.trim(), phone: phone.value.trim() },
+        customer: isLoggedIn ? { ...demoMember } : { name: contact.hoTen, phone: contact.dienThoai },
         movie: document.getElementById('sum-movie').textContent,
         cinema: document.getElementById('sum-cinema').textContent,
         showtime: document.getElementById('sum-time').textContent,
@@ -2943,10 +2917,14 @@ footer{padding:20px max(24px,calc((100vw - 1192px)/2));border-top:1px solid var(
         })),
         snacks
       };
-      const txId = window.__cinemaxBridge?.liveBookingId
-        ? 'F3-' + crypto.randomUUID()
-        : 'GD-' + bookingSessionId + '-' + String(++orderSequence).padStart(3, '0');
-      paymentAttempt = { state: 'pending', counter: method.value === 'counter', txId, order };
+      const counter = method.value === 'counter';
+      let txId = null;
+      if (!counter || bookingDemo) {
+        txId = window.__cinemaxBridge?.liveBookingId
+          ? 'F3-' + crypto.randomUUID()
+          : 'GD-' + bookingSessionId + '-' + String(++orderSequence).padStart(3, '0');
+      }
+      paymentAttempt = { state: 'pending', counter, txId, order };
       updateHold();
       document.getElementById('payment-demo-heading').focus();
     }
@@ -3674,8 +3652,8 @@ footer{padding:20px max(24px,calc((100vw - 1192px)/2));border-top:1px solid var(
       liveShowtimeId: null,
       bookingDemo,
       liveBookingId: null,
-      liveGuestAttached: false,
-      liveGuestSignature: '',
+      renderPaymentState,
+      hasLiveHold,
       get isLoggedIn() { return isLoggedIn; },
       get selectedPrivilegeCode() { return selectedPrivilegeCode; },
       get quickMovies() { return quickMovies; },
@@ -3766,16 +3744,7 @@ footer{padding:20px max(24px,calc((100vw - 1192px)/2));border-top:1px solid var(
       },
       completeLiveHold(phieuDat) {
         this.liveBookingId = phieuDat.maDatVe;
-        const counterOption = document.querySelector('#booking-payment option[value="counter"]');
-        if (counterOption) {
-          counterOption.disabled = true;
-          counterOption.textContent = 'Thanh toán tại quầy vé (chưa khả dụng)';
-        }
-        if (document.getElementById('booking-payment').value === 'counter') {
-          document.getElementById('booking-payment').value = 'momo';
-        }
-        this.liveGuestAttached = Boolean(phieuDat.maKhachHang);
-        this.liveGuestSignature = '';
+        this.guestContact.reset();
         this.resetLiveSnacks?.();
         syncLiveDeadline(phieuDat);
         if (!this.isLoggedIn) {
@@ -3783,7 +3752,7 @@ footer{padding:20px max(24px,calc((100vw - 1192px)/2));border-top:1px solid var(
           document.querySelector('#live-guest-ticket [name=booking]').value = phieuDat.maDatVe;
         }
         holdCappedByShow = false;
-        holdCode = 'DV-' + phieuDat.maDatVe;
+        holdCode = 'PD-' + phieuDat.maDatVe;
         pendingInvoiceCode = 'HD-' + phieuDat.maHoaDon;
         currentTicketOriginal = Number(phieuDat.tongTienGoc) || 0;
         currentTicketPrice = Number(phieuDat.tongThanhToan) || 0;
@@ -3815,13 +3784,10 @@ footer{padding:20px max(24px,calc((100vw - 1192px)/2));border-top:1px solid var(
         goToStep(3, true);
       },
       completeLiveGuestAttach(phieuDat) {
-        this.liveGuestAttached = true;
-        this.liveGuestSignature = `${phieuDat?.tenKhachHang || ''}|${phieuDat?.dienThoai || ''}|${phieuDat?.email || ''}`;
-        if (phieuDat) syncLiveDeadline(phieuDat);
+        syncLiveDeadline(phieuDat);
         this.syncCommittedSnacks?.(phieuDat);
         updateAllCalculations();
         updateHold();
-        completePayment();
       },
       setLivePaymentBusy(busy) {
         const button = document.getElementById('payment-demo-confirm');

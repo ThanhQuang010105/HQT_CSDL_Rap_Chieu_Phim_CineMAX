@@ -67,7 +67,7 @@ export function taoDieuPhoiDichVuKemVe(getBridge) {
     if (!danhMucHienTai.length && !donDaChot) {
       const empty = document.createElement('p');
       empty.className = 'muted';
-      empty.textContent = 'Rạp này chưa mở bán món bắp nước nào. Bạn có thể bấm Thanh toán để tiếp tục với vé.';
+      empty.textContent = 'Rạp này chưa mở bán món bắp nước nào. Bấm Tiếp tục để đặt vé.';
       container.appendChild(empty);
       return;
     }
@@ -226,7 +226,7 @@ export function taoDieuPhoiDichVuKemVe(getBridge) {
     const maDatVe = bridge.liveBookingId;
     const conHieuLuc = () => phienGui === phien && maDatVe === getBridge()?.liveBookingId;
     const btn = document.getElementById('step2-continue');
-    const previousLabel = btn?.textContent || 'Thanh toán';
+    const previousLabel = btn?.textContent || 'Tiếp tục';
     dangChotMon = true;
     if (btn) {
       btn.disabled = true;
@@ -333,7 +333,7 @@ export function taoDieuPhoiDichVuKemVe(getBridge) {
       phien += 1;
       luotTaiMenu += 1;
       const btn = document.getElementById('step2-continue');
-      if (btn) { btn.disabled = false; btn.textContent = 'Thanh toán'; }
+      if (btn) { btn.disabled = false; btn.textContent = 'Tiếp tục'; }
       danhMucHienTai = [];
       soLuongTheoKhoa = new Map();
       donDaChot = null;

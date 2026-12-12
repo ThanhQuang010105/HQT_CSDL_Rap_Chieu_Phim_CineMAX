@@ -34,6 +34,7 @@ public sealed class ThanhToanOnlineController(ThanhToanOnlineService service) : 
             "OK" or "DA_GHI_NHAN" => Ok(ketQua),
             "KHONG_CO_QUYEN" => StatusCode(403, new { ketQua.MaKetQua, message = "Bạn không có quyền thanh toán phiếu này." }),
             "DU_LIEU_KHONG_HOP_LE" => BadRequest(new { ketQua.MaKetQua, message = "Phương thức hoặc mã giao dịch không hợp lệ." }),
+            "CHUA_LUU_THONG_TIN_KHACH" => Conflict(new { ketQua.MaKetQua, message = "Vui lòng lưu thông tin nhận vé trước khi thanh toán." }),
             "CONTRACT_CHUA_SAN_SANG" => StatusCode(503, new { ketQua.MaKetQua, message = "Chức năng thanh toán chưa sẵn sàng." }),
             "PHIEU_HET_HAN" or "PHIEU_DA_HUY" or "PHIEU_DA_THANH_TOAN" or "THU_LAI" or "GIAO_DICH_KHONG_KHOP" or "DA_CHUYEN_HOAN" =>
                 Conflict(new { ketQua.MaKetQua, message = "Chưa thể hoàn tất thanh toán. Vui lòng kiểm tra lại trạng thái phiếu." }),

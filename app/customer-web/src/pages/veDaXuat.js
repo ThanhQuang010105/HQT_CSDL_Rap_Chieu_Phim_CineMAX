@@ -27,10 +27,10 @@ export function ganTraCuuVe(bridge) {
   }
 
   function render() {
-    const query = search.value.trim().toLocaleLowerCase('vi');
+    const query = search.value.trim().toLocaleLowerCase('vi').replace(/^dv-/, 'pd-');
     list.replaceChildren();
     for (const row of history) {
-      const label = row.tenPhim + ' · HD-' + row.maHoaDon + ' · DV-' + row.maDatVe;
+      const label = row.tenPhim + ' · HD-' + row.maHoaDon + ' · PD-' + row.maDatVe;
       if (!label.toLocaleLowerCase('vi').includes(query)) continue;
       const button = document.createElement('button');
       button.type = 'button';
@@ -66,7 +66,7 @@ export function ganTraCuuVe(bridge) {
   form.elements.booking.value = sessionStorage.getItem('cinemax.lastGuestBooking') || '';
   form.addEventListener('submit', event => {
     event.preventDefault();
-    const raw = form.elements.booking.value.trim().replace(/^DV-/i, '');
+    const raw = form.elements.booking.value.trim().replace(/^(?:PD|DV)-/i, '');
     const status = form.querySelector('[role="status"]');
     if (!/^[1-9]\d*$/.test(raw) || !Number.isSafeInteger(Number(raw))) {
       status.textContent = 'Nhập mã phiếu hợp lệ.';
