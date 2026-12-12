@@ -1,4 +1,4 @@
-import customerFetch, { ApiError, docJsonAnToan } from './customerFetch';
+import customerFetch, { ApiError, docJsonAnToan } from './customerFetch.js';
 
 async function parseOrThrow(response, fallbackMessage) {
   const body = await docJsonAnToan(response);
@@ -62,10 +62,19 @@ export async function capNhatKhachVangLaiPhieuDat(maDatVe, payload, signal) {
   return parseOrThrow(response, 'Không thể cập nhật thông tin người nhận vé.');
 }
 
-export async function docChiTietPhieuDat(maDatVe, signal) {
-  const response = await customerFetch(`/api/datve/phieu/${maDatVe}`, {
+export async function docChiTietPhieuDat(maDatVe, signal, yeuCauDangNhap = false) {
+  const response = await customerFetch(`/api/datve/phieu/${maDatVe}?yeuCauDangNhap=${yeuCauDangNhap}`, {
     cache: 'no-store',
     signal,
   });
   return parseOrThrow(response, 'Không thể đọc chi tiết phiếu đặt vé.');
+}
+
+export async function huyPhieuOnline(maDatVe, yeuCauDangNhap = false) {
+  const response = await customerFetch(`/api/datve/phieu/${maDatVe}/huy`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ yeuCauDangNhap }),
+  });
+  return parseOrThrow(response, 'Không thể hủy phiếu đặt vé.');
 }

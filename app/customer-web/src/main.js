@@ -11,6 +11,8 @@ import {
   dinhDangTien,
   gomGheTheoHang,
 } from './pages/datVeHelpers.js';
+import { taoDieuPhoiHuyPhieu } from './pages/huyPhieuOnlineController.js';
+import { taoDieuPhoiDichVuKemVe } from './pages/dichVuKemVeController.js';
 
 let dangGuiPhieu = false;
 let gioiHanVeHienTai = 6;
@@ -234,9 +236,21 @@ function veSoDoGheThat(soDo, cacGheTrung = []) {
   bridge.updateSeats();
 }
 
-async function moSuatChieuThat(maSuatChieu) {
+async function moSuatChieuThat(maSuatChieu, daXacNhan = false) {
   const bridge = getBridge();
   if (!bridge) return;
+  if (bridge.liveBookingId && !daXacNhan) {
+    bridge.showSystemModal({
+      title: 'Đổi suất chiếu?',
+      htmlContent: '<p>Phiếu đang giữ sẽ được hủy trên hệ thống, trả ghế và hoàn kho món kèm trước khi đổi suất.</p>',
+      confirmText: 'Hủy phiếu và đổi suất', cancelText: 'Giữ phiếu hiện tại', showCancel: true,
+      onConfirm: async () => {
+        bridge.closeSystemModal();
+        if (await bridge.handleLiveCancel()) await moSuatChieuThat(maSuatChieu, true);
+      },
+    });
+    return;
+  }
   try {
     const soDo = await docSuatVaSoDoGhe(maSuatChieu);
     if (!soDo.dangMoBan) {
@@ -685,6 +699,16 @@ function khoiTaoKetNoiBackend() {
   bridge.resetHomeFilters = xoaBoLocTrangChu;
   bridge.syncDetailFiltersFromHome = dongBoBoLocSangChiTietPhim;
   bridge.onLiveDetailCityChange = onLiveDetailCityChange;
+
+  const dichVuKemVe = taoDieuPhoiDichVuKemVe(getBridge);
+  bridge.loadLiveBookingMenu = dichVuKemVe.loadLiveBookingMenu;
+  bridge.handleLiveCommitSnacks = dichVuKemVe.handleLiveCommitSnacks;
+  bridge.renderLiveBookingMenuState = dichVuKemVe.renderLiveBookingMenuState;
+  bridge.syncCommittedSnacks = dichVuKemVe.syncCommittedSnacks;
+  bridge.getLiveBookingSnackSummary = dichVuKemVe.getLiveBookingSnackSummary;
+  bridge.resetLiveSnacks = dichVuKemVe.resetLiveSnacks;
+  bridge.handleLiveCancel = taoDieuPhoiHuyPhieu(getBridge);
+  bridge.refreshLiveShowtimes = taiDanhSachSuatThat;
 
   window.addEventListener(customerSessionExpiredEvent, () => {
     bridge.setPrivilegeCards([]);

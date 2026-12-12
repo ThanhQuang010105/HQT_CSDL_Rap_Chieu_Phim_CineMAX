@@ -71,6 +71,15 @@ Chốt tên, tham số và mã kết quả trước khi người khác gọi. Đ
 
 **Còn nợ:** `sql/dv/04_thanh_toan_va_giao_mon.sql` đang `INSERT` trực tiếp vào `HOA_DON` và `THANH_TOAN`. TV4 chuyển sang gọi SP của TV3 khi SP đó có.
 
+### Hợp đồng bổ sung trong PR F2 (cần TV3 review)
+
+`sql/quay/08_hop_dong_hoa_don_online.sql` bổ sung hai SP nội bộ, không đổi quyền/API tại quầy:
+
+- `quay.sp_CapNhatTienMonOnline(@MaDatVe, @MaHoaDon, @TienMon, @MaKetQua OUTPUT)`: cộng tiền món vào hóa đơn Online đang chờ thu, giữ nguyên giảm vé, kiểm tra tràn số.
+- `quay.sp_HuyHoaDonOnline(@MaDatVe, @MaHoaDon, @MaKetQua OUTPUT)`: hủy hóa đơn Online khi phiếu đã hủy/hết hạn; từ chối hóa đơn đã thanh toán.
+
+TV2 gọi trong giao tác đang giữ khóa hóa đơn/phiếu; cả hai hỗ trợ giao tác lồng nhau, không commit giao tác ngoài và lọc Online ở câu khóa/cập nhật. GT2 và luồng dọn/hủy Online không UPDATE HOA_DON trực tiếp. Đây là phạm vi bổ sung cụ thể của PR; các tên SP dự kiến ở bảng trên không được coi là đã tồn tại.
+
 ## 6. Chuẩn viết SP
 
 - `CREATE OR ALTER`, chạy lại nhiều lần không lỗi. Type, bảng và index bọc trong `IF … IS NULL`.
