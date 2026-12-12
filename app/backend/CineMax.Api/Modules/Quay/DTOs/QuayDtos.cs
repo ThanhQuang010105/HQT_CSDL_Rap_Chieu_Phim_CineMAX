@@ -56,7 +56,9 @@ namespace CineMax.Api.Modules.Quay.DTOs
     public sealed record ThemMonKemRequest(IReadOnlyList<MonKemRequest?>? Mon);
 
     // ---------- BV5: thanh toán ----------
-    public sealed record ThanhToanQuayRequest(string? PhuongThuc, decimal? SoTienKhachDua, string? MaGiaoDich);
+    // Tiền mặt: PhuongThuc = "Tiền mặt" + SoTienKhachDua. QR: CHỈ PhuongThuc = "QR"; số tiền, mã giao dịch và
+    // trạng thái đã thu do backend lấy từ SQL Server và cổng thanh toán giả lập (frontend không gửi được).
+    public sealed record ThanhToanQuayRequest(string? PhuongThuc, decimal? SoTienKhachDua);
 
     // ---------- BV8: hủy vé đã thanh toán ----------
     public sealed record HuyVeRequest(IReadOnlyList<int>? DanhSachVe);

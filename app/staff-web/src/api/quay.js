@@ -59,8 +59,13 @@ export const traCuuPhieu = (ma, signal) => goi(`phieu/tra-cuu?ma=${encodeURIComp
 export const docPhieu = (maHoaDon, signal) => goi(`phieu/${maHoaDon}`, { signal });
 
 // ---------- BV5 / BV6 / BV8 ----------
-export const thanhToan = (maHoaDon, { phuongThuc, soTienKhachDua, maGiaoDich }) =>
-  POST(`phieu/${maHoaDon}/thanh-toan`, { phuongThuc, soTienKhachDua, maGiaoDich });
+// Tiền mặt: { phuongThuc: 'Tiền mặt', soTienKhachDua }. QR: chỉ { phuongThuc: 'QR' }; backend tự đọc tổng tiền
+// từ CSDL và gọi cổng thanh toán giả lập, màn hình không gửi số tiền hay mã giao dịch.
+export const thanhToan = (maHoaDon, { phuongThuc, soTienKhachDua }) =>
+  POST(`phieu/${maHoaDon}/thanh-toan`, phuongThuc === 'QR' ? { phuongThuc } : { phuongThuc, soTienKhachDua });
+// Xử lý lại khoản QR cổng ĐÃ thu (không tạo khoản thu mới); danh sách khoản đang chờ của cụm rạp.
+export const xuLyLaiGiaoDich = maHoaDon => POST(`phieu/${maHoaDon}/xu-ly-lai-giao-dich`);
+export const layGiaoDichChoXuLy = signal => goi('giao-dich-cho-xu-ly', { signal });
 export const huyPhieu = maHoaDon => POST(`phieu/${maHoaDon}/huy`);
 export const huyVe = (maHoaDon, danhSachVe) => POST(`phieu/${maHoaDon}/huy-ve`, { danhSachVe });
 export const xacNhanDaHoanTien = (maHoaDon, { danhSachHoanTien, tongTien }) =>
