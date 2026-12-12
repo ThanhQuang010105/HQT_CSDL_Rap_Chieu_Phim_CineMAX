@@ -96,6 +96,13 @@ public sealed record VeTrongPhieuDto(
     decimal TienThucTra,
     string TrangThai);
 
+public sealed record ThanhToanTrongPhieuDto(
+    int MaThanhToan,
+    string PhuongThuc,
+    string? MaGiaoDich,
+    decimal SoTien,
+    DateTime ThoiGianThanhToan);
+
 public sealed record ChiTietPhieuDatDto(
     int MaDatVe,
     int MaHoaDon,
@@ -124,7 +131,8 @@ public sealed record ChiTietPhieuDatDto(
     DateTime ThoiGianBatDau,
     DateTime ThoiGianKetThuc,
     IReadOnlyList<VeTrongPhieuDto> DanhSachVe,
-    DonDichVuTrongPhieuDto? DonDichVu = null);
+    DonDichVuTrongPhieuDto? DonDichVu = null,
+    ThanhToanTrongPhieuDto? ThanhToan = null);
 
 public sealed record KetQuaTaoPhieuDat(
     string MaKetQua,
@@ -137,4 +145,4 @@ public sealed record KetQuaDocChiTietPhieuDat(
     string MaKetQua,
     ChiTietPhieuDatDto? PhieuDat = null);
 
-public sealed record HuyPhieuOnlineRequest(bool YeuCauDangNhap = false);
+public sealed record HuyPhieuOnlineRequest(bool YeuCauDangNhap = false, bool MoPhongHetHan = false);

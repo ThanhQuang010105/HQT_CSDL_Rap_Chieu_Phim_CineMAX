@@ -144,6 +144,9 @@ BEGIN
             SET @MaKetQua = 'KHONG_CO_QUYEN';
         END;
 
+        IF @MaKetQua = 'OK' AND EXISTS (SELECT 1 FROM datve.SU_KIEN_THU_ONLINE WHERE MaDatVe = @MaDatVe AND KetQua IS NULL)
+            SET @MaKetQua = 'DANG_XU_LY_KHOAN_THU';
+
         IF @MaKetQua = 'OK'
         BEGIN
             IF @TrangThaiPhieu = N'Đã thanh toán' OR @TrangThaiHD = N'Đã thanh toán'

@@ -130,13 +130,24 @@ BEGIN
            sc.ThoiGianKetThuc,
            dhdv.MaDonHang,
            dhdv.TrangThai AS TrangThaiDonDichVu,
-           dhdv.TongTien AS TienDichVu
+           dhdv.TongTien AS TienDichVu,
+           tt.MaThanhToan,
+           tt.PhuongThuc AS PhuongThucThanhToan,
+           tt.MaGiaoDich,
+           tt.SoTien AS SoTienThanhToan,
+           tt.ThoiGianThanhToan
     FROM dbo.DAT_VE dv
     JOIN dbo.HOA_DON hd ON hd.MaHoaDon = dv.MaHoaDon
     LEFT JOIN dbo.KHACH_HANG kh ON kh.MaKhachHang = dv.MaKhachHang
     LEFT JOIN dbo.THE_UU_DAI t ON t.MaThe = hd.MaThe
     LEFT JOIN dbo.LOAI_THE lt ON lt.MaLoaiThe = t.MaLoaiThe
     LEFT JOIN dbo.DON_HANG_DICH_VU dhdv ON dhdv.MaHoaDon = dv.MaHoaDon
+    OUTER APPLY (
+        SELECT TOP (1) x.MaThanhToan, x.PhuongThuc, x.MaGiaoDich, x.SoTien, x.ThoiGianThanhToan
+        FROM dbo.THANH_TOAN x
+        WHERE x.MaHoaDon = hd.MaHoaDon AND x.TrangThai = N'Thành công'
+        ORDER BY x.MaThanhToan DESC
+    ) tt
     JOIN dbo.VE v ON v.MaDatVe = dv.MaDatVe
     JOIN dbo.SUAT_CHIEU sc ON sc.MaSuatChieu = v.MaSuatChieu
     JOIN dbo.PHIM p ON p.MaPhim = sc.MaPhim

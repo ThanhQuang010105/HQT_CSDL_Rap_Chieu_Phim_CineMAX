@@ -38,6 +38,7 @@ public sealed partial class DonDepGiuChoBackgroundService(
             using var scope = scopeFactory.CreateScope();
             var repository = scope.ServiceProvider.GetRequiredService<DatVeRepository>();
             var (soPhieu, soGhe) = await repository.DonDepGiuChoHetHanAsync(cancellationToken);
+            await scope.ServiceProvider.GetRequiredService<ThanhToanOnlineRepository>().ThuLaiAsync(cancellationToken);
             if (soPhieu > 0)
                 LogDaDonDep(logger, soPhieu, soGhe);
         }

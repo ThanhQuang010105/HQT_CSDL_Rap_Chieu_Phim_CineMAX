@@ -631,6 +631,7 @@ footer{padding:20px max(24px,calc((100vw - 1192px)/2));border-top:1px solid var(
       </select>
     </label>
   </div>
+  <div id="live-issued-bookings" aria-live="polite"></div>
   <div id="member-issued-orders"></div>
   <div id="member-late-refunds"></div>
 </section>
@@ -640,6 +641,11 @@ footer{padding:20px max(24px,calc((100vw - 1192px)/2));border-top:1px solid var(
     <button type="button" class="btn-action btn-ghost" onclick="goBackFrom('view-guest-lookup')">← Quay lại</button>
   </div>
   <h1>Tra cứu vé</h1>
+  <form id="live-guest-ticket" class="surface" hidden>
+    <label class="field">Mã phiếu đặt Online<input name="booking" inputmode="numeric" required placeholder="DV-123"></label>
+    <button class="btn-action btn-primary">Xem vé của phiên này</button>
+    <p role="status"></p>
+  </form>
   <div class="surface">
     <form action="" onsubmit="event.preventDefault(); executeGuestLookup()">
       <div class="lookup-form">
@@ -835,6 +841,7 @@ footer{padding:20px max(24px,calc((100vw - 1192px)/2));border-top:1px solid var(
       <div class="detail-item" id="step4-card-row" hidden><span class="key">Thẻ ưu đãi</span><strong class="val" id="step4-card-detail"></strong></div>
       <div class="detail-item"><span class="key">Bắp nước</span><strong class="val" id="step4-combo-detail"></strong></div>
       <div class="detail-item"><span class="key">Phương thức thanh toán</span><strong class="val" id="step4-payment"></strong></div>
+      <div class="detail-item" id="step4-transaction-row" hidden><span class="key">Mã giao dịch</span><strong class="val" id="step4-transaction"></strong></div>
       <div class="detail-item"><span class="key">Tổng đã thanh toán</span><strong class="val total-price" id="step4-total"></strong></div>
       <p class="muted" id="ticket-pickup" hidden>Xuất trình mã hóa đơn tại đúng rạp để nhận bắp nước. Món đã thanh toán vẫn còn hiệu lực kể cả khi hủy vé.</p>
     </article>
@@ -933,6 +940,14 @@ footer{padding:20px max(24px,calc((100vw - 1192px)/2));border-top:1px solid var(
     }
 
     // ==================== ĐỒNG HỒ DEMO THỐNG NHẤT (17:30 NGÀY 21/11/2026) ====================
+    const bookingDemo = new URLSearchParams(location.search).get('demo') === '1';
+    const holdClock = () => window.__cinemaxBridge?.liveBookingId ? Date.now() : demoNow();
+    let liveDeadline = NaN;
+    function syncLiveDeadline(phieu) {
+      const clock = window.__cinemaxBridge.dongHoPhieu(phieu);
+      liveDeadline = clock.hanSql;
+      holdUntil = clock.mocDemNguoc;
+    }
     const DEMO_BASE_TIME = Date.parse('2026-11-21T17:30:00+07:00');
     const DEMO_LOADED_AT = Date.now();
     const HOLD_DURATION_MS = 10 * 60 * 1000;
@@ -1301,6 +1316,9 @@ footer{padding:20px max(24px,calc((100vw - 1192px)/2));border-top:1px solid var(
       const backText = originLabel(ticketViewOrigin);
       set('ticket-view-back-top', backText);
       set('ticket-view-back-side', backText);
+      const transactionRow = document.getElementById('step4-transaction-row');
+      transactionRow.hidden = !order.txId;
+      set('step4-transaction', order.txId || '');
 
       if (order.orderKind === 'service_only') {
         set('issued-title', 'Hóa đơn bắp nước');
@@ -1328,7 +1346,7 @@ footer{padding:20px max(24px,calc((100vw - 1192px)/2));border-top:1px solid var(
       const canceledCount = (order.refunds || []).length;
       const status = !activeTickets.length ? 'TẤT CẢ VÉ ĐÃ HỦY' :
         canceledCount ? 'ĐƠN ĐÃ HỦY MỘT PHẦN' : 'ĐÃ THANH TOÁN · VÉ ĐÃ XUẤT';
-      set('issued-ticket-status', status);
+      set('issued-ticket-status', bookingDemo ? 'MINH HỌA · ' + status : status);
       set('issued-title', canceledCount ? 'Chi tiết vé' : 'Vé điện tử');
       set('step4-ticket-codes', order.tickets.map(ticket => {
         const paid = ticket.actualPaid ?? ticket.price;
@@ -1336,7 +1354,7 @@ footer{padding:20px max(24px,calc((100vw - 1192px)/2));border-top:1px solid var(
         return ticket.code + priceTag + (refundForItem(order, ticket.code) ? ' [Đã hủy]' : '');
       }).join(', '));
       set('issued-invoice', order.invoice);
-      set('step4-total', money(orderTotal(order)));
+      set('step4-total', money(order.paidAmount ?? orderTotal(order)));
       set('step4-payment', order.payment);
       set('ticket-recipient-text', order.customer.name + ' (' + order.customer.phone + ')');
       set('step4-combo-detail', snackSummary(order));
@@ -1352,6 +1370,7 @@ footer{padding:20px max(24px,calc((100vw - 1192px)/2));border-top:1px solid var(
     }
 
     function openIssuedTicket(order, origin = 'home') {
+      if (!bookingDemo && order.orderKind !== 'service_only' && !order.maDatVe) return;
       ticketViewOrigin = origin;
       resetNav();
       renderIssuedTicket(order);
@@ -1361,6 +1380,7 @@ footer{padding:20px max(24px,calc((100vw - 1192px)/2));border-top:1px solid var(
 
     // ==================== VÉ CỦA TÔI (CÓ TRA CỨU, PHÂN LOẠI, TRẠNG THÁI, TÁCH XEM/HỦY) ====================
     function renderMemberTickets() {
+      if (!bookingDemo) return;
       const list = document.getElementById('member-issued-orders');
       list.replaceChildren();
       const keyword = (document.getElementById('mytickets-search')?.value || '').trim().toLowerCase();
@@ -1733,6 +1753,7 @@ footer{padding:20px max(24px,calc((100vw - 1192px)/2));border-top:1px solid var(
     }
 
     function toggleLogin(state) {
+      window.__cinemaxBridge?.resetIssuedBookings?.();
       document.getElementById('account-menu').open = false;
       isLoggedIn = state;
       document.getElementById('user-guest-view').hidden = isLoggedIn;
@@ -2135,6 +2156,7 @@ footer{padding:20px max(24px,calc((100vw - 1192px)/2));border-top:1px solid var(
     function openMyTickets(isBack = false) {
       if (!isLoggedIn) return;
       if (!isBack) recordOrigin('view-mytickets');
+      if (!bookingDemo) window.__cinemaxBridge?.loadIssuedBookings?.();
       renderMemberTickets();
       resetNav();
       activateNav('nav-mytickets');
@@ -2144,6 +2166,7 @@ footer{padding:20px max(24px,calc((100vw - 1192px)/2));border-top:1px solid var(
 
     // ==================== LUỒNG ĐẶT VÉ 4 BƯỚC ====================
     function startBookingFlow(movie, time, room, price, replaceConfirmed = false, screening = null) {
+      if (!bookingDemo) { showToast('Hãy chọn suất đang mở bán từ hệ thống.'); return; }
       if (!screening) {
         const branchSelect = document.getElementById('branch-select');
         screening = {
@@ -2229,6 +2252,7 @@ footer{padding:20px max(24px,calc((100vw - 1192px)/2));border-top:1px solid var(
           window.__cinemaxBridge.handleLiveBookingHold();
           return;
         }
+        if (!bookingDemo) { showToast('Chưa thể kết nối để giữ ghế.'); return; }
         if (!isShowOpen(bookingStartsAt)) {
           showToast('Suất chiếu vừa đóng bán (đã đến mốc trước giờ chiếu 15 phút).');
           return;
@@ -2438,7 +2462,7 @@ footer{padding:20px max(24px,calc((100vw - 1192px)/2));border-top:1px solid var(
       return Array.from(document.querySelectorAll('.seat.selected'));
     }
     function hasLiveHold() {
-      return Boolean(bookingContext && holdUntil > demoNow() && selectedSeats().length);
+      return Boolean(bookingContext && holdUntil > holdClock() && selectedSeats().length);
     }
     function seatOriginalPrice(seat) {
       if (seat.dataset.price) return Number(seat.dataset.price);
@@ -2549,6 +2573,13 @@ footer{padding:20px max(24px,calc((100vw - 1192px)/2));border-top:1px solid var(
         window.__cinemaxBridge.liveBookingId = null;
         window.__cinemaxBridge.liveGuestAttached = false;
         window.__cinemaxBridge.resetLiveSnacks?.();
+        window.__cinemaxBridge.resetLivePayment?.();
+        window.__cinemaxBridge.setLivePaymentBusy?.(false);
+      }
+      const counterOption = document.querySelector('#booking-payment option[value="counter"]');
+      if (counterOption) {
+        counterOption.disabled = false;
+        counterOption.textContent = 'Thanh toán tại quầy vé';
       }
       releaseBookingSnackHold();
       if (!keepShow) {
@@ -2566,17 +2597,19 @@ footer{padding:20px max(24px,calc((100vw - 1192px)/2));border-top:1px solid var(
     }
 
     function restartAfterExpiry() {
+      const wasLive = Boolean(window.__cinemaxBridge?.liveBookingId);
       expiredHoldSnapshot = null;
       clearBooking(true);
       resetNav();
       document.getElementById('booking-stepper').classList.add('visible');
       goToStep(1);
-      showToast('Phiếu trước đã chuyển sang Hết hạn (ghế đã trả, món kèm đã hoàn kho). Hãy chọn ghế để đặt lại.');
+      showToast(wasLive ? 'Hãy chọn suất và ghế để đặt lại.' : 'Phiếu trước đã chuyển sang Hết hạn (ghế đã trả, món kèm đã hoàn kho). Hãy chọn ghế để đặt lại.');
       document.querySelector('.seat:not(:disabled)')?.focus();
     }
 
     function handleBookingExpiryOnce() {
-      if (!holdUntil || holdUntil > demoNow() || expiredHoldSnapshot) return;
+      if (!holdUntil || holdUntil > holdClock() || expiredHoldSnapshot) return;
+      if (window.__cinemaxBridge?.liveBookingId) return;
       const liveSummary = window.__cinemaxBridge?.getLiveBookingSnackSummary?.();
       const hadSnack = Boolean(liveSummary?.hold || reservedSnackHolds.booking);
       const snackAmountVal = liveSummary
@@ -2616,6 +2649,10 @@ footer{padding:20px max(24px,calc((100vw - 1192px)/2));border-top:1px solid var(
 
     function simulateHoldExpiry() {
       if (!holdUntil) return;
+      if (window.__cinemaxBridge?.liveBookingId) {
+        if (window.__cinemaxBridge.demoExpiryEnabled) window.__cinemaxBridge.expireBooking();
+        return;
+      }
       holdUntil = demoNow() - 1000;
       handleBookingExpiryOnce();
       updateHold();
@@ -2624,9 +2661,9 @@ footer{padding:20px max(24px,calc((100vw - 1192px)/2));border-top:1px solid var(
 
     function updateCart() {
       const valid = hasLiveHold();
-      const expired = Boolean(bookingContext && holdUntil && demoNow() >= holdUntil);
+      const expired = Boolean(bookingContext && holdUntil && holdClock() >= holdUntil);
       document.getElementById('empty-hold-label').textContent = expired
-        ? 'Phiếu đặt vé đã chuyển sang Hết hạn (ghế đã trả về Trống và đã hoàn kho món kèm nếu có).'
+        ? (window.__cinemaxBridge?.liveBookingId ? 'Đã đến hạn giữ chỗ. Hệ thống đang xử lý phiếu.' : 'Phiếu đặt vé đã chuyển sang Hết hạn (ghế đã trả về Trống và đã hoàn kho món kèm nếu có).')
         : 'Bạn chưa có phiếu đặt vé đang giữ chỗ.';
       document.getElementById('cart-reselect').hidden = !expired;
       document.getElementById('cart-badge-count').textContent = valid ? '1' : '0';
@@ -2644,8 +2681,8 @@ footer{padding:20px max(24px,calc((100vw - 1192px)/2));border-top:1px solid var(
     }
 
     function updateHold() {
-      if (holdUntil && demoNow() >= holdUntil) handleBookingExpiryOnce();
-      const left = Math.max(0, Math.ceil((holdUntil - demoNow()) / 1000));
+      if (holdUntil && holdClock() >= holdUntil) handleBookingExpiryOnce();
+      const left = Math.max(0, Math.ceil((holdUntil - holdClock()) / 1000));
       const expired = !!holdUntil && !left;
       const clock = String(Math.floor(left / 60)).padStart(2, '0') + ':' + String(left % 60).padStart(2, '0');
       document.getElementById('countdown').textContent = clock;
@@ -2658,7 +2695,7 @@ footer{padding:20px max(24px,calc((100vw - 1192px)/2));border-top:1px solid var(
       document.getElementById('checkout-reselect').hidden = !expired;
       const status = document.getElementById('hold-status');
       const message = expired
-        ? 'Phiếu đặt vé đã chuyển sang trạng thái Hết hạn. Hệ thống đã hủy hóa đơn chờ, trả ghế và hoàn kho món kèm (nếu có).'
+        ? (window.__cinemaxBridge?.liveBookingId ? 'Đã đến hạn giữ chỗ. Hệ thống xử lý phiếu theo trạng thái trên server.' : 'Phiếu đặt vé đã chuyển sang trạng thái Hết hạn. Hệ thống đã hủy hóa đơn chờ, trả ghế và hoàn kho món kèm (nếu có).')
         : '';
       if (status.textContent !== message) status.textContent = message;
       updateCart();
@@ -2666,7 +2703,7 @@ footer{padding:20px max(24px,calc((100vw - 1192px)/2));border-top:1px solid var(
     setInterval(updateHold, 1000);
 
     function paymentState() {
-      if (holdUntil && demoNow() >= holdUntil) return 'expired';
+      if (holdUntil && holdClock() >= holdUntil) return 'expired';
       return paymentAttempt?.state || 'holding';
     }
 
@@ -2688,7 +2725,7 @@ footer{padding:20px max(24px,calc((100vw - 1192px)/2));border-top:1px solid var(
         holding: 'Đang giữ chỗ · Hóa đơn Chờ thanh toán',
         pending: paymentAttempt?.counter ? 'Chờ thanh toán tại quầy vé' : 'Chờ cổng thanh toán xác nhận',
         failed: 'Thanh toán chưa thành công',
-        expired: 'Phiếu đã Hết hạn',
+        expired: window.__cinemaxBridge?.liveBookingId ? 'Đã đến hạn giữ chỗ' : 'Phiếu đã Hết hạn',
         confirmed: 'Đã thanh toán'
       };
       status.dataset.state = state;
@@ -2701,7 +2738,7 @@ footer{padding:20px max(24px,calc((100vw - 1192px)/2));border-top:1px solid var(
       method.disabled = waiting || expired || confirmed;
 
       // Ẩn nút Hủy phiếu đặt vé lúc chờ mô phỏng thanh toán (pending) và khi thanh toán xong / hết hạn
-      if (cancelBtn) cancelBtn.hidden = waiting || confirmed || expired;
+      if (cancelBtn) cancelBtn.hidden = (waiting && !window.__cinemaxBridge?.liveBookingId) || confirmed || expired;
       if (backBtn) {
         backBtn.disabled = waiting || expired || confirmed;
         backBtn.hidden = waiting || confirmed;
@@ -2711,7 +2748,7 @@ footer{padding:20px max(24px,calc((100vw - 1192px)/2));border-top:1px solid var(
         document.getElementById(id).readOnly = waiting || expired || confirmed;
       }
 
-      if (expired && expiredHoldSnapshot && !expiredHoldSnapshot.counter) {
+      if (expired && expiredHoldSnapshot && !expiredHoldSnapshot.counter && !window.__cinemaxBridge?.liveBookingId) {
         latePanel.hidden = false;
         document.getElementById('late-payment-note').textContent =
           `Phiếu ${expiredHoldSnapshot.holdCode} (${expiredHoldSnapshot.invoice}) đã hết hạn. Nếu cổng báo thu tiền trễ với mã giao dịch ${expiredHoldSnapshot.txId}, hệ thống không xuất vé mà ghi nhận yêu cầu hoàn đủ ${money(expiredHoldSnapshot.totalAmount)} (gồm cả tiền món nếu có) vào HOAN_GIAO_DICH_TRE.`;
@@ -2731,12 +2768,29 @@ footer{padding:20px max(24px,calc((100vw - 1192px)/2));border-top:1px solid var(
       txRow.hidden = paymentAttempt.counter;
       if (!paymentAttempt.counter) document.getElementById('payment-hold-tx').textContent = paymentAttempt.txId;
       document.getElementById('payment-hold-cinema').textContent = paymentAttempt.order.cinema;
-      document.getElementById('payment-hold-total').textContent = money(orderTotal(paymentAttempt.order));
-      document.getElementById('payment-hold-deadline').textContent = formatDemoClock(holdUntil);
+      document.getElementById('payment-hold-total').textContent = window.__cinemaxBridge?.liveBookingId
+        ? document.getElementById('step3-total-price').textContent
+        : money(orderTotal(paymentAttempt.order));
+      document.getElementById('payment-hold-deadline').textContent = window.__cinemaxBridge?.liveBookingId
+        ? (Number.isFinite(liveDeadline) ? new Date(liveDeadline).toLocaleTimeString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' }) : '—')
+        : formatDemoClock(holdUntil);
 
       const confirmBtn = document.getElementById('payment-demo-confirm');
       const confirmQrBtn = document.getElementById('payment-demo-confirm-qr');
       const failBtn = document.getElementById('payment-demo-fail');
+      const expireBtn = document.getElementById('payment-demo-expire');
+      if (window.__cinemaxBridge?.liveBookingId) {
+        confirmBtn.hidden = paymentAttempt.counter;
+        confirmBtn.textContent = 'Mô phỏng thanh toán thành công';
+        confirmBtn.onclick = () => resolvePayment(true, paymentAttempt.order.paymentMethod);
+        confirmQrBtn.hidden = true;
+        failBtn.hidden = true;
+        expireBtn.hidden = !window.__cinemaxBridge.demoExpiryEnabled;
+        document.getElementById('payment-tx-row').hidden = true;
+        return;
+      }
+      confirmBtn.hidden = false;
+      expireBtn.hidden = false;
       if (paymentAttempt.counter) {
         confirmBtn.textContent = 'Mô phỏng quầy thu Tiền mặt';
         confirmBtn.onclick = () => resolvePayment(true, 'cash');
@@ -2763,6 +2817,13 @@ footer{padding:20px max(24px,calc((100vw - 1192px)/2));border-top:1px solid var(
         updateHold();
         return;
       }
+      if (window.__cinemaxBridge?.liveBookingId) {
+        if (success && !attempt.counter) {
+          window.__cinemaxBridge.handleLivePaymentResolve?.(settledChannel || attempt.order.paymentMethod, attempt.txId);
+        }
+        return;
+      }
+      if (!bookingDemo) return;
       if (!hasLiveHold()) {
         handleBookingExpiryOnce();
         updateHold();
@@ -2882,7 +2943,9 @@ footer{padding:20px max(24px,calc((100vw - 1192px)/2));border-top:1px solid var(
         })),
         snacks
       };
-      const txId = 'GD-' + bookingSessionId + '-' + String(++orderSequence).padStart(3, '0');
+      const txId = window.__cinemaxBridge?.liveBookingId
+        ? 'F3-' + crypto.randomUUID()
+        : 'GD-' + bookingSessionId + '-' + String(++orderSequence).padStart(3, '0');
       paymentAttempt = { state: 'pending', counter: method.value === 'counter', txId, order };
       updateHold();
       document.getElementById('payment-demo-heading').focus();
@@ -3469,6 +3532,10 @@ footer{padding:20px max(24px,calc((100vw - 1192px)/2));border-top:1px solid var(
         if (window.__cinemaxBridge.renderLiveMovieDetail(detailMovieIndex, detailDay)) return;
       }
       const runs = document.getElementById('movie-detail-runs');
+      if (!bookingDemo) {
+        runs.textContent = 'Chưa có suất mở bán từ hệ thống. Vui lòng tải lại danh sách suất.';
+        return;
+      }
       const movie = quickMovies[detailMovieIndex];
       const city = document.getElementById('movie-detail-city').value;
       runs.replaceChildren();
@@ -3605,6 +3672,7 @@ footer{padding:20px max(24px,calc((100vw - 1192px)/2));border-top:1px solid var(
 
     window.__cinemaxBridge = {
       liveShowtimeId: null,
+      bookingDemo,
       liveBookingId: null,
       liveGuestAttached: false,
       liveGuestSignature: '',
@@ -3698,10 +3766,22 @@ footer{padding:20px max(24px,calc((100vw - 1192px)/2));border-top:1px solid var(
       },
       completeLiveHold(phieuDat) {
         this.liveBookingId = phieuDat.maDatVe;
+        const counterOption = document.querySelector('#booking-payment option[value="counter"]');
+        if (counterOption) {
+          counterOption.disabled = true;
+          counterOption.textContent = 'Thanh toán tại quầy vé (chưa khả dụng)';
+        }
+        if (document.getElementById('booking-payment').value === 'counter') {
+          document.getElementById('booking-payment').value = 'momo';
+        }
         this.liveGuestAttached = Boolean(phieuDat.maKhachHang);
         this.liveGuestSignature = '';
         this.resetLiveSnacks?.();
-        holdUntil = demoNow() + (Number(phieuDat.soGiayConLai) || 600) * 1000;
+        syncLiveDeadline(phieuDat);
+        if (!this.isLoggedIn) {
+          sessionStorage.setItem('cinemax.lastGuestBooking', String(phieuDat.maDatVe));
+          document.querySelector('#live-guest-ticket [name=booking]').value = phieuDat.maDatVe;
+        }
         holdCappedByShow = false;
         holdCode = 'DV-' + phieuDat.maDatVe;
         pendingInvoiceCode = 'HD-' + phieuDat.maHoaDon;
@@ -3722,9 +3802,7 @@ footer{padding:20px max(24px,calc((100vw - 1192px)/2));border-top:1px solid var(
         goToStep(stepNum, true);
       },
       completeLiveSnacksCommit(phieuDat) {
-        if (phieuDat?.soGiayConLai) {
-          holdUntil = demoNow() + Number(phieuDat.soGiayConLai) * 1000;
-        }
+        if (phieuDat) syncLiveDeadline(phieuDat);
         const don = phieuDat?.donDichVu;
         if (don && phieuDat) {
           const tienMon = Number(don.tongTien) || 0;
@@ -3739,13 +3817,53 @@ footer{padding:20px max(24px,calc((100vw - 1192px)/2));border-top:1px solid var(
       completeLiveGuestAttach(phieuDat) {
         this.liveGuestAttached = true;
         this.liveGuestSignature = `${phieuDat?.tenKhachHang || ''}|${phieuDat?.dienThoai || ''}|${phieuDat?.email || ''}`;
-        if (phieuDat?.soGiayConLai) {
-          holdUntil = demoNow() + Number(phieuDat.soGiayConLai) * 1000;
-        }
+        if (phieuDat) syncLiveDeadline(phieuDat);
         this.syncCommittedSnacks?.(phieuDat);
         updateAllCalculations();
         updateHold();
         completePayment();
+      },
+      setLivePaymentBusy(busy) {
+        const button = document.getElementById('payment-demo-confirm');
+        button.disabled = busy;
+        button.textContent = busy ? 'Đang xác nhận...' : 'Mô phỏng thanh toán thành công';
+      },
+      showLivePaymentError(message) {
+        document.getElementById('booking-feedback').textContent = message;
+      },
+      completeLivePaymentSuccess(phieuDat) {
+        if (phieuDat?.maDatVe !== this.liveBookingId) return;
+        clearBooking();
+        this.showIssuedBooking(phieuDat, 'home');
+      },
+      showIssuedBooking(phieuDat, origin) {
+        const dt = new Date(phieuDat.thoiGianBatDau);
+        const showtime = Number.isNaN(dt.getTime()) ? phieuDat.thoiGianBatDau : dt.toLocaleString('vi-VN');
+        const order = {
+          orderKind: 'ticket',
+          customer: { name: phieuDat.tenKhachHang || 'Khách hàng', phone: phieuDat.dienThoai || '' },
+          maDatVe: phieuDat.maDatVe,
+          movie: phieuDat.tenPhim,
+          cinema: phieuDat.tenCumRap,
+          room: phieuDat.tenPhong,
+          showtime,
+          invoice: 'HD-' + phieuDat.maHoaDon,
+          payment: phieuDat.thanhToan.phuongThuc,
+          txId: phieuDat.thanhToan.maGiaoDich,
+          paidAmount: Number(phieuDat.thanhToan.soTien),
+          tickets: phieuDat.danhSachVe.map(ve => ({
+            code: 'VE-' + ve.maVe,
+            seat: ve.maGheHienThi,
+            price: Number(ve.giaVeApDung),
+            actualPaid: Number(ve.tienThucTra),
+          })),
+          snacks: (phieuDat.donDichVu?.danhSachMon || []).map(mon => ({
+            name: mon.tenMon, price: Number(mon.donGia), quantity: Number(mon.soLuong),
+            receivedQuantity: phieuDat.donDichVu.trangThai === 'Đã giao' ? mon.soLuong : 0,
+          })),
+        };
+        openIssuedTicket(order, origin);
+        document.getElementById('issued-title').focus();
       },
       clearBooking,
       getSelectedSeats: selectedSeats,

@@ -52,6 +52,10 @@ GO
 :r /sql/datve/06_danh_muc_mon_online.sql
 :r /sql/datve/07_them_mon_kem_ve_online.sql
 :r /sql/datve/08_huy_phieu_online.sql
+:r /sql/datve/09_cap_nhat_trang_thai_online.sql
+:r /sql/datve/09b_su_kien_thu_online.sql
+:r /sql/datve/10_thanh_toan_online.sql
+:r /sql/datve/11_ve_da_xuat.sql
 -- TV3: quay ban ve (goi lai cac thu tuc rap.* cua TV1 o tren)
 :r /sql/quay/00_khoi_tao_quay.sql
 :r /sql/quay/01_tra_cuu_ban_ve.sql

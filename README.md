@@ -231,6 +231,10 @@ Giá ghế theo PA2 (`THAM_SO_HE_THONG`): Thường = `GiaVe`, VIP = `GiaVe + Ph
 
 F2 chốt món tại Bước 2 qua API thật. Nút **Hủy phiếu đặt vé** gọi `POST /api/datve/phieu/{id}/huy` và chỉ xóa phiếu trên UI khi server hủy thành công. Hủy/hết hạn trả ghế qua `rap.sp_TraGhe`, hoàn kho theo biến động thực tế và hủy hóa đơn qua hợp đồng TV3; gọi lại không hoàn kho lần hai. Món đã thanh toán/đã giao hoặc ghế không trả đủ khiến toàn bộ hủy bị rollback.
 
+F3 gửi mã yêu cầu của trình duyệt đến `POST /api/datve/phieu/{id}/thanh-toan`. Cổng giả lập phía server cấp mã giao dịch và lưu số tiền bằng tổng hóa đơn. Bộ điều phối gọi SP của TV3, TV2, TV1 và TV4 để chốt giao tác. Job thử lại biên nhận đã lưu, kể cả sau khi khởi động lại. Khi thiếu SP bàn giao, API trả 503 trước khi tạo khoản thu. Bản mặc định dùng API thật. Mở `?demo=1` để xem dữ liệu giao diện mẫu. Đặt `CINEMAX_DEMO_EXPIRY=true` trong Compose để bật nút hết hạn trên phiếu có quyền.
+
+Khi nâng cấp từ F2, nạp `sql/datve/09_cap_nhat_trang_thai_online.sql`, `09b_su_kien_thu_online.sql`, `10_thanh_toan_online.sql`, `11_ve_da_xuat.sql` rồi nạp lại `02b_chi_tiet_phieu_dat.sql`, `05_don_dep_giu_cho_het_han.sql`, `07_them_mon_kem_ve_online.sql` và `08_huy_phieu_online.sql` trước khi chạy API F3.
+
 Nâng cấp DB đã có: nạp `sql/quay/08_hop_dong_hoa_don_online.sql`, `sql/datve/05a_phien_va_huy_mon_online.sql`, `05b_quyen_phieu_online.sql`, `05_don_dep_giu_cho_het_han.sql`, `02b_chi_tiet_phieu_dat.sql`, `03_khach_vang_lai_va_han_muc.sql`, `06_danh_muc_mon_online.sql`, `07_them_mon_kem_ve_online.sql`, `08_huy_phieu_online.sql` theo thứ tự này (các hợp đồng `dv/02..04` phải có trước). Docker chỉ tự nạp khi tạo DB mới. Hai SP hóa đơn mới thuộc schema Quầy, là phần bổ sung cần TV3 review trong PR F2; không đổi luồng bán tại quầy.
 
 ## Báo cáo doanh thu (QL9)

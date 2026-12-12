@@ -53,6 +53,8 @@ builder.Services.AddScoped<DichVuKemVeRepository>();
 builder.Services.AddScoped<DichVuKemVeService>();
 builder.Services.AddScoped<HuyPhieuOnlineRepository>();
 builder.Services.AddScoped<HuyPhieuOnlineService>();
+builder.Services.AddScoped<ThanhToanOnlineRepository>();
+builder.Services.AddScoped<ThanhToanOnlineService>();
 builder.Services.AddHostedService<DonDepGiuChoBackgroundService>();
 builder.Services.AddOptions<R2Options>().BindConfiguration("R2");
 builder.Services.AddSingleton<KhoAnhR2>();

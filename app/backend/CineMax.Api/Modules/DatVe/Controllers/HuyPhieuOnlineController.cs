@@ -6,7 +6,7 @@ namespace CineMax.Api.Modules.DatVe.Controllers;
 
 [ApiController]
 [Route("api/datve/phieu")]
-public sealed class HuyPhieuOnlineController(HuyPhieuOnlineService service) : ControllerBase
+public sealed class HuyPhieuOnlineController(HuyPhieuOnlineService service, IConfiguration configuration) : ControllerBase
 {
     [HttpPost("{maDatVe:int}/huy")]
     public async Task<IActionResult> HuyPhieu(int maDatVe, HuyPhieuOnlineRequest request, CancellationToken cancellationToken)
@@ -14,10 +14,12 @@ public sealed class HuyPhieuOnlineController(HuyPhieuOnlineService service) : Co
         var (khach, token, _) = await GuestBookingTokenHelper.DocPhienHienTaiAsync(HttpContext, maDatVe);
         if (request.YeuCauDangNhap && khach is null)
             return Unauthorized(new { maKetQua = "CHUA_DANG_NHAP", message = "Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại." });
-        var maKetQua = await service.HuyAsync(maDatVe, khach, token, cancellationToken);
+        if (request.MoPhongHetHan && !configuration.GetValue<bool>("DatVe:ChoPhepMoPhongHetHan")) return NotFound();
+        var maKetQua = await service.HuyAsync(maDatVe, khach, token, request.MoPhongHetHan, cancellationToken);
         return maKetQua switch
         {
             "OK" => Ok(new { maKetQua }),
+            "DANG_XU_LY_KHOAN_THU" => Conflict(new { message = "Cổng đã thu tiền, hệ thống đang xử lý phiếu." }),
             "KHONG_CO_QUYEN" => StatusCode(403, new { maKetQua, message = "Bạn không có quyền hủy phiếu này." }),
             "PHIEU_DA_THANH_TOAN" => Conflict(new { maKetQua, message = "Phiếu đã thanh toán, không thể hủy phiếu giữ chỗ." }),
             "DON_MON_KHONG_CHO_THANH_TOAN" => Conflict(new { maKetQua, message = "Món đã thanh toán hoặc đã giao, không thể hủy phiếu." }),

@@ -13,7 +13,7 @@ public sealed class DatVeController(DatVeService service) : ControllerBase
 {
     // Kiểm tra nhanh: GET /api/datve/ping
     [HttpGet("ping")]
-    public IActionResult Ping() => Ok(new { module = "DatVe", ok = true });
+    public IActionResult Ping([FromServices] IConfiguration configuration) => Ok(new { module = "DatVe", ok = true, moPhongHetHan = configuration.GetValue<bool>("DatVe:ChoPhepMoPhongHetHan") });
 
     [HttpGet("suat-chieu")]
     [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
