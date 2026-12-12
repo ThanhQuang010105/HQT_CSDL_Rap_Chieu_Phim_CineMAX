@@ -59,6 +59,25 @@ test('thành viên thu đúng vé + món một lần, hai POST đồng thời v�
   assert.equal((await request(path+'/thanh-toan',{cookie,body:{...body,phuongThuc:'QR'}})).status,409);
 });
 
+test('vãng lai thanh toán hoặc hủy cùng lúc, kết quả cuối đồng bộ vé, ghế và tiền', async () => {
+  const { booking, path, cookie, seat } = await book(false);
+  const [pay, cancel] = await Promise.all([
+    request(path + '/thanh-toan', { cookie, body: { phuongThuc: 'Ví điện tử', maYeuCau: randomUUID() } }),
+    request(path + '/huy', { cookie, body: {} }),
+  ]);
+  assert.deepEqual([pay.status, cancel.status].sort(), [200, 409]);
+  const final = await readJson(await request(path, { cookie }), 200);
+  const sold = pay.status === 200;
+  assert.equal(final.trangThaiPhieu, sold ? 'Đã thanh toán' : 'Đã hủy');
+  assert.equal(final.trangThaiHoaDon, final.trangThaiPhieu);
+  assert.equal(final.danhSachVe[0].trangThai, sold ? 'Đã xuất' : 'Đã hủy');
+  assert.equal(sql(`SELECT TrangThaiGhe FROM dbo.TRANG_THAI_GHE WHERE MaSuatChieu=${show} AND MaGhe=${seat};`), sold ? '2' : '0');
+  assert.equal(sql(`SELECT COUNT(*) FROM dbo.THANH_TOAN WHERE MaHoaDon=${booking.maHoaDon};`), sold ? '1' : '0');
+  assert.equal((await request(path, { cookie: member })).status, 403);
+  const memberTickets = await readJson(await request('/api/datve/ve-da-xuat', { cookie: member }), 200);
+  assert.ok(memberTickets.every(row => row.maDatVe !== booking.maDatVe));
+});
+
 test('đã thu nhưng bán ghế lỗi, phục hồi sau hết hạn chỉ ghi một yêu cầu hoàn',async()=>{
   const {booking,cookie,path}=await book(false);
   const room=Number(sql(`SELECT MaPhong FROM dbo.SUAT_CHIEU WHERE MaSuatChieu=${show};`));

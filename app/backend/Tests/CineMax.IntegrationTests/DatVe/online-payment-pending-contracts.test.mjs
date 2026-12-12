@@ -64,7 +64,12 @@ test('thanh toán không có quyền không làm thay đổi phiếu', async () 
   assert.equal(snapshot(), beforeDb);
 });
 
-test('thiếu contract liên mảng từ chối an toàn và giữ nguyên tài nguyên', async () => {
+test('thiếu contract liên mảng từ chối an toàn và giữ nguyên tài nguyên', async t => {
+  if (runSql(`${settings} SELECT IIF(OBJECT_ID(N'quay.sp_GhiNhanThanhToan', N'P') IS NOT NULL
+      AND OBJECT_ID(N'quay.sp_TiepNhanHoanGiaoDichTre', N'P') IS NOT NULL, 1, 0);`) === '1') {
+    t.skip('DB đã nhận đủ contract cho phiếu chỉ có vé. Luồng này được test ở online-payment-processing.');
+    return;
+  }
   const beforeDb = snapshot();
   const response = await request(`/api/datve/phieu/${phieu.maDatVe}/thanh-toan`, {
     cookie: guestCookie, body: { phuongThuc: 'QR', maYeuCau: 'CI-F3-CONTRACT' },
