@@ -62,7 +62,7 @@ BEGIN
 
     SELECT nv.MaNhanVien, nv.HoTen, nv.LoaiNV, nv.ChucVu,
            nv.TrangThai, nv.TrangThaiTaiKhoan, nv.MatKhauMaHoa,
-           q.MaCumRap, q.TenCumRap, q.MaPhanCong, q.LoaiNghiepVu,
+           q.MaCumRap, q.TenCumRap, q.MaPhanCong, q.LoaiNghiepVu, nv.DauPhienTaiKhoan,
            sap.BatDau AS BatDauSapToi, sap.KetThuc AS KetThucSapToi, sap.TenCumRap AS RapSapToi
     FROM dbo.NHAN_VIEN nv
     OUTER APPLY dv.fn_QuyenNhanVienTrongCa(nv.MaNhanVien, @LucNay) q
@@ -78,7 +78,8 @@ GO
 CREATE OR ALTER PROCEDURE dv.sp_KiemTraPhienNhanVien
     @MaNhanVien INT,
     @MaCumRap INT = NULL,
-    @MaPhanCong INT = NULL
+    @MaPhanCong INT = NULL,
+    @DauPhienTaiKhoan UNIQUEIDENTIFIER = NULL
 AS
 BEGIN
     SET NOCOUNT ON;
@@ -88,6 +89,7 @@ BEGIN
     FROM dbo.NHAN_VIEN nv
     OUTER APPLY dv.fn_QuyenNhanVienTrongCa(nv.MaNhanVien, @LucNay) q
     WHERE nv.MaNhanVien = @MaNhanVien AND nv.TrangThai = N'Đang làm' AND nv.TrangThaiTaiKhoan = N'Hoạt động'
+      AND nv.DauPhienTaiKhoan = @DauPhienTaiKhoan
       AND (nv.LoaiNV = N'Quản trị hệ thống'
            OR (q.MaCumRap = @MaCumRap AND q.MaPhanCong = @MaPhanCong AND q.LoaiNghiepVu IS NOT NULL));
 END;

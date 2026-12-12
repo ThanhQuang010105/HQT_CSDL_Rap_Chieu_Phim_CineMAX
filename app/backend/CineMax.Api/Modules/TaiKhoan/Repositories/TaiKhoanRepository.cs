@@ -9,7 +9,7 @@ public record TaiKhoanNhanVien(
     int MaNhanVien, string HoTen, string LoaiNV, string ChucVu,
     string TrangThai, string TrangThaiTaiKhoan, string MatKhauMaHoa,
     int? MaCumRap, string? TenCumRap, int? MaPhanCong, string? LoaiNghiepVu,
-    DateTime? BatDauSapToi, DateTime? KetThucSapToi, string? RapSapToi);
+    DateTime? BatDauSapToi, DateTime? KetThucSapToi, string? RapSapToi, Guid DauPhienTaiKhoan);
 
 // Một dòng do datve.sp_LayTaiKhoanKhachHang trả về (kèm chuỗi băm mật khẩu để Service so khớp).
 public sealed record TaiKhoanKhachHang(
@@ -22,7 +22,7 @@ public sealed record PhienKhachHang(
 public class TaiKhoanRepository
 {
     public async Task<string?> LayLoaiNghiepVuTrongPhienAsync(
-        int maNhanVien, int? maCumRap, int? maPhanCong, CancellationToken cancellationToken)
+        int maNhanVien, int? maCumRap, int? maPhanCong, Guid? dauPhienTaiKhoan, CancellationToken cancellationToken)
     {
         using var connection = DbHelper.CreateConnection();
         using var command = new SqlCommand("dv.sp_KiemTraPhienNhanVien", connection)
@@ -30,6 +30,7 @@ public class TaiKhoanRepository
             CommandType = CommandType.StoredProcedure
         };
         command.Parameters.Add("@MaNhanVien", SqlDbType.Int).Value = maNhanVien;
+        command.Parameters.Add("@DauPhienTaiKhoan", SqlDbType.UniqueIdentifier).Value = (object?)dauPhienTaiKhoan ?? DBNull.Value;
         command.Parameters.Add("@MaCumRap", SqlDbType.Int).Value = (object?)maCumRap ?? DBNull.Value;
         command.Parameters.Add("@MaPhanCong", SqlDbType.Int).Value = (object?)maPhanCong ?? DBNull.Value;
         await connection.OpenAsync(cancellationToken);
@@ -52,7 +53,7 @@ public class TaiKhoanRepository
             r.NullableInt("MaCumRap"),
             r.Field<string?>("TenCumRap"), r.NullableInt("MaPhanCong"), r.Field<string?>("LoaiNghiepVu"),
             r.NullableDate("BatDauSapToi"), r.NullableDate("KetThucSapToi"),
-            r.Field<string?>("RapSapToi"));
+            r.Field<string?>("RapSapToi"), r.Field<Guid>("DauPhienTaiKhoan"));
     }
 
     public async Task<TaiKhoanKhachHang?> LayKhachHangTheoTenDangNhapAsync(string tenDangNhap, CancellationToken cancellationToken)

@@ -11,6 +11,7 @@ GO
 -- Suy ra cụm quản lý cho hồ sơ mẫu sau khi đã có dữ liệu phân ca.
 :r /sql/00_contracts/05_cum_rap_quan_ly_nhan_vien.sql
 :r /sql/00_contracts/06_phan_ca_linh_hoat.sql
+:r /sql/00_contracts/07_phien_tai_khoan.sql
 :r /sql/dv/16_quyen_theo_ca.sql
 :r /sql/dv/11_ho_so_nhan_vien.sql
 :r /sql/dv/05_nhap_ton_dau_ky.sql
@@ -24,6 +25,7 @@ GO
 :r /sql/dv/13_duyet_nghi_phep.sql
 :r /sql/dv/15_de_xuat_nhan_su.sql
 :r /sql/dv/17_tu_phan_ca.sql
+:r /sql/dv/19_quan_tri_tai_khoan_nhan_vien.sql
 :r /sql/datve/01_huy_ve_theo_suat_tam.sql
 :r /sql/rap/01_giu_ghe.sql
 :r /sql/rap/02_tra_ghe.sql
