@@ -1,6 +1,9 @@
 using System.Globalization;
+using System.Security.Claims;
 using System.Security.Cryptography;
 using System.Text;
+using CineMax.Api.Modules.TaiKhoan.Controllers;
+using Microsoft.AspNetCore.Authentication;
 
 namespace CineMax.Api.Modules.DatVe.Services;
 
@@ -47,6 +50,28 @@ public static class GuestBookingTokenHelper
         }
 
         return BamToken(token);
+    }
+
+    public static bool LayMaKhachHangTuUser(ClaimsPrincipal? principal, out int maKhachHang)
+    {
+        maKhachHang = 0;
+        return principal is not null
+            && int.TryParse(principal.FindFirstValue(ClaimTypes.NameIdentifier), CultureInfo.InvariantCulture, out maKhachHang)
+            && maKhachHang > 0;
+    }
+
+    internal static async Task<(int? MaKhachHang, byte[]? GuestTokenHash, bool CoCookiePhien)> DocPhienHienTaiAsync(
+        HttpContext httpContext, int maDatVe)
+    {
+        int? maKhachHang = null;
+        var auth = await httpContext.AuthenticateAsync(AuthController.CustomerScheme);
+        if (auth.Succeeded && LayMaKhachHangTuUser(auth.Principal, out var id))
+            maKhachHang = id;
+
+        var coGuestCookie = httpContext.Request.Cookies.TryGetValue(GuestHoldCookieName, out var rawGuestCookie)
+            && !string.IsNullOrWhiteSpace(rawGuestCookie);
+        var guestTokenHash = DocVaBamCookie(rawGuestCookie, maDatVe);
+        return (maKhachHang, guestTokenHash, maKhachHang is not null || coGuestCookie);
     }
 
     private static byte[] BamToken(string token) =>

@@ -77,3 +77,74 @@ export function dinhDangNgayGio(isoString) {
   const min = String(d.getMinutes()).padStart(2, '0');
   return `${dd}/${mm}/${yyyy} ${hh}:${min}`;
 }
+
+export function taoKhoaMucDichVu(muc) {
+  if (muc?.maSanPham != null) return `SP-${muc.maSanPham}`;
+  if (muc?.maCombo != null) return `CB-${muc.maCombo}`;
+  return '';
+}
+
+export function dongBoSoLuongMonKhiTaiLaiMenu(soLuongTheoKhoa, danhSachMon) {
+  const ketQua = new Map();
+  if (!(soLuongTheoKhoa instanceof Map)) return ketQua;
+
+  for (const muc of danhSachMon || []) {
+    const key = taoKhoaMucDichVu(muc);
+    if (!key) continue;
+    const cu = Math.max(0, Math.floor(Number(soLuongTheoKhoa.get(key)) || 0));
+    const toiDa = Math.max(0, Math.min(99, Math.floor(Number(muc.soLuongCoTheBan) || 0)));
+    const moi = Math.min(cu, toiDa);
+    if (moi > 0) ketQua.set(key, moi);
+  }
+
+  return ketQua;
+}
+
+export function taoDanhSachMonGuiApi(danhSachMon, soLuongTheoKhoa) {
+  const ketQua = [];
+  if (!(soLuongTheoKhoa instanceof Map)) return ketQua;
+
+  for (const muc of danhSachMon || []) {
+    const key = taoKhoaMucDichVu(muc);
+    if (!key) continue;
+    const soLuong = Math.max(0, Math.floor(Number(soLuongTheoKhoa.get(key)) || 0));
+    if (soLuong <= 0) continue;
+
+    ketQua.push({
+      maSanPham: muc.maSanPham ?? null,
+      maCombo: muc.maCombo ?? null,
+      soLuong: Math.min(99, soLuong),
+    });
+  }
+
+  return ketQua;
+}
+
+export function tinhTamTinhMonVaHoaDon(tienVeThucTra, danhSachMon, soLuongTheoKhoa) {
+  const tienVe = Math.max(0, Number(tienVeThucTra) || 0);
+  const lines = [];
+  let tongTienMon = 0;
+
+  for (const muc of danhSachMon || []) {
+    const key = taoKhoaMucDichVu(muc);
+    const quantity = key && soLuongTheoKhoa instanceof Map
+      ? Math.max(0, Math.floor(Number(soLuongTheoKhoa.get(key)) || 0))
+      : 0;
+    if (quantity <= 0) continue;
+
+    const price = Number(muc.donGia) || 0;
+    tongTienMon += quantity * price;
+    lines.push({
+      code: key,
+      name: muc.ten,
+      price,
+      quantity,
+    });
+  }
+
+  return {
+    lines,
+    tongTienMon,
+    tongHoaDon: tienVe + tongTienMon,
+  };
+}

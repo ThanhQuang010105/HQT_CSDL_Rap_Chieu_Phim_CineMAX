@@ -40,13 +40,20 @@ GO
 :r /sql/rap/11_bao_tri_ghe.sql
 :r /sql/dv/18_tham_so_he_thong.sql
 :r /sql/datve/01_khach_hang_va_suat_mau.sql
+:r /sql/quay/08_hop_dong_hoa_don_online.sql
+:r /sql/datve/05a_phien_va_huy_mon_online.sql
+:r /sql/datve/05b_quyen_phieu_online.sql
 :r /sql/datve/05_don_dep_giu_cho_het_han.sql
 :r /sql/datve/02_tra_cuu_dat_ve.sql
+:r /sql/datve/02b_chi_tiet_phieu_dat.sql
 :r /sql/datve/03_khach_vang_lai_va_han_muc.sql
 :r /sql/datve/04_lap_phieu_giu_ghe.sql
 :r /sql/dv/02_phieu_dich_vu.sql
 :r /sql/dv/03_danh_muc_tai_quay.sql
 :r /sql/dv/04_thanh_toan_va_giao_mon.sql
+:r /sql/datve/06_danh_muc_mon_online.sql
+:r /sql/datve/07_them_mon_kem_ve_online.sql
+:r /sql/datve/08_huy_phieu_online.sql
 -- TV3: quay ban ve (goi lai cac thu tuc rap.* cua TV1 o tren)
 :r /sql/quay/00_khoi_tao_quay.sql
 :r /sql/quay/01_tra_cuu_ban_ve.sql

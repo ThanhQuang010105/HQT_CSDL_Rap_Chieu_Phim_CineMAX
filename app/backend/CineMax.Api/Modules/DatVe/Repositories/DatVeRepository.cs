@@ -237,8 +237,12 @@ public sealed class DatVeRepository
         return new KetQuaTaoPhieuDat(maKetQua, null, null, soVeDaDat, veToiDa);
     }
 
+    public Task<KetQuaDocChiTietPhieuDat> DocChiTietPhieuDatAsync(
+        int maDatVe, int maKhachHang, CancellationToken cancellationToken) =>
+        DocChiTietPhieuDatAsync(maDatVe, maKhachHang, null, kiemTraQuyen: true, cancellationToken);
+
     public async Task<KetQuaDocChiTietPhieuDat> DocChiTietPhieuDatAsync(
-        int maDatVe, int? maKhachHang, CancellationToken cancellationToken)
+        int maDatVe, int? maKhachHang, byte[]? maBiMatPhienHash, bool kiemTraQuyen, CancellationToken cancellationToken)
     {
         await using var connection = DbHelper.CreateConnection();
         await using var command = new SqlCommand("datve.sp_DocChiTietPhieuDat", connection)
@@ -247,6 +251,8 @@ public sealed class DatVeRepository
         };
         command.Parameters.Add("@MaDatVe", SqlDbType.Int).Value = maDatVe;
         command.Parameters.Add("@MaKhachHang", SqlDbType.Int).Value = (object?)maKhachHang ?? DBNull.Value;
+        command.Parameters.Add("@MaBiMatPhienHash", SqlDbType.VarBinary, 32).Value = (object?)maBiMatPhienHash ?? DBNull.Value;
+        command.Parameters.Add("@KiemTraQuyen", SqlDbType.Bit).Value = kiemTraQuyen;
 
         await connection.OpenAsync(cancellationToken);
         await using var reader = await command.ExecuteReaderAsync(cancellationToken);
@@ -285,7 +291,7 @@ public sealed class DatVeRepository
         return (0, 0);
     }
 
-    private static async Task<ChiTietPhieuDatDto> DocChiTietTuReaderAsync(
+    internal static async Task<ChiTietPhieuDatDto> DocChiTietTuReaderAsync(
         SqlDataReader reader, CancellationToken cancellationToken)
     {
         var maDatVe = reader.GetInt32(1);
@@ -314,6 +320,9 @@ public sealed class DatVeRepository
         var loaiPhong = reader.GetString(24);
         var thoiGianBatDau = reader.GetDateTime(25);
         var thoiGianKetThuc = reader.GetDateTime(26);
+        var maDonHang = reader.FieldCount > 27 && !reader.IsDBNull(27) ? reader.GetInt32(27) : (int?)null;
+        var trangThaiDonDichVu = reader.FieldCount > 28 && !reader.IsDBNull(28) ? reader.GetString(28) : null;
+        var tienDichVu = reader.FieldCount > 29 && !reader.IsDBNull(29) ? reader.GetDecimal(29) : (decimal?)null;
 
         var danhSachVe = new List<VeTrongPhieuDto>();
         if (await reader.NextResultAsync(cancellationToken))
@@ -333,11 +342,32 @@ public sealed class DatVeRepository
             }
         }
 
+        var danhSachMon = new List<DongDichVuTrongPhieuDto>();
+        if (await reader.NextResultAsync(cancellationToken))
+        {
+            while (await reader.ReadAsync(cancellationToken))
+            {
+                danhSachMon.Add(new DongDichVuTrongPhieuDto(
+                    reader.GetInt32(0),
+                    reader.IsDBNull(1) ? (int?)null : reader.GetInt32(1),
+                    reader.IsDBNull(2) ? (int?)null : reader.GetInt32(2),
+                    reader.GetString(3),
+                    reader.GetBoolean(4),
+                    reader.GetInt32(5),
+                    reader.GetDecimal(6),
+                    reader.GetDecimal(7)));
+            }
+        }
+
+        DonDichVuTrongPhieuDto? donDichVu = maDonHang is int donHangId
+            ? new DonDichVuTrongPhieuDto(donHangId, trangThaiDonDichVu ?? string.Empty, tienDichVu ?? 0m, danhSachMon)
+            : null;
+
         return new ChiTietPhieuDatDto(
             maDatVe, maHoaDon, maKhachHang, tenKhachHang, dienThoai, email, maNhanVien,
             kenhDat, trangThaiPhieu, trangThaiHoaDon, thoiGianDat, thoiGianHetHan, soGiayConLai,
             maThe, tenLoaiThe, tyLeGiam, tongTienGoc, tongGiam, tongThanhToan,
             maSuatChieu, tenPhim, tenCumRap, tenPhong, loaiPhong, thoiGianBatDau, thoiGianKetThuc,
-            danhSachVe);
+            danhSachVe, donDichVu);
     }
 }

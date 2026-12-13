@@ -1,5 +1,3 @@
-using System.Globalization;
-using System.Security.Claims;
 using CineMax.Api.Modules.DatVe.DTOs;
 using CineMax.Api.Modules.DatVe.Services;
 using CineMax.Api.Modules.TaiKhoan.Controllers;
@@ -41,7 +39,7 @@ public sealed class DatVeController(DatVeService service) : ControllerBase
     [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
     public async Task<IActionResult> DocTheUuDai(CancellationToken cancellationToken)
     {
-        if (!LayMaKhachHangTuUser(User, out var maKhachHang))
+        if (!GuestBookingTokenHelper.LayMaKhachHangTuUser(User, out var maKhachHang))
             return Forbid();
 
         return Ok(await service.DocTheUuDaiConHieuLucAsync(maKhachHang, cancellationToken));
@@ -55,7 +53,7 @@ public sealed class DatVeController(DatVeService service) : ControllerBase
     {
         int? maKhachHang = null;
         var auth = await HttpContext.AuthenticateAsync(AuthController.CustomerScheme);
-        if (auth.Succeeded && auth.Principal is not null && LayMaKhachHangTuUser(auth.Principal, out var id))
+        if (auth.Succeeded && GuestBookingTokenHelper.LayMaKhachHangTuUser(auth.Principal, out var id))
             maKhachHang = id;
 
         if (request is not null && request.YeuCauDangNhap && maKhachHang is null)
@@ -172,15 +170,19 @@ public sealed class DatVeController(DatVeService service) : ControllerBase
         };
     }
 
-    [Authorize(AuthenticationSchemes = AuthController.CustomerScheme)]
     [HttpGet("phieu/{maDatVe:int}")]
     [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
-    public async Task<IActionResult> DocChiTietPhieuDat(int maDatVe, CancellationToken cancellationToken)
+    public async Task<IActionResult> DocChiTietPhieuDat(int maDatVe, CancellationToken cancellationToken, [FromQuery] bool yeuCauDangNhap = false)
     {
-        if (!LayMaKhachHangTuUser(User, out var maKhachHang))
-            return Forbid();
+        var (maKhachHang, guestTokenHash, coCookiePhien) =
+            await GuestBookingTokenHelper.DocPhienHienTaiAsync(HttpContext, maDatVe);
 
-        var ketQua = await service.DocChiTietPhieuDatAsync(maDatVe, maKhachHang, cancellationToken);
+        if (yeuCauDangNhap && maKhachHang is null)
+            return Unauthorized(new { maKetQua = "CHUA_DANG_NHAP" });
+        if (maKhachHang is null && guestTokenHash is null)
+            return coCookiePhien ? Forbid() : Unauthorized();
+
+        var ketQua = await service.DocChiTietPhieuDatAsync(maDatVe, maKhachHang, guestTokenHash, cancellationToken);
         return ketQua.MaKetQua switch
         {
             "OK" => Ok(ketQua.PhieuDat),
@@ -189,8 +191,4 @@ public sealed class DatVeController(DatVeService service) : ControllerBase
             _ => Problem("Không thể đọc chi tiết phiếu đặt vé.")
         };
     }
-
-    private static bool LayMaKhachHangTuUser(ClaimsPrincipal principal, out int maKhachHang) =>
-        int.TryParse(principal.FindFirstValue(ClaimTypes.NameIdentifier), CultureInfo.InvariantCulture, out maKhachHang)
-        && maKhachHang > 0;
 }

@@ -1,7 +1,14 @@
 export const customerSessionExpiredEvent = 'cinemax:customer-session-expired';
 
 export class ApiError extends Error {
-  constructor(message, { status = 0, maKetQua = null, cacGheTrung = null, soVeDaDatHomNay = null, veToiDaMoiNgay = null } = {}) {
+  constructor(message, {
+    status = 0,
+    maKetQua = null,
+    cacGheTrung = null,
+    soVeDaDatHomNay = null,
+    veToiDaMoiNgay = null,
+    chiTiet = null,
+  } = {}) {
     super(message);
     this.name = 'ApiError';
     this.status = status;
@@ -9,6 +16,7 @@ export class ApiError extends Error {
     this.cacGheTrung = cacGheTrung;
     this.soVeDaDatHomNay = soVeDaDatHomNay;
     this.veToiDaMoiNgay = veToiDaMoiNgay;
+    this.chiTiet = chiTiet;
   }
 }
 

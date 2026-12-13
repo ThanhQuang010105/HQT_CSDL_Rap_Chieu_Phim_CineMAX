@@ -120,13 +120,20 @@ public sealed partial class DatVeService(DatVeRepository repository)
         (email is null || (email.Length <= 100 && EmailHopLe().IsMatch(email)));
 
     public Task<KetQuaDocChiTietPhieuDat> DocChiTietPhieuDatAsync(
-        int maDatVe, int maKhachHang, CancellationToken cancellationToken)
+        int maDatVe, int maKhachHang, CancellationToken cancellationToken) =>
+        DocChiTietPhieuDatAsync(maDatVe, (int?)maKhachHang, null, cancellationToken);
+
+    public Task<KetQuaDocChiTietPhieuDat> DocChiTietPhieuDatAsync(
+        int maDatVe, int? maKhachHang, byte[]? maBiMatPhienHash, CancellationToken cancellationToken)
     {
         if (maDatVe <= 0)
             return Task.FromResult(new KetQuaDocChiTietPhieuDat("KHONG_TIM_THAY_PHIEU"));
-        if (maKhachHang <= 0)
+        if (maKhachHang is <= 0)
+            return Task.FromResult(new KetQuaDocChiTietPhieuDat("KHONG_CO_QUYEN"));
+        if (maKhachHang is null && maBiMatPhienHash is not { Length: 32 })
             return Task.FromResult(new KetQuaDocChiTietPhieuDat("KHONG_CO_QUYEN"));
 
-        return repository.DocChiTietPhieuDatAsync(maDatVe, maKhachHang, cancellationToken);
+        return repository.DocChiTietPhieuDatAsync(
+            maDatVe, maKhachHang, maBiMatPhienHash, kiemTraQuyen: true, cancellationToken);
     }
 }

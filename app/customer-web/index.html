@@ -732,7 +732,7 @@ footer{padding:20px max(24px,calc((100vw - 1192px)/2));border-top:1px solid var(
       <div class="detail-item" id="step2-discount-row" hidden><span class="key">Thẻ ưu đãi</span><strong class="val" id="step2-discount-text"></strong></div>
       <div class="detail-item"><span class="key">Bắp nước</span><strong class="val" id="sum-combo-text"></strong></div>
       <div class="detail-item"><span class="key">Tổng hóa đơn</span><strong class="val total-price" id="sum-total-step2"></strong></div>
-      <button type="button" class="btn-action btn-primary" onclick="goToStep(3)">Thanh toán</button>
+      <button type="button" id="step2-continue" class="btn-action btn-primary" onclick="goToStep(3)">Thanh toán</button>
       <button type="button" class="btn-action btn-ghost" onclick="goToStep(1)">← Quay lại chọn ghế</button>
     </aside>
   </div>
@@ -2208,7 +2208,7 @@ footer{padding:20px max(24px,calc((100vw - 1192px)/2));border-top:1px solid var(
       goToStep(1);
     }
 
-    function goToStep(stepNum) {
+    function goToStep(stepNum, skipLiveSnackCommit = false) {
       if ((stepNum === 1 || stepNum === 2) && paymentState() === 'pending') stepNum = 3;
       if (stepNum === 1 && holdUntil && !hasLiveHold()) clearBooking(true);
       if ((stepNum === 2 || stepNum === 3) && holdUntil && !hasLiveHold()) {
@@ -2245,29 +2245,43 @@ footer{padding:20px max(24px,calc((100vw - 1192px)/2));border-top:1px solid var(
 
       // GIAO TÁC 2: Khi từ Bước 2 sang Bước 3, kiểm tra & trừ kho ngay cho món kèm (phải thanh toán toàn bộ đơn đã chọn)
       if (stepNum === 3 && paymentState() !== 'pending') {
-        const commit = commitBookingSnackHold();
-        if (!commit.ok) {
-          const listHtml = '<ul style="padding-left:20px;margin:8px 0">' + commit.shortages.map(s =>
-            `<li><strong>${escapeHtml(s.item.name)}</strong>: bạn chọn ${s.requested}, rạp chỉ còn <strong>${s.available}</strong> phần.</li>`
-          ).join('') + '</ul><p style="margin:0">Ghế của bạn vẫn được giữ đến hạn ban đầu. Vui lòng điều chỉnh lại số lượng hoặc bỏ món thiếu trước khi thanh toán toàn bộ đơn.</p>';
-          showSystemModal({
-            eyebrow: 'KHÔNG ĐỦ TỒN KHO TẠI RẠP',
-            title: 'Một số món bắp nước không đủ số lượng',
-            htmlContent: listHtml,
-            confirmText: 'Điều chỉnh lại món',
-            showCancel: false,
-            onConfirm: () => {
-              closeSystemModal();
-              refreshSnackMenu('booking');
-            }
-          });
+        if (
+          !skipLiveSnackCommit &&
+          window.__cinemaxBridge?.liveBookingId &&
+          window.__cinemaxBridge?.handleLiveCommitSnacks
+        ) {
+          window.__cinemaxBridge.handleLiveCommitSnacks();
           return;
+        }
+        if (!window.__cinemaxBridge?.liveBookingId) {
+          const commit = commitBookingSnackHold();
+          if (!commit.ok) {
+            const listHtml = '<ul style="padding-left:20px;margin:8px 0">' + commit.shortages.map(s =>
+              `<li><strong>${escapeHtml(s.item.name)}</strong>: bạn chọn ${s.requested}, rạp chỉ còn <strong>${s.available}</strong> phần.</li>`
+            ).join('') + '</ul><p style="margin:0">Ghế của bạn vẫn được giữ đến hạn ban đầu. Vui lòng điều chỉnh lại số lượng hoặc bỏ món thiếu trước khi thanh toán toàn bộ đơn.</p>';
+            showSystemModal({
+              eyebrow: 'KHÔNG ĐỦ TỒN KHO TẠI RẠP',
+              title: 'Một số món bắp nước không đủ số lượng',
+              htmlContent: listHtml,
+              confirmText: 'Điều chỉnh lại món',
+              showCancel: false,
+              onConfirm: () => {
+                closeSystemModal();
+                refreshSnackMenu('booking');
+              }
+            });
+            return;
+          }
         }
       }
 
       if (stepNum === 2 && paymentState() !== 'pending') {
         checkoutOpenedFromCart = false;
-        releaseBookingSnackHold();
+        if (!window.__cinemaxBridge?.liveBookingId) {
+          releaseBookingSnackHold();
+        } else {
+          window.__cinemaxBridge.renderLiveBookingMenuState?.();
+        }
       }
 
       updateHold();
@@ -2307,15 +2321,17 @@ footer{padding:20px max(24px,calc((100vw - 1192px)/2));border-top:1px solid var(
     }
 
     function cancelToHome() {
-      const hasSnackHold = Boolean(reservedSnackHolds.booking);
+      const hasSnackHold = Boolean(window.__cinemaxBridge?.getLiveBookingSnackSummary?.()?.hold || reservedSnackHolds.booking);
       showSystemModal({
         eyebrow: 'HỦY PHIẾU CHƯA THANH TOÁN',
         title: 'Hủy phiếu đặt vé ' + (holdCode || 'hiện tại') + '?',
         htmlContent: `<p style="margin:0;">Phiếu đặt vé sẽ chuyển sang trạng thái <strong>Đã hủy</strong>, hủy hóa đơn chờ ${pendingInvoiceCode || ''} và vé chưa xuất, trả toàn bộ ghế về Trống${hasSnackHold ? ' và <strong>hoàn kho các món bắp nước kèm</strong>' : ''}.</p>`,
         confirmText: 'Xác nhận hủy phiếu',
         confirmColor: 'var(--danger)',
-        onConfirm: () => {
+        onConfirm: async () => {
           closeSystemModal();
+          if (window.__cinemaxBridge?.liveBookingId &&
+              !await window.__cinemaxBridge.handleLiveCancel()) return;
           clearBooking();
           openHome();
           showToast('Phiếu đặt vé đã chuyển sang Đã hủy (đã trả ghế' + (hasSnackHold ? ' và hoàn kho món kèm' : '') + ').');
@@ -2335,15 +2351,17 @@ footer{padding:20px max(24px,calc((100vw - 1192px)/2));border-top:1px solid var(
     }
 
     function cancelCartOrder(orderId) {
-      const hasSnackHold = Boolean(reservedSnackHolds.booking);
+      const hasSnackHold = Boolean(window.__cinemaxBridge?.getLiveBookingSnackSummary?.()?.hold || reservedSnackHolds.booking);
       showSystemModal({
         eyebrow: 'HỦY PHIẾU CHƯA THANH TOÁN',
         title: `Hủy phiếu giữ chỗ ${holdCode || orderId}?`,
         htmlContent: `<p style="margin:0;">Phiếu sẽ chuyển sang <strong>Đã hủy</strong>, trả ghế về Trống${hasSnackHold ? ' và hoàn kho món kèm đã trừ' : ''}.</p>`,
         confirmText: 'Xác nhận hủy phiếu',
         confirmColor: 'var(--danger)',
-        onConfirm: () => {
+        onConfirm: async () => {
           closeSystemModal();
+          if (window.__cinemaxBridge?.liveBookingId &&
+              !await window.__cinemaxBridge.handleLiveCancel()) return;
           clearBooking();
           openCart(true);
           showToast('Đã hủy phiếu giữ chỗ thành công.');
@@ -2482,8 +2500,9 @@ footer{padding:20px max(24px,calc((100vw - 1192px)/2));border-top:1px solid var(
       s2DiscRow.hidden = !(card.rate > 0);
       if (!s2DiscRow.hidden) document.getElementById('step2-discount-text').textContent = card.name + ' (−' + money(discountAmount) + ')';
 
-      const lines = reservedSnackHolds.booking ? reservedSnackHolds.booking.lines : snackLines('booking');
-      const cPrice = snackTotal(lines);
+      const liveSummary = window.__cinemaxBridge?.getLiveBookingSnackSummary?.();
+      const lines = liveSummary ? liveSummary.lines : (reservedSnackHolds.booking ? reservedSnackHolds.booking.lines : snackLines('booking'));
+      const cPrice = liveSummary ? liveSummary.total : snackTotal(lines);
       const snacks = lines.map(item => item.quantity + ' × ' + item.name + ' (' + money(item.quantity * item.price) + ')').join(', ');
       document.getElementById('sum-combo-text').textContent = snacks || 'Không mua bắp nước';
       const total = currentTicketPrice + cPrice;
@@ -2506,11 +2525,12 @@ footer{padding:20px max(24px,calc((100vw - 1192px)/2));border-top:1px solid var(
       if (!s3CardRow.hidden) document.getElementById('step3-card-detail').textContent = card.name;
       document.getElementById('step3-combo-detail').textContent = snacks || 'Không mua bắp nước';
 
+      const snackHoldInfo = liveSummary ? liveSummary.hold : reservedSnackHolds.booking;
       const s3SvcRow = document.getElementById('step3-svc-status-row');
-      if (reservedSnackHolds.booking) {
+      if (snackHoldInfo) {
         s3SvcRow.hidden = false;
         document.getElementById('step3-svc-status').textContent =
-          `${reservedSnackHolds.booking.code} · Chờ thanh toán (gắn ${reservedSnackHolds.booking.invoice}, đã trừ kho)`;
+          `${snackHoldInfo.code} · Chờ thanh toán (gắn ${snackHoldInfo.invoice}, đã trừ kho)`;
       } else {
         s3SvcRow.hidden = true;
       }
@@ -2528,6 +2548,7 @@ footer{padding:20px max(24px,calc((100vw - 1192px)/2));border-top:1px solid var(
       if (window.__cinemaxBridge) {
         window.__cinemaxBridge.liveBookingId = null;
         window.__cinemaxBridge.liveGuestAttached = false;
+        window.__cinemaxBridge.resetLiveSnacks?.();
       }
       releaseBookingSnackHold();
       if (!keepShow) {
@@ -2556,7 +2577,11 @@ footer{padding:20px max(24px,calc((100vw - 1192px)/2));border-top:1px solid var(
 
     function handleBookingExpiryOnce() {
       if (!holdUntil || holdUntil > demoNow() || expiredHoldSnapshot) return;
-      const hadSnack = Boolean(reservedSnackHolds.booking);
+      const liveSummary = window.__cinemaxBridge?.getLiveBookingSnackSummary?.();
+      const hadSnack = Boolean(liveSummary?.hold || reservedSnackHolds.booking);
+      const snackAmountVal = liveSummary
+        ? liveSummary.total
+        : snackTotal(reservedSnackHolds.booking ? reservedSnackHolds.booking.lines : snackLines('booking'));
       const snapOrder = paymentAttempt?.order || {
         invoice: pendingInvoiceCode,
         holdCode,
@@ -2571,7 +2596,7 @@ footer{padding:20px max(24px,calc((100vw - 1192px)/2));border-top:1px solid var(
         payment: document.getElementById('booking-payment').selectedOptions[0].textContent,
         paymentMethod: document.getElementById('booking-payment').value,
         ticketAmount: currentTicketPrice,
-        snackAmount: snackTotal(reservedSnackHolds.booking ? reservedSnackHolds.booking.lines : snackLines('booking'))
+        snackAmount: snackAmountVal
       };
       expiredHoldSnapshot = {
         invoice: pendingInvoiceCode,
@@ -3675,6 +3700,7 @@ footer{padding:20px max(24px,calc((100vw - 1192px)/2));border-top:1px solid var(
         this.liveBookingId = phieuDat.maDatVe;
         this.liveGuestAttached = Boolean(phieuDat.maKhachHang);
         this.liveGuestSignature = '';
+        this.resetLiveSnacks?.();
         holdUntil = demoNow() + (Number(phieuDat.soGiayConLai) || 600) * 1000;
         holdCappedByShow = false;
         holdCode = 'DV-' + phieuDat.maDatVe;
@@ -3683,10 +3709,32 @@ footer{padding:20px max(24px,calc((100vw - 1192px)/2));border-top:1px solid var(
         currentTicketPrice = Number(phieuDat.tongThanhToan) || 0;
         expiredHoldSnapshot = null;
 
+        this.loadLiveBookingMenu?.(phieuDat.maSuatChieu);
         updateAllCalculations();
         updateHold();
         showToast(`Đã lập phiếu giữ ghế ${holdCode} và hóa đơn chờ ${pendingInvoiceCode} trên SQL Server.`);
         goToStep(2);
+      },
+      getLiveTicketPrice() {
+        return currentTicketPrice;
+      },
+      proceedLiveToStep(stepNum) {
+        goToStep(stepNum, true);
+      },
+      completeLiveSnacksCommit(phieuDat) {
+        if (phieuDat?.soGiayConLai) {
+          holdUntil = demoNow() + Number(phieuDat.soGiayConLai) * 1000;
+        }
+        const don = phieuDat?.donDichVu;
+        if (don && phieuDat) {
+          const tienMon = Number(don.tongTien) || 0;
+          currentTicketOriginal = Math.max(0, (Number(phieuDat.tongTienGoc) || 0) - tienMon);
+          currentTicketPrice = Math.max(0, (Number(phieuDat.tongThanhToan) || 0) - tienMon);
+          showToast(`Đã chốt đơn bắp nước DH-${don.maDonHang} gắn hóa đơn HD-${phieuDat.maHoaDon}.`);
+        }
+        updateAllCalculations();
+        updateHold();
+        goToStep(3, true);
       },
       completeLiveGuestAttach(phieuDat) {
         this.liveGuestAttached = true;
@@ -3694,6 +3742,7 @@ footer{padding:20px max(24px,calc((100vw - 1192px)/2));border-top:1px solid var(
         if (phieuDat?.soGiayConLai) {
           holdUntil = demoNow() + Number(phieuDat.soGiayConLai) * 1000;
         }
+        this.syncCommittedSnacks?.(phieuDat);
         updateAllCalculations();
         updateHold();
         completePayment();
@@ -3702,6 +3751,7 @@ footer{padding:20px max(24px,calc((100vw - 1192px)/2));border-top:1px solid var(
       getSelectedSeats: selectedSeats,
       openHome,
       updateSeats,
+      updateAllCalculations,
       showToast,
       showSystemModal,
       closeSystemModal,

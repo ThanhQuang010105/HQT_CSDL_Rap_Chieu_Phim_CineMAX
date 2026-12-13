@@ -123,7 +123,8 @@ public sealed record ChiTietPhieuDatDto(
     string LoaiPhong,
     DateTime ThoiGianBatDau,
     DateTime ThoiGianKetThuc,
-    IReadOnlyList<VeTrongPhieuDto> DanhSachVe);
+    IReadOnlyList<VeTrongPhieuDto> DanhSachVe,
+    DonDichVuTrongPhieuDto? DonDichVu = null);
 
 public sealed record KetQuaTaoPhieuDat(
     string MaKetQua,
@@ -135,3 +136,5 @@ public sealed record KetQuaTaoPhieuDat(
 public sealed record KetQuaDocChiTietPhieuDat(
     string MaKetQua,
     ChiTietPhieuDatDto? PhieuDat = null);
+
+public sealed record HuyPhieuOnlineRequest(bool YeuCauDangNhap = false);

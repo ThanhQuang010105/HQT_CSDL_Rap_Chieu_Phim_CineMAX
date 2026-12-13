@@ -3,10 +3,14 @@ import { test } from 'node:test';
 import {
   dinhDangDemNguoc,
   dinhDangTien,
+  dongBoSoLuongMonKhiTaiLaiMenu,
   gomGheTheoHang,
   kiemTraThongTinKhachVangLai,
+  taoDanhSachMonGuiApi,
+  taoKhoaMucDichVu,
   tinhGiaGhePA2,
   tinhTamTinhDonVe,
+  tinhTamTinhMonVaHoaDon,
 } from '../../src/pages/datVeHelpers.js';
 
 test('tinhGiaGhePA2 tính đúng giá Thường, VIP (+20.000) và Đôi (x2)', () => {
@@ -73,4 +77,34 @@ test('dinhDangDemNguoc và dinhDangTien hiển thị chính xác', () => {
   assert.equal(dinhDangDemNguoc(65), '01:05');
   assert.equal(dinhDangDemNguoc(-5), '00:00');
   assert.match(dinhDangTien(95000), /95[.,]000 đ/);
+});
+
+test('tính toán, gom payload và đồng bộ tồn kho món bắp nước mua kèm', () => {
+  const menu = [
+    { maSanPham: 10, maCombo: null, ten: 'Pepsi 32oz', donGia: 39000, soLuongCoTheBan: 3 },
+    { maSanPham: null, maCombo: 5, ten: 'Combo Solo', donGia: 99000, soLuongCoTheBan: 2 },
+  ];
+  assert.equal(taoKhoaMucDichVu(menu[0]), 'SP-10');
+  assert.equal(taoKhoaMucDichVu(menu[1]), 'CB-5');
+
+  const chon = new Map([
+    ['SP-10', 5],
+    ['CB-5', 1],
+    ['SP-999', 2],
+  ]);
+
+  const daDongBo = dongBoSoLuongMonKhiTaiLaiMenu(chon, menu);
+  assert.equal(daDongBo.get('SP-10'), 3);
+  assert.equal(daDongBo.get('CB-5'), 1);
+  assert.equal(daDongBo.has('SP-999'), false);
+
+  assert.deepEqual(taoDanhSachMonGuiApi(menu, daDongBo), [
+    { maSanPham: 10, maCombo: null, soLuong: 3 },
+    { maSanPham: null, maCombo: 5, soLuong: 1 },
+  ]);
+
+  const tamTinh = tinhTamTinhMonVaHoaDon(136000, menu, daDongBo);
+  assert.equal(tamTinh.tongTienMon, 216000);
+  assert.equal(tamTinh.tongHoaDon, 352000);
+  assert.equal(tamTinh.lines.length, 2);
 });
