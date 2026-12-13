@@ -62,6 +62,7 @@ namespace CineMax.Api.Modules.Quay.Services
             ["PHIEU_KHONG_CO_VE_HOP_LE"] = (409, "Phiếu không có đủ vé hợp lệ để xuất. Không thể thanh toán, báo quản lý kiểm tra."),
             ["DON_MON_KHONG_HOP_LE"] = (409, "Đơn món kèm của phiếu không ở trạng thái chờ thanh toán. Không thể thanh toán hoặc hủy phiếu, báo quản lý kiểm tra."),
             ["HOAN_KHO_THAT_BAI"] = (409, "Chưa hoàn được kho món kèm nên phiếu chưa được hủy. Báo quản lý kiểm tra tồn kho."),
+            ["CO_GIAO_DICH_ONLINE_CHO_XU_LY"] = (409, "Hóa đơn đang xử lý thanh toán Online. Không thu thêm tiền, vui lòng tra lại sau."),
             ["CO_GIAO_DICH_QR_CHO_XU_LY"] = (409, "Phiếu có khoản QR khách đã chuyển nhưng chưa ghi nhận xong. Bấm \"Xử lý lại giao dịch\" trước, không thu thêm tiền."),
             ["GIAO_DICH_CHO_XU_LY"] = (409, "Cổng đã thu tiền nhưng chưa ghi nhận được thanh toán. Giao dịch được giữ lại: bấm \"Xử lý lại giao dịch\", không thu lại tiền của khách."),
             ["KHONG_CO_GIAO_DICH_CHO_XU_LY"] = (404, "Phiếu này không có khoản QR nào cổng đã thu để xử lý lại."),

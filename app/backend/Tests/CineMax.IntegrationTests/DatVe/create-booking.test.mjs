@@ -369,7 +369,7 @@ test('khách vãng lai giữ ghế ở Bước 1 và chỉ đúng phiên tạo p
     SET ANSI_NULLS ON; SET QUOTED_IDENTIFIER ON; SET NOCOUNT ON; SET XACT_ABORT ON; SET LOCK_TIMEOUT 5000;
     SELECT CONCAT(kh.HoTen, '|', kh.DienThoai, '|', d.KenhDat, '|', d.TrangThai, '|', h.TrangThai, '|',
       (SELECT COUNT(*) FROM dbo.THANH_TOAN t WHERE t.MaHoaDon = d.MaHoaDon), '|',
-      (SELECT COUNT(*) FROM datve.SU_KIEN_THU_ONLINE WHERE MaDatVe = d.MaDatVe))
+      (SELECT COUNT(*) FROM dbo.HOAN_GIAO_DICH_TRE WHERE MaHoaDon = d.MaHoaDon))
     FROM dbo.DAT_VE d JOIN dbo.KHACH_HANG kh ON kh.MaKhachHang = d.MaKhachHang
     JOIN dbo.HOA_DON h ON h.MaHoaDon = d.MaHoaDon
     WHERE d.MaDatVe = ${maDatVe};`);

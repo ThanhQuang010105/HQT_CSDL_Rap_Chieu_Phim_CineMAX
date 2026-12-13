@@ -22,7 +22,6 @@ public sealed partial class ThanhToanOnlineRepository(ICongThanhToan cong)
         return result;
     }
 
-
     private static SqlCommand LenhPhieu(SqlConnection db, string sp, int id, int? khach, byte[]? token)
     {
         var cmd = new SqlCommand(sp, db) { CommandType = CommandType.StoredProcedure };
@@ -30,6 +29,34 @@ public sealed partial class ThanhToanOnlineRepository(ICongThanhToan cong)
         cmd.Parameters.Add("@MaKhachHang", SqlDbType.Int).Value = (object?)khach ?? DBNull.Value;
         cmd.Parameters.Add("@MaBiMatPhienHash", SqlDbType.VarBinary, 32).Value = (object?)token ?? DBNull.Value;
         return cmd;
+    }
+
+    private static async Task<(int Hd, DateTime Ngay)?> DocThamChieuAsync(
+        SqlConnection db, int id, int? khach, byte[]? token, CancellationToken ct)
+    {
+        await using var doc = LenhPhieu(db, "datve.sp_ThamChieuThanhToanOnline", id, khach, token);
+        await using var reader = await doc.ExecuteReaderAsync(ct);
+        if (!await reader.ReadAsync(ct)) return null;
+        return (reader.GetInt32(0), reader.GetDateTime(1));
+    }
+
+    // Xác thực trước khi tra cổng, giữ khóa chung qua cả thao tác ghi.
+    // Các SP vẫn kiểm tra lại quyền, hạn và trạng thái bên trong giao tác.
+    public async Task<T> SuaKhiChuaThuAsync<T>(int id, int? khach, byte[]? token,
+        T tuChoi, T dangThu, Func<Task<T>> sua, CancellationToken ct)
+    {
+        (int Hd, DateTime Ngay)? phieu;
+        await using (var db = DbHelper.CreateConnection())
+        {
+            await db.OpenAsync(ct);
+            phieu = await DocThamChieuAsync(db, id, khach, token, ct);
+        }
+        if (phieu is not { } p) return tuChoi;
+        using var khoa = await KhoaHoaDonTrongTienTrinh.GiuAsync(p.Hd, ct);
+        if (await cong.CoKhoanThuChoAsync(ThamChieuPhieu.Online(id, p.Hd, p.Ngay), ct) ||
+            await cong.CoKhoanThuChoAsync(QuayService.ThamChieuQr(p.Hd, p.Ngay), ct))
+            return dangThu;
+        return await sua();
     }
 
     public async Task<KetQuaThanhToanOnline> ThanhToanAsync(
@@ -40,53 +67,50 @@ public sealed partial class ThanhToanOnlineRepository(ICongThanhToan cong)
         {
             await using var db = DbHelper.CreateConnection();
             await db.OpenAsync(ct);
-            await using var doc = LenhPhieu(db, "datve.sp_ThamChieuThanhToanOnline", maDatVe, maKhachHang, tokenHash);
-            int hd;
-            DateTime ngay;
-            await using (var reader = await doc.ExecuteReaderAsync(ct))
-            {
-                if (!await reader.ReadAsync(ct)) return new("KHONG_CO_QUYEN");
-                hd = reader.GetInt32(0);
-                ngay = reader.GetDateTime(1);
-            }
-
+            var phieu = await DocThamChieuAsync(db, maDatVe, maKhachHang, tokenHash, ct);
+            if (phieu is not { } p) return new("KHONG_CO_QUYEN");
+            var (hd, ngay) = p;
             using var khoa = await KhoaHoaDonTrongTienTrinh.GiuAsync(hd, ct);
-            var thamChieu = ThamChieu(maDatVe, hd, ngay);
+            var thamChieu = ThamChieuPhieu.Online(maDatVe, hd, ngay);
             var cu = await cong.TimTheoThamChieuAsync(thamChieu, ct);
-            await using var tx = (SqlTransaction)await db.BeginTransactionAsync(ct);
-            await using var cmd = LenhPhieu(db, "datve.sp_ThanhToanOnline", maDatVe, maKhachHang, tokenHash);
-            cmd.Transaction = tx;
-            cmd.Parameters.Add("@PhuongThuc", SqlDbType.NVarChar, 20).Value = phuongThuc;
-            cmd.Parameters.Add("@MaYeuCau", SqlDbType.VarChar, 50).Value = maYeuCau;
-            string? gd;
+            if (cu is not null)
+            {
+                if (cu.MaHoaDon != hd || cu.PhuongThuc != phuongThuc ||
+                    (cu.MaYeuCau is not null && cu.MaYeuCau != maYeuCau))
+                    return new("GIAO_DICH_KHONG_KHOP");
+                return await ChotAsync(db, maDatVe, ngay, cu, ct);
+            }
+            if (await cong.CoKhoanThuChoAsync(QuayService.ThamChieuQr(hd, ngay), ct) ||
+                await cong.CoKhoanThuChoAsync(thamChieu, ct)) return new("THU_LAI");
+
             decimal tong;
-            await using (var reader = await cmd.ExecuteReaderAsync(ct))
+            await using (var tx = (SqlTransaction)await db.BeginTransactionAsync(ct))
             {
-                if (!await reader.ReadAsync(ct)) return new("THU_LAI");
-                var kq = reader.GetString(0);
-                if (kq is not ("CHO_THU" or "XU_LY")) return new(kq);
-                if (reader.GetInt32(3) != hd) return new("GIAO_DICH_KHONG_KHOP");
-                gd = reader.IsDBNull(1) ? null : reader.GetString(1);
-                tong = reader.GetDecimal(2);
+                await using var cmd = LenhPhieu(db, "datve.sp_ThanhToanOnline", maDatVe, maKhachHang, tokenHash);
+                cmd.Transaction = tx;
+                cmd.Parameters.Add("@PhuongThuc", SqlDbType.NVarChar, 20).Value = phuongThuc;
+                await using (var reader = await cmd.ExecuteReaderAsync(ct))
+                {
+                    if (!await reader.ReadAsync(ct)) return new("THU_LAI");
+                    var kq = reader.GetString(0);
+                    if (kq != "CHO_THU") return new(kq);
+                    if (reader.GetInt32(2) != hd) return new("GIAO_DICH_KHONG_KHOP");
+                    tong = reader.GetDecimal(1);
+                }
+                await tx.CommitAsync(ct);
             }
-            if (gd is null)
-            {
-                if (cu is null && await cong.TimTheoThamChieuAsync(QuayService.ThamChieuQr(hd, ngay), ct) is not null)
-                    return new("GIAO_DICH_KHONG_KHOP");
-                var thu = cu ?? await cong.ThuTienAsync(new(thamChieu, hd, phuongThuc, tong), ct);
-                if (thu.MaHoaDon != hd || thu.PhuongThuc != phuongThuc || thu.SoTienDaThu != tong ||
-                    !await LuuAsync(tx, maDatVe, ngay, thu, maYeuCau, ct))
-                    return new("GIAO_DICH_KHONG_KHOP");
-                gd = thu.MaGiaoDich;
-            }
-            await tx.CommitAsync(ct);
-            return await ChotAsync(db, maDatVe, gd, ct);
+            var yc = new YeuCauThanhToanCong(thamChieu, hd, phuongThuc, tong) { MaYeuCau = maYeuCau };
+            if (!await cong.ChuanBiThuAsync(yc, ct)) return new("GIAO_DICH_KHONG_KHOP");
+            var thu = await cong.ThuTienAsync(yc, ct);
+            if (thu.MaHoaDon != hd || thu.PhuongThuc != phuongThuc || thu.SoTienDaThu != tong ||
+                thu.MaYeuCau != maYeuCau) return new("GIAO_DICH_KHONG_KHOP");
+            return await ChotAsync(db, maDatVe, ngay, thu, ct);
         }
         catch (SqlException ex) when (ex.Number is 1205 or 1222 or 51205 or 51222)
         {
             return new("THU_LAI");
         }
-        catch (IOException)
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.Text.Json.JsonException)
         {
             return new("THU_LAI");
         }

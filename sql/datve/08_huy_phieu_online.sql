@@ -34,8 +34,6 @@ BEGIN
             SET @MaKetQua = 'OK';
         ELSE IF @TrangThaiPhieu = N'Đã thanh toán' OR @TrangThaiHD = N'Đã thanh toán'
             SET @MaKetQua = 'PHIEU_DA_THANH_TOAN';
-        ELSE IF @MoPhongHetHan = 0 AND EXISTS (SELECT 1 FROM datve.SU_KIEN_THU_ONLINE WHERE MaDatVe = @MaDatVe AND KetQua IS NULL)
-            SET @MaKetQua = 'DANG_XU_LY_KHOAN_THU';
         ELSE IF @TrangThaiPhieu = N'Đang giữ chỗ' AND @TrangThaiHD = N'Chờ thanh toán'
         BEGIN
             DECLARE @SoPhieu INT = 0;

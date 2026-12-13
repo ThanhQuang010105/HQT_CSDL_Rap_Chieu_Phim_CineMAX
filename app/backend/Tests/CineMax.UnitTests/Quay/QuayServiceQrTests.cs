@@ -78,7 +78,7 @@ public sealed class QuayServiceQrTests : IDisposable
 
         public override Task<KetQuaThuTuc> DocPhieuAsync(int maHoaDon, int maCumRap, CancellationToken ct) =>
             Task.FromResult(maCumRap == CumDung
-                ? Dong("OK", ("maHoaDon", maHoaDon), ("trangThaiHoaDon", TrangThaiHoaDon), ("ngayLap", NgayLap))
+                ? Dong("OK", ("maDatVe", 19), ("maHoaDon", maHoaDon), ("trangThaiHoaDon", TrangThaiHoaDon), ("ngayLap", NgayLap))
                 : Dong("KHONG_TIM_THAY_PHIEU"));
 
         public override Task<KetQuaThuTuc> ThemMonKemAsync(int maNhanVien, int maCumRap, int maHoaDon, IReadOnlyList<MonKemRequest> mon, CancellationToken ct)
@@ -104,6 +104,27 @@ public sealed class QuayServiceQrTests : IDisposable
 
     private async Task<KetQuaThanhToanCong> GiaoDichCuaHoaDon(int maHoaDon = HoaDon, DateTime? ngayLap = null) =>
         (await TimGiaoDich(maHoaDon, ngayLap))!;
+
+    [Fact]
+    public async Task KhoanOnlineDangThuTruocKhiCoBienNhanChanCaTienMatQrVaHuyTaiQuay()
+    {
+        var kho = new KhoQr { TrangThaiHoaDon = "Chờ thanh toán" };
+        var service = new QuayService(kho, _cong);
+        var ct = CancellationToken.None;
+        var ma = FormattableString.Invariant($"ONLINE-19-{HoaDon}-{NgayLapMacDinh:yyyyMMddHHmmss}");
+        var yc = new YeuCauThanhToanCong(ma, HoaDon, PhuongThucCong.QR, 180000m);
+        Assert.True(await _cong.ChuanBiThuAsync(yc, ct));
+        var tienMat = new ThanhToanQuayRequest("Tiền mặt", 180000m);
+        const string cho = "CO_GIAO_DICH_ONLINE_CHO_XU_LY";
+        Assert.Equal(cho, (await ThuQr(service)).MaKetQua);
+        Assert.Equal(cho, (await service.ThanhToanAsync(HoaDon, 7, CumDung, tienMat, ct)).MaKetQua);
+        Assert.Equal(cho, (await service.HuyPhieuAsync(HoaDon, 7, CumDung, ct)).MaKetQua);
+        Assert.Empty(kho.CacLanGhiNhan);
+        Assert.Equal(0, kho.SoLanHuyPhieu);
+        Assert.Null(await TimGiaoDich());
+        await _cong.DoiSoatDangThuAsync(HoaDon, ct);
+        Assert.Equal("OK", (await service.HuyPhieuAsync(HoaDon, 7, CumDung, ct)).MaKetQua);
+    }
 
     [Fact]
     public async Task QrThanhCongDungMaVaSoTienDoCongCap()

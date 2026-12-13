@@ -151,5 +151,5 @@ test('thiếu SP TV4 thì phiếu có món không tạo khoản thu', async t =>
   }), 503);
   assert.equal(result.maKetQua, 'CONTRACT_CHUA_SAN_SANG');
   assert.equal(snapshot(), beforeDb);
-  assert.equal(runSql(`${settings} SELECT COUNT(*) FROM datve.SU_KIEN_THU_ONLINE WHERE MaDatVe=${phieu.maDatVe};`), '0');
+  assert.equal(runSql(`${settings} SELECT COUNT(*) FROM dbo.THANH_TOAN WHERE MaHoaDon=${phieu.maHoaDon};`), '0');
 });

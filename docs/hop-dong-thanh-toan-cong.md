@@ -29,6 +29,13 @@ Kết quả (`KetQuaThanhToanCong`):
 - **Reset môi trường demo:** CSDL và dữ liệu cổng phải reset **cùng nhau**. Docker: `docker compose down -v` xóa cả `sql-data` lẫn `cong-thanh-toan-data`. Debug API trên máy (`dotnet run`): khi tạo lại `CineMaxDB`, xóa thêm thư mục `app/backend/CineMax.Api/App_Data/cong-thanh-toan-gia-lap`. Nếu quên, mã tham chiếu của TV3 có gắn `HOA_DON.NgayLap` nên hóa đơn mới trùng số với hóa đơn cũ **không** nhận nhầm giao dịch cũ (giao dịch cũ chỉ còn nằm trong tệp, không hiện ở danh sách chờ xử lý). Module khác tự đặt mã tham chiếu cũng nên gắn một giá trị không lặp lại sau khi tạo lại CSDL.
 - **Giới hạn:** khóa nằm trong một tiến trình → chỉ an toàn khi **một** tiến trình API dùng thư mục dữ liệu đó (không hỗ trợ nhiều instance). Đây là cổng giả lập cho đồ án, độc lập với `CineMaxDB` (không đổi ER).
 
+### Chặn thu hai lần và bảo vệ hủy phiếu Online
+
+1. Sau khi xác minh quyền, TV2 và TV3 giữ chung khóa `KhoaHoaDonTrongTienTrinh` theo `MaHoaDon` đến hết thao tác. Cả hai kiểm tra `CoKhoanThuChoAsync` cho tham chiếu Online và QR quầy. Quầy từ chối cả tiền mặt lẫn QR nếu Online đang thu hoặc chờ chốt (HTTP 409, `CO_GIAO_DICH_ONLINE_CHO_XU_LY`). Online cũng chặn khi QR quầy đang chờ. Lệnh xử lý lại chỉ dùng biên nhận cũ.
+2. Với khoản thu mới, kiểm tra phiếu, hạn và tổng tiền bằng SQL, kết thúc giao tác kiểm tra, gọi `ChuanBiThuAsync` rồi mới `ThuTienAsync`. Mỗi dòng trong `dang-thu.json` biểu thị trạng thái `DANG_THU`, gồm tham chiếu, hóa đơn, phương thức, số tiền và mã yêu cầu nếu có. Cổng ghi tệp tạm, flush xuống đĩa rồi đổi tên trên volume hiện có. Nếu ghi thất bại thì dừng trước khi thu. Biên nhận trong `giao-dich.json` giữ `MaYeuCau` của F3 để đối chiếu khi phát lại.
+3. Khi chưa đối soát xong, API chặn hủy chủ động, sửa khách, thêm món và thu mới. Hạn gốc vẫn áp dụng. Job F2 dọn phiếu hết hạn và hoàn kho đúng một lần. Job F3 gọi `datve.sp_ChotThanhToanOnline` với biên nhận thật của cổng, chỉ xác nhận xong sau commit thanh toán hoặc tiếp nhận hoàn trễ. TV4 phụ trách duyệt và thực hiện hoàn.
+4. Khi khởi động và mỗi 60 giây, job lấy khóa từng hóa đơn đang thu, đọc lại tệp rồi giải phóng dấu chờ. Cổng giả lập chạy đồng bộ trong **một tiến trình API**, nên sau khi lấy khóa, nếu chưa tồn tại biên nhận thì không còn lệnh thu đang chạy. Nếu đã có biên nhận chưa chốt, chính biên nhận tiếp tục chặn. Lỗi đọc tệp sẽ dừng xử lý. Không tự thu khi phục hồi. Không chạy song song nhiều API hoặc xóa riêng dữ liệu cổng.
+
 ### Trách nhiệm từng module
 
 | Module | Mã tham chiếu gợi ý | Việc của module |
@@ -159,7 +166,7 @@ API: `POST /api/quay/phieu/{hd}/thanh-toan` với body `{ "phuongThuc": "QR" }` 
 
 1. `QuayService` giữ khóa theo hóa đơn trong tiến trình (bấm hai lần / hai máy quầy đi tuần tự). Đọc phiếu theo cụm rạp (`quay.sp_DocPhieuTaiQuay`) để lấy `NgayLap`; đã có giao dịch cho `QUAY-QR-HD-<hd>-<NgayLap>` → sang bước 4.
 2. `quay.sp_KiemTraTruocThuQr`: ca Bán vé đúng cụm, phiếu thuộc cụm, còn chờ thanh toán, còn hạn, phiếu Online đã có khách, có vé hợp lệ, đơn món đúng trạng thái, tổng vé + món = `TongThanhToan`. Phiếu đã tới hạn thì dọn ngay và trả `PHIEU_HET_HAN` (không thu). Cụm khác/không quyền: không trả tổng tiền.
-3. Cổng giả lập thu đúng `TongThanhToan` vừa đọc.
+3. Ghi trạng thái chờ bền vững bằng `ChuanBiThuAsync`, sau đó cổng giả lập thu đúng `TongThanhToan` vừa đọc.
 4. `quay.sp_XacNhanThanhToanQuay @PhuongThuc = N'QR', @MaGiaoDich = <mã cổng>, @SoTienDaThu = <số cổng thu>`:
    - khóa mã giao dịch → `HOA_DON` → `DAT_VE`, lấy giờ `quay.fn_BayGio()` sau khi khóa;
    - kiểm tra **cụm rạp trước mọi kết quả** (kể cả gửi lại): cụm khác chỉ nhận `KHONG_TIM_THAY_PHIEU`, mọi cột thông tin `NULL`;

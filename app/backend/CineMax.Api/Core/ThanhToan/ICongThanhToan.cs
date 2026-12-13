@@ -18,11 +18,15 @@ namespace CineMax.Api.Core.ThanhToan
     /// <param name="MaHoaDon">Hóa đơn của khoản thu, null nếu nghiệp vụ chưa có hóa đơn.</param>
     /// <param name="PhuongThuc">QR, Thẻ hoặc Ví điện tử (xem <see cref="PhuongThucCong"/>).</param>
     /// <param name="SoTien">Số tiền backend vừa đọc từ SQL Server (decimal, VND).</param>
-    public sealed record YeuCauThanhToanCong(string MaThamChieu, int? MaHoaDon, string PhuongThuc, decimal SoTien);
+    public sealed record YeuCauThanhToanCong(string MaThamChieu, int? MaHoaDon, string PhuongThuc, decimal SoTien)
+    {
+        public string? MaYeuCau { get; init; }
+    }
 
     /// <summary>Một khoản cổng đã thu và trạng thái xử lý phía CineMax.</summary>
     public sealed record KetQuaThanhToanCong
     {
+        public string? MaYeuCau { get; init; }
         /// <summary>Mã giao dịch do cổng cấp (duy nhất, tối đa 50 ký tự ASCII), ghi vào THANH_TOAN.MaGiaoDich.</summary>
         public required string MaGiaoDich { get; init; }
         public required string MaThamChieu { get; init; }
@@ -51,6 +55,12 @@ namespace CineMax.Api.Core.ThanhToan
 
     public interface ICongThanhToan
     {
+        // Dưới khóa hóa đơn của cả hai kênh. Ghi trước khi gọi ThuTienAsync.
+        Task<bool> ChuanBiThuAsync(YeuCauThanhToanCong yeuCau, CancellationToken ct);
+        Task<bool> CoKhoanThuChoAsync(string maThamChieu, CancellationToken ct);
+        Task<IReadOnlyList<int>> LayHoaDonDangThuAsync(CancellationToken ct);
+        Task DoiSoatDangThuAsync(int maHoaDon, CancellationToken ct);
+
         /// <summary>
         /// Thu đúng <see cref="YeuCauThanhToanCong.SoTien"/>. Nếu mã tham chiếu đã có giao dịch thì trả lại giao dịch đó
         /// (kể cả khi số tiền yêu cầu lần này khác: tiền đã thu là tiền thật, bên gọi tự đối chiếu với SQL).

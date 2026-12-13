@@ -20,6 +20,7 @@ public sealed partial class DonDepGiuChoBackgroundService(
         using var timer = new PeriodicTimer(ChuKyDonDep);
         try
         {
+            await DonDepMotLuotAsync(stoppingToken);
             while (await timer.WaitForNextTickAsync(stoppingToken))
             {
                 await DonDepMotLuotAsync(stoppingToken);
@@ -42,7 +43,7 @@ public sealed partial class DonDepGiuChoBackgroundService(
             if (soPhieu > 0)
                 LogDaDonDep(logger, soPhieu, soGhe);
         }
-        catch (Exception ex) when (ex is SqlException or IOException or UnauthorizedAccessException)
+        catch (Exception ex) when (ex is SqlException or IOException or UnauthorizedAccessException or InvalidDataException or System.Text.Json.JsonException)
         {
             LogLoiDonDep(logger, ex);
         }

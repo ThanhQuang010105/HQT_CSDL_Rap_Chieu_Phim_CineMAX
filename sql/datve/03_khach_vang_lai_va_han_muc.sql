@@ -274,7 +274,6 @@ BEGIN
         ELSE IF @TrangThaiPhieu <> N'Đang giữ chỗ' OR @ThoiGianHetHan <= @LucNay
             SET @MaKetQua = 'PHIEU_HET_HAN';
         ELSE IF @TrangThaiHoaDon <> N'Chờ thanh toán'
-             OR EXISTS (SELECT 1 FROM datve.SU_KIEN_THU_ONLINE WHERE MaDatVe = @MaDatVe)
             SET @MaKetQua = 'PHIEU_DANG_THANH_TOAN';
 
         DECLARE @MaKhachHang INT = NULL;

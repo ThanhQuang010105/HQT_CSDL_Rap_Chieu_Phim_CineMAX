@@ -1,4 +1,5 @@
 using CineMax.Api.Modules.DatVe.DTOs;
+using CineMax.Api.Modules.DatVe.Repositories;
 using CineMax.Api.Modules.DatVe.Services;
 using Microsoft.AspNetCore.Mvc;
 
@@ -6,7 +7,7 @@ namespace CineMax.Api.Modules.DatVe.Controllers;
 
 [ApiController]
 [Route("api/datve")]
-public sealed class DichVuKemVeController(DichVuKemVeService service) : ControllerBase
+public sealed class DichVuKemVeController(DichVuKemVeService service, ThanhToanOnlineRepository thanhToan) : ControllerBase
 {
     [HttpGet("suat-chieu/{maSuatChieu:int}/dich-vu")]
     [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
@@ -43,8 +44,10 @@ public sealed class DichVuKemVeController(DichVuKemVeService service) : Controll
                 new { maKetQua = "KHONG_CO_QUYEN", message = "Phiên của bạn không có quyền thêm bắp nước cho phiếu đặt vé này." });
         }
 
-        var ketQua = await service.ThemMonKemVeOnlineAsync(
-            maDatVe, maKhachHang, guestTokenHash, request, cancellationToken);
+        var ketQua = await thanhToan.SuaKhiChuaThuAsync(maDatVe, maKhachHang, guestTokenHash,
+            new KetQuaThemMonKemVe("KHONG_CO_QUYEN"), new KetQuaThemMonKemVe("DANG_XU_LY_KHOAN_THU"),
+            () => service.ThemMonKemVeOnlineAsync(maDatVe, maKhachHang, guestTokenHash, request, cancellationToken),
+            cancellationToken);
 
         return ketQua.MaKetQua switch
         {
@@ -64,7 +67,7 @@ public sealed class DichVuKemVeController(DichVuKemVeService service) : Controll
             "PHONG_BAO_TRI" => Conflict(new { maKetQua = ketQua.MaKetQua, message = "Phòng chiếu hiện đang bảo trì." }),
             "THU_LAI" => Conflict(new { maKetQua = ketQua.MaKetQua, message = "Hệ thống đang xử lý nhiều yêu cầu cùng lúc. Vui lòng thử lại." }),
             "TAI_KHOAN_BI_KHOA" => StatusCode(StatusCodes.Status403Forbidden, new { maKetQua = ketQua.MaKetQua, message = "Tài khoản của bạn đang bị khóa." }),
-            "DANG_XU_LY_KHOAN_THU" => Conflict(new { message = "Cổng đã thu tiền, hệ thống đang xử lý phiếu." }),
+            "DANG_XU_LY_KHOAN_THU" => Conflict(new { ketQua.MaKetQua, message = "Phiếu đang xử lý thanh toán." }),
             "KHONG_CO_QUYEN" => StatusCode(StatusCodes.Status403Forbidden, new { maKetQua = ketQua.MaKetQua, message = "Bạn không có quyền thêm bắp nước cho phiếu này." }),
             "KHONG_TIM_THAY_PHIEU" => NotFound(new { maKetQua = ketQua.MaKetQua, message = "Không tìm thấy phiếu đặt vé." }),
             "DU_LIEU_KHONG_HOP_LE" => BadRequest(new { maKetQua = ketQua.MaKetQua, message = "Danh sách món bắp nước hoặc số lượng không hợp lệ." }),
