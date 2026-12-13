@@ -42,7 +42,7 @@ public sealed partial class DonDepGiuChoBackgroundService(
             if (soPhieu > 0)
                 LogDaDonDep(logger, soPhieu, soGhe);
         }
-        catch (SqlException ex)
+        catch (Exception ex) when (ex is SqlException or IOException or UnauthorizedAccessException)
         {
             LogLoiDonDep(logger, ex);
         }

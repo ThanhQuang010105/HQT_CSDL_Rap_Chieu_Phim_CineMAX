@@ -4,7 +4,7 @@ SET ANSI_NULLS ON;
 SET QUOTED_IDENTIFIER ON;
 GO
 
--- Biên nhận của cổng giả lập TV2. Mỗi phiếu chỉ khởi tạo một khoản thu.
+-- Biên nhận của cổng giả lập dùng chung. Mỗi phiếu chỉ khởi tạo một khoản thu.
 IF OBJECT_ID(N'datve.SU_KIEN_THU_ONLINE', N'U') IS NULL
 BEGIN
     CREATE TABLE datve.SU_KIEN_THU_ONLINE (
@@ -36,7 +36,7 @@ BEGIN
     IF @@TRANCOUNT <> 0 RETURN;
 
     DECLARE @gd VARCHAR(50), @hd INT, @pt NVARCHAR(20), @tien DECIMAL(18,2), @trangThai NVARCHAR(30),
-            @han DATETIME2(0), @suat INT, @ketQuaCu VARCHAR(32), @lock INT, @resource NVARCHAR(255),
+            @han DATETIME2(0), @suat INT, @ketQuaCu VARCHAR(32),
             @soGhe INT, @soSuat INT, @ghiNhan VARCHAR(32), @coMon BIT, @hienTai DATETIME2(7);
     DECLARE @ghe rap.DanhSachGheGiu;
     SELECT @gd = MaGiaoDich, @hd = MaHoaDon, @pt = PhuongThuc, @tien = SoTien
@@ -45,10 +45,7 @@ BEGIN
 
     BEGIN TRY
         BEGIN TRANSACTION;
-        SET @resource = CONCAT(N'CineMax:MaGiaoDich:', @gd);
-        EXEC @lock = sys.sp_getapplock @Resource = @resource, @LockMode = 'Exclusive',
-            @LockOwner = 'Transaction', @LockTimeout = 5000;
-        IF @lock < 0 BEGIN ROLLBACK; RETURN; END;
+        EXEC quay.sp_KhoaMaGiaoDich @MaGiaoDich = @gd;
         SELECT @ketQuaCu = KetQua, @MaThanhToan = MaThanhToan
         FROM datve.SU_KIEN_THU_ONLINE WITH (UPDLOCK) WHERE MaDatVe = @MaDatVe;
         IF @ketQuaCu IS NOT NULL
@@ -64,17 +61,27 @@ BEGIN
         WHERE MaDatVe = @MaDatVe AND KenhDat = N'Online' AND MaHoaDon = @hd;
         SET @hienTai = CONVERT(DATETIME2(7), SYSUTCDATETIME() AT TIME ZONE 'UTC' AT TIME ZONE 'SE Asia Standard Time');
 
-        IF @trangThai = N'Hết hạn'
+        IF @trangThai IS NULL BEGIN ROLLBACK; RETURN; END;
+        -- TV3 đối chiếu mã cũ trước khi xét hạn, kể cả khi thông báo đến muộn.
+        EXEC quay.sp_GhiNhanThanhToan @MaHoaDon = @hd, @PhuongThuc = @pt, @SoTien = @tien,
+            @MaGiaoDich = @gd, @MaNhanVien = NULL, @MaKetQua = @ghiNhan OUTPUT, @MaThanhToan = @MaThanhToan OUTPUT;
+        IF @ghiNhan IN ('DA_GHI_NHAN', 'DA_CHUYEN_HOAN')
+            SET @MaKetQua = @ghiNhan;
+        ELSE IF @ghiNhan = 'GIAO_DICH_KHONG_KHOP'
         BEGIN
-            -- Giao tác riêng sau khi job F2 đã trả tài nguyên.
+            ROLLBACK;
+            SET @MaKetQua = @ghiNhan;
+            RETURN;
+        END
+        ELSE IF @ghiNhan = 'PHIEU_HET_HAN' AND @trangThai = N'Hết hạn'
+        BEGIN
+            -- F2 đã dọn ở giao tác khác. PHIEU_CHUA_DON_XONG giữ biên nhận cho lượt sau.
             EXEC quay.sp_TiepNhanHoanGiaoDichTre @MaGiaoDich = @gd, @MaHoaDon = @hd,
                 @PhuongThuc = @pt, @SoTienDaThu = @tien, @MaKetQua = @ghiNhan OUTPUT;
             IF @ghiNhan IN ('OK', 'DA_TIEP_NHAN') SET @MaKetQua = 'DA_CHUYEN_HOAN';
         END
         ELSE IF @trangThai = N'Đang giữ chỗ' AND @han > @hienTai AND @tong = @tien
         BEGIN
-            EXEC quay.sp_GhiNhanThanhToan @MaHoaDon = @hd, @PhuongThuc = @pt, @SoTien = @tien,
-                @MaGiaoDich = @gd, @MaNhanVien = NULL, @MaKetQua = @ghiNhan OUTPUT, @MaThanhToan = @MaThanhToan OUTPUT;
             IF @ghiNhan = 'OK' AND EXISTS (SELECT 1 FROM dbo.THANH_TOAN
                 WHERE MaThanhToan = @MaThanhToan AND MaHoaDon = @hd AND MaGiaoDich = @gd
                   AND PhuongThuc = @pt AND SoTien = @tien AND MaNhanVien IS NULL AND TrangThai = N'Thành công')
@@ -100,7 +107,7 @@ BEGIN
                 END;
             END;
         END;
-        IF @MaKetQua IS NULL OR @MaKetQua NOT IN ('OK', 'DA_CHUYEN_HOAN')
+        IF @MaKetQua IS NULL OR @MaKetQua NOT IN ('OK', 'DA_GHI_NHAN', 'DA_CHUYEN_HOAN')
         BEGIN
             ROLLBACK;
             SET @MaKetQua = 'THU_LAI';
@@ -114,7 +121,7 @@ BEGIN
     END TRY
     BEGIN CATCH
         IF XACT_STATE() <> 0 ROLLBACK;
-        IF ERROR_NUMBER() NOT IN (1205, 1222) THROW;
+        IF ERROR_NUMBER() NOT IN (1205, 1222, 51205, 51222) THROW;
         SET @MaKetQua = 'THU_LAI';
         SET @MaThanhToan = NULL;
     END CATCH;

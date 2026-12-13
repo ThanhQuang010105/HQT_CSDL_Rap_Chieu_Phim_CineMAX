@@ -1,3 +1,4 @@
+using CineMax.Api.Core.ThanhToan;
 using CineMax.Api.Modules.DatVe.DTOs;
 using CineMax.Api.Modules.DatVe.Repositories;
 using CineMax.Api.Modules.DatVe.Services;
@@ -5,9 +6,23 @@ using Xunit;
 
 namespace CineMax.UnitTests.DatVe;
 
-public sealed class ThanhToanOnlineServiceTests
+public sealed class ThanhToanOnlineServiceTests : IDisposable
 {
-    private readonly ThanhToanOnlineService service = new(new ThanhToanOnlineRepository(), new DatVeService(new DatVeRepository()));
+    private readonly DirectoryInfo folder = Directory.CreateTempSubdirectory("cinemax-f3-");
+    private readonly CongThanhToanGiaLap gateway;
+    private readonly ThanhToanOnlineService service;
+
+    public ThanhToanOnlineServiceTests()
+    {
+        gateway = new CongThanhToanGiaLap(folder.FullName);
+        service = new(new ThanhToanOnlineRepository(gateway), new DatVeService(new DatVeRepository()));
+    }
+
+    public void Dispose()
+    {
+        gateway.Dispose();
+        folder.Delete(recursive: true);
+    }
 
     [Fact]
     public async Task TuChoiKhiKhongCoPhienHopLe()

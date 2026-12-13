@@ -6,7 +6,7 @@ import { readJson, request, runSql } from '../DichVu/test-support.mjs';
 const settings = 'SET ANSI_NULLS ON; SET QUOTED_IDENTIFIER ON; SET NOCOUNT ON; SET XACT_ABORT ON; SET LOCK_TIMEOUT 5000;';
 let phieu;
 let guestCookie;
-let maSuat;
+let maSuat, product;
 
 function snapshot() {
   return runSql(`${settings}
@@ -21,7 +21,7 @@ function snapshot() {
 
 before(async () => {
   const setup = runSql(readFileSync(new URL('./booking-concessions.fixture.sql', import.meta.url), 'utf8'));
-  maSuat = Number(setup.split('|')[0]);
+  [maSuat, , , product] = setup.split('|').map(Number);
   const maGhe = Number(runSql(`${settings} SELECT TOP (1) MaGhe FROM dbo.TRANG_THAI_GHE
     WHERE MaSuatChieu = ${maSuat} AND TrangThaiGhe = 0 ORDER BY MaGhe DESC;`));
   assert.ok(maGhe > 0);
@@ -64,19 +64,10 @@ test('thanh toán không có quyền không làm thay đổi phiếu', async () 
   assert.equal(snapshot(), beforeDb);
 });
 
-test('thiếu contract liên mảng từ chối an toàn và giữ nguyên tài nguyên', async t => {
-  if (runSql(`${settings} SELECT IIF(OBJECT_ID(N'quay.sp_GhiNhanThanhToan', N'P') IS NOT NULL
-      AND OBJECT_ID(N'quay.sp_TiepNhanHoanGiaoDichTre', N'P') IS NOT NULL, 1, 0);`) === '1') {
-    t.skip('DB đã nhận đủ contract cho phiếu chỉ có vé. Luồng này được test ở online-payment-processing.');
-    return;
-  }
-  const beforeDb = snapshot();
-  const response = await request(`/api/datve/phieu/${phieu.maDatVe}/thanh-toan`, {
-    cookie: guestCookie, body: { phuongThuc: 'QR', maYeuCau: 'CI-F3-CONTRACT' },
-  });
-  const result = await readJson(response, 503);
-  assert.equal(result.maKetQua, 'CONTRACT_CHUA_SAN_SANG');
-  assert.equal(snapshot(), beforeDb);
+test('F3 dùng đủ ba SP chính thức của TV3', () => {
+  assert.equal(runSql(`${settings} SELECT COUNT(*) FROM sys.procedures
+    WHERE schema_id=SCHEMA_ID(N'quay') AND name IN
+      (N'sp_KhoaMaGiaoDich',N'sp_GhiNhanThanhToan',N'sp_TiepNhanHoanGiaoDichTre');`), '3');
 });
 
 test('contract phiếu/vé tham gia giao tác ngoài và caller rollback', () => {
@@ -85,10 +76,9 @@ test('contract phiếu/vé tham gia giao tác ngoài và caller rollback', () =>
     BEGIN TRANSACTION;
     DECLARE @hd INT = (SELECT MaHoaDon FROM dbo.DAT_VE WHERE MaDatVe = ${phieu.maDatVe});
     DECLARE @amount DECIMAL(18,2) = (SELECT TongThanhToan FROM dbo.HOA_DON WHERE MaHoaDon = @hd);
-    INSERT dbo.THANH_TOAN (MaHoaDon, PhuongThuc, SoTien, MaGiaoDich, TrangThai)
-      VALUES (@hd, N'QR', @amount, 'CI-F3-ROLLBACK', N'Thành công');
-    UPDATE dbo.HOA_DON SET TrangThai = N'Đã thanh toán' WHERE MaHoaDon = @hd;
-    DECLARE @result VARCHAR(32);
+    DECLARE @result VARCHAR(32), @tt INT;
+    EXEC quay.sp_GhiNhanThanhToan @hd,N'QR',@amount,'CI-F3-ROLLBACK',NULL,@result OUTPUT,@tt OUTPUT;
+    IF @result <> 'OK' THROW 51000, N'TV3 từ chối ghi nhận thanh toán', 1;
     EXEC datve.sp_CapNhatTrangThaiDatVe @MaDatVe = ${phieu.maDatVe},
       @TrangThaiMoi = N'Đã thanh toán', @MaKetQua = @result OUTPUT;
     SELECT CONCAT(@result, '|', @@TRANCOUNT, '|', XACT_STATE(), '|',
@@ -146,4 +136,20 @@ test('chi tiết giao dịch thành công chỉ chủ phiếu được đọc', 
       UPDATE dbo.DAT_VE SET TrangThai = N'Đang giữ chỗ' WHERE MaDatVe = ${phieu.maDatVe} AND KenhDat = N'Online';
       COMMIT TRANSACTION;`);
   }
+});
+
+test('thiếu SP TV4 thì phiếu có món không tạo khoản thu', async t => {
+  if (runSql(`${settings} SELECT IIF(OBJECT_ID(N'dv.sp_ChotDonMonKemVeOnline',N'P') IS NULL,0,1);`) === '1')
+    return t.skip('TV4 đã bàn giao SP chốt món');
+  const path = '/api/datve/phieu/' + phieu.maDatVe;
+  await readJson(await request(path + '/dich-vu', {
+    cookie: guestCookie, body: { danhSachMon: [{ maSanPham: product, soLuong: 1 }] },
+  }), 200);
+  const beforeDb = snapshot();
+  const result = await readJson(await request(path + '/thanh-toan', {
+    cookie: guestCookie, body: { phuongThuc: 'QR', maYeuCau: 'CI-F3-CONTRACT' },
+  }), 503);
+  assert.equal(result.maKetQua, 'CONTRACT_CHUA_SAN_SANG');
+  assert.equal(snapshot(), beforeDb);
+  assert.equal(runSql(`${settings} SELECT COUNT(*) FROM datve.SU_KIEN_THU_ONLINE WHERE MaDatVe=${phieu.maDatVe};`), '0');
 });

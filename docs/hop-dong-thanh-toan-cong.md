@@ -34,7 +34,7 @@ Kết quả (`KetQuaThanhToanCong`):
 | Module | Mã tham chiếu gợi ý | Việc của module |
 |---|---|---|
 | TV3 – QR tại quầy (đã tích hợp) | `QUAY-QR-HD-<MaHoaDon>-<NgayLap yyyyMMddHHmmss>` | `QuayService`: kiểm tra trước (`quay.sp_KiemTraTruocThuQr`) → `ThuTienAsync` → `quay.sp_XacNhanThanhToanQuay` → đánh dấu xử lý xong |
-| TV2 – thanh toán Online (chưa tích hợp) | ví dụ `ONLINE-HD-<MaHoaDon>-<NgayLap yyyyMMddHHmmss>` | Theo luồng bên dưới: tìm giao dịch cũ, chưa có mới đọc tổng tiền từ SQL và gọi `ThuTienAsync`, rồi trong giao tác gọi `quay.sp_GhiNhanThanhToan` và chốt phiếu/vé/ghế/món của mình |
+| TV2 – thanh toán Online (F3) | `ONLINE-<MaDatVe>-<MaHoaDon>-<NgayLap yyyyMMddHHmmss>` | Xác thực và tra lại giao dịch cũ. Khi thu mới, đọc tổng từ SQL và lưu biên nhận cổng. Giao tác chốt gọi `quay.sp_KhoaMaGiaoDich` trước hóa đơn và phiếu, sau đó gọi `quay.sp_GhiNhanThanhToan`. Job đối chiếu giao dịch chờ, tiếp nhận hoàn trễ qua TV3 sau khi F2 dọn xong. |
 | TV4 – dịch vụ (chưa tích hợp) | ví dụ `DV-DON-<MaDonHang>-<NgayLap yyyyMMddHHmmss>` | Tương tự với đơn/hóa đơn dịch vụ của TV4 (ngày lập lấy từ bản ghi đơn của TV4) |
 
 Một mã tham chiếu chỉ dành cho **một** yêu cầu thu (một hóa đơn, một phương thức). Không dùng chung tiền tố giữa các module.

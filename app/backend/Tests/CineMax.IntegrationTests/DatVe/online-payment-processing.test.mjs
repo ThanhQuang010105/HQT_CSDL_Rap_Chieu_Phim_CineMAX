@@ -72,7 +72,14 @@ test('thành viên thu đúng vé + món một lần, hai POST đồng thời v�
   assert.deepEqual([a.maKetQua,b.maKetQua].sort(),['DA_GHI_NHAN','OK']);
   assert.equal(a.maThanhToan,b.maThanhToan);
   assert.equal(a.phieuDat.thanhToan.soTien,order.tongThanhToan);
-  assert.notEqual(a.phieuDat.thanhToan.maGiaoDich,body.maYeuCau);
+  assert.match(a.phieuDat.thanhToan.maGiaoDich, /^GD[0-9]{14}[a-f0-9]{12}$/i);
+  assert.equal(sql(`SELECT MaGiaoDich FROM datve.SU_KIEN_THU_ONLINE WHERE MaDatVe=${booking.maDatVe};`),
+    a.phieuDat.thanhToan.maGiaoDich);
+  // Mất kết quả cục bộ sau commit. TV3 phải trả giao dịch cũ, không bán ghế lần hai.
+  sql(`UPDATE datve.SU_KIEN_THU_ONLINE SET KetQua=NULL,MaThanhToan=NULL WHERE MaDatVe=${booking.maDatVe};`);
+  const replay=await readJson(await request(path+'/thanh-toan',{cookie,body}),200);
+  assert.equal(replay.maKetQua,'DA_GHI_NHAN');
+  assert.equal(replay.maThanhToan,a.maThanhToan);
   assert.equal(a.phieuDat.donDichVu.trangThai,'Đã thanh toán');
   assert.equal(a.phieuDat.danhSachVe[0].trangThai,'Đã xuất');
   assert.equal(stock(),oldStock);
