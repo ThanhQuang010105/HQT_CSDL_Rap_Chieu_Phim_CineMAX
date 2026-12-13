@@ -6,14 +6,17 @@ import Dialog, { dialogPrimary } from '../../components/ui/Dialog';
 import InlineError from '../../components/ui/InlineError';
 import Toast from '../../components/ui/Toast';
 import useUnsavedChanges from '../../components/ui/useUnsavedChanges';
-import { docPhieu, huyPhieu, layPhieuChoThanhToan, thanhToan, traCuuPhieu } from '../../api/quay';
+import {
+  docPhieu, huyPhieu, layGiaoDichChoXuLy, layPhieuChoThanhToan, thanhToan, traCuuPhieu, xuLyLaiGiaoDich,
+} from '../../api/quay';
 import DemNguoc, { useDongHo } from './DongHo';
 import VungIn, { useInPhieu } from './InPhieu';
 import { BangVeMon, NhanTrangThai, OTraCuu, ThongTinSuat, trangThaiPhieu } from './PhieuVe';
 import { khung, nutChinh, nutNguyHiem, nutPhu, nutVang } from './kieu';
 import {
-  KHOA_PHIEU_CHUYEN_HUY_VE, KHOA_PHIEU_CHUYEN_THANH_TOAN, QR, TIEN_MAT, conLaiGiay, dinhDangTien, gioPhut, goiYTienMat,
-  kiemTraTienKhachDua, laMaGiaoDichHopLe, lechDongHo, locSoTien, maHoaDon, ngayGio, sapXepPhieuCho, themDauNghin,
+  KHOA_PHIEU_CHUYEN_HUY_VE, KHOA_PHIEU_CHUYEN_THANH_TOAN, QR, TIEN_MAT, coGiaoDichChoXuLy, conLaiGiay, dinhDangTien, gioPhut,
+  goiYTienMat, kiemTraTienKhachDua, laPhieuOnline, lechDongHo, locSoTien, maHoaDon, ngayGio, phieuOnlineChuaCoKhach,
+  sapXepPhieuCho, taoChotGui, taoPhienYeuCau, tenKenhDat, themDauNghin, yeuCauThanhToan,
 } from './banVe';
 
 function MaQr({ noiDung }) {
@@ -71,22 +74,58 @@ function HangCho({ dsPhieu, loi, maDangChon, onChon, onTaiLai, bayGio }) {
   );
 }
 
+/* ---------- Khoản QR cổng đã thu nhưng chưa ghi nhận xong (cụm rạp đang trực) ---------- */
+const gioThu = chuoi => (chuoi ? new Date(chuoi).toLocaleString('vi-VN') : '');
+
+function GiaoDichCho({ ds, onChon }) {
+  if (!ds?.length) return null;
+  return (
+    <section className={`${khung} p-4`} aria-labelledby="giao-dich-cho">
+      <h2 id="giao-dich-cho" className="text-base font-semibold tracking-tight">Giao dịch QR chờ xử lý <span className="text-muted">({ds.length})</span></h2>
+      <ul className="mt-2 space-y-2">
+        {ds.map(g => (
+          <li key={g.maGiaoDich}>
+            <button type="button" onClick={() => onChon(g.maHoaDon)}
+              className="quay-hang-cho-muc w-full border border-amber-500 p-3 text-left text-sm transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand">
+              <span className="flex justify-between gap-2"><b>{maHoaDon(g.maHoaDon)}</b><span className="font-semibold tabular-nums">{dinhDangTien(g.soTienDaThu)}</span></span>
+              <span className="mt-1 block truncate text-muted">{g.maGiaoDich}</span>
+            </button>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+function XuLyLaiGiaoDich({ giaoDich, dangGui, onXuLyLai }) {
+  return (
+    <div role="alert" className="mt-4 rounded-lg border-l-4 border-amber-500 bg-amber-50 p-3 text-sm text-amber-900">
+      <p className="font-semibold">Khoản QR cổng đã thu nhưng chưa ghi nhận xong</p>
+      <p className="mt-1">
+        Mã giao dịch <b>{giaoDich.maGiaoDich}</b> · <b>{dinhDangTien(giaoDich.soTienDaThu)}</b> · thu lúc {gioThu(giaoDich.thoiGianThu)}
+        {giaoDich.ketQuaXuLy && <> · lần xử lý trước: {giaoDich.ketQuaXuLy}</>}
+      </p>
+      <p className="mt-1">Không thu lại tiền của khách. Xử lý lại dùng đúng giao dịch này: phiếu còn hạn thì ghi nhận và xuất vé, phiếu đã hết hạn thì chuyển vào danh sách chờ hoàn tiền.</p>
+      <button type="button" className={`${nutPhu} mt-2`} disabled={dangGui} onClick={onXuLyLai}>
+        <Icon name={dangGui ? 'refresh' : 'qr'} className={`h-4 w-4 ${dangGui ? 'motion-safe:animate-spin' : ''}`} />
+        {dangGui ? 'Đang xử lý…' : 'Xử lý lại giao dịch'}
+      </button>
+    </div>
+  );
+}
+
 /* ---------- Khung thu tiền ---------- */
 function ThuTien({ phieu, dangGui, onThanhToan }) {
   const [phuongThuc, setPhuongThuc] = useState(TIEN_MAT);
   const [tienDua, setTienDua] = useState('');
-  const [maGiaoDich, setMaGiaoDich] = useState('');
   const tong = Number(phieu.tongThanhToan);
   const kiemTra = kiemTraTienKhachDua(tienDua, tong);
-  const maHopLe = laMaGiaoDichHopLe(maGiaoDich.trim());
-  const duocGui = phuongThuc === QR ? maHopLe : kiemTra.hopLe;
+  const duocGui = phuongThuc === QR || kiemTra.hopLe;
 
   function gui(event) {
     event.preventDefault();
-    if (!duocGui) return;
-    onThanhToan(phuongThuc === QR
-      ? { phuongThuc: QR, soTienKhachDua: null, maGiaoDich: maGiaoDich.trim() || null }
-      : { phuongThuc: TIEN_MAT, soTienKhachDua: kiemTra.soTien, maGiaoDich: null }, kiemTra);
+    if (!duocGui || dangGui) return;
+    onThanhToan(yeuCauThanhToan(phuongThuc, kiemTra), kiemTra);
   }
 
   return (
@@ -124,46 +163,16 @@ function ThuTien({ phieu, dangGui, onThanhToan }) {
       ) : (
         <div className="space-y-3">
           <MaQr noiDung={`CINEMAX:${maHoaDon(phieu.maHoaDon)}:${tong}:VND`} />
-          <div>
-            <label htmlFor="ma-giao-dich" className="text-sm font-semibold">Mã giao dịch ngân hàng <span className="font-normal text-muted">(tùy chọn)</span></label>
-            <input id="ma-giao-dich" value={maGiaoDich} maxLength={50} disabled={dangGui} autoComplete="off" onChange={event => setMaGiaoDich(event.target.value)}
-              className="mt-1 min-h-11 w-full rounded-lg border border-line px-3 text-sm focus:outline focus:outline-2 focus:outline-brand" />
-            {!maHopLe && <p role="alert" className="mt-1 text-sm text-danger">Chỉ gồm chữ, số, “-” hoặc “_”, tối đa 50 ký tự.</p>}
-            <p className="mt-1 text-xs text-muted">Chỉ xác nhận khi màn hình ngân hàng của khách báo chuyển khoản thành công.</p>
-          </div>
+          <p className="text-xs text-muted">
+            Bấm “Xác nhận thanh toán”: hệ thống tự đọc tổng tiền của phiếu ({dinhDangTien(tong)}), gửi yêu cầu thu tới cổng thanh toán giả lập rồi ghi nhận và xuất vé.
+          </p>
         </div>
       )}
 
       <button type="submit" className={`${nutVang} w-full`} disabled={!duocGui || dangGui}>
         <Icon name={dangGui ? 'refresh' : 'check'} className={`h-4 w-4 ${dangGui ? 'motion-safe:animate-spin' : ''}`} />
-        {dangGui ? 'Đang xác nhận…' : phuongThuc === QR ? 'Xác nhận đã nhận chuyển khoản' : 'Xác nhận thu tiền'}
+        {dangGui ? 'Đang xác nhận…' : 'Xác nhận thanh toán'}
       </button>
-    </form>
-  );
-}
-
-/* ---------- Tiền QR về sau khi phiếu đã hủy / hết hạn ---------- */
-function TienQrVeTre({ dangGui, onGhiNhan }) {
-  const [maGiaoDich, setMaGiaoDich] = useState('');
-  const ma = maGiaoDich.trim();
-  const maHopLe = laMaGiaoDichHopLe(ma);
-
-  function gui(event) {
-    event.preventDefault();
-    if (maHopLe) onGhiNhan({ phuongThuc: QR, soTienKhachDua: null, maGiaoDich: ma || null });
-  }
-
-  return (
-    <form onSubmit={gui} className="mt-3 rounded-lg border border-line p-3">
-      <label htmlFor="ma-giao-dich-tre" className="text-sm font-semibold">Khách đã chuyển khoản QR cho phiếu này?</label>
-      <p className="mt-1 text-xs text-muted">Ghi nhận để quản lý duyệt hoàn tiền. Chỉ bấm khi màn hình ngân hàng của khách báo đã chuyển.</p>
-      <div className="mt-2 flex flex-wrap gap-2">
-        <input id="ma-giao-dich-tre" value={maGiaoDich} maxLength={50} disabled={dangGui} autoComplete="off" placeholder="Mã giao dịch (tùy chọn)"
-          onChange={event => setMaGiaoDich(event.target.value)}
-          className="min-h-11 min-w-0 flex-1 rounded-lg border border-line px-3 text-sm focus:outline focus:outline-2 focus:outline-brand" />
-        <button type="submit" className={nutPhu} disabled={!maHopLe || dangGui}><Icon name="qr" />Ghi nhận tiền về trễ</button>
-      </div>
-      {!maHopLe && <p role="alert" className="mt-1 text-sm text-danger">Chỉ gồm chữ, số, “-” hoặc “_”, tối đa 50 ký tự.</p>}
     </form>
   );
 }
@@ -190,6 +199,12 @@ export default function ThanhToanVe({ docBanNhap }) {
   const [hoiHuy, setHoiHuy] = useState(false);
   const [canhBao, setCanhBao] = useState(null);
   const [thongBao, setThongBao] = useState(null);
+  const [dsChoXuLy, setDsChoXuLy] = useState(null);
+  // Mỗi lần mở phiếu là một phiên đọc mới: phản hồi trễ của phiếu trước bị bỏ qua (và bị hủy).
+  const [phienDoc] = useState(taoPhienYeuCau);
+  // Chốt gửi chặn bấm liên tiếp trước khi nút kịp khóa; backend vẫn tự chống thu trùng.
+  const [chotGui] = useState(taoChotGui);
+  const maDangMo = useRef(null); // hóa đơn đang hiện trên màn hình
   const dongThongBao = useCallback(() => setThongBao(null), []);
   const [cheDoIn, setCheDoIn] = useInPhieu();
   const bayGioMay = useDongHo();
@@ -198,6 +213,7 @@ export default function ThanhToanVe({ docBanNhap }) {
   const phieuDaHoiHan = useRef(null);
 
   const nhanHoSo = useCallback(moi => {
+    maDangMo.current = moi?.phieu?.maHoaDon ?? null;
     setHoSo(moi);
     if (moi?.phieu?.gioMayChu) setLechGio(lechDongHo(moi.phieu.gioMayChu));
   }, []);
@@ -207,21 +223,29 @@ export default function ThanhToanVe({ docBanNhap }) {
     layPhieuChoThanhToan(ctrl.signal)
       .then(ds => { setDsPhieu(sapXepPhieuCho(ds)); setLoiDs(null); })
       .catch(error => { if (!ctrl.signal.aborted) setLoiDs(error.message); });
+    layGiaoDichChoXuLy(ctrl.signal)
+      .then(setDsChoXuLy)
+      .catch(() => { if (!ctrl.signal.aborted) setDsChoXuLy(null); });
     const hen = window.setTimeout(() => setTaiDs(n => n + 1), 15_000);
     return () => { ctrl.abort(); window.clearTimeout(hen); };
   }, [taiDs]);
 
   const moPhieu = useCallback(async (maTraCuu, laMaHoaDon = false) => {
+    const yeuCau = phienDoc.batDau();
+    maDangMo.current = null;
     setDangTim(true); setLoi(null); setKetQua(null);
     phieuDaHoiHan.current = null;
     try {
-      nhanHoSo(laMaHoaDon ? await docPhieu(maTraCuu) : await traCuuPhieu(maTraCuu));
+      const moi = laMaHoaDon ? await docPhieu(maTraCuu, yeuCau.signal) : await traCuuPhieu(maTraCuu, yeuCau.signal);
+      if (yeuCau.conHieuLuc()) nhanHoSo(moi);
     } catch (error) {
-      setHoSo(null); setLoi(error.message);
+      if (yeuCau.conHieuLuc()) { setHoSo(null); setLoi(error.message); }
     } finally {
-      setDangTim(false);
+      if (yeuCau.conHieuLuc()) setDangTim(false);
     }
-  }, [nhanHoSo]);
+  }, [nhanHoSo, phienDoc]);
+
+  useEffect(() => () => phienDoc.huy(), [phienDoc]);
 
   // Phiếu chuyển sang từ màn Bán vé.
   useEffect(() => {
@@ -234,16 +258,19 @@ export default function ThanhToanVe({ docBanNhap }) {
   const phieu = hoSo?.phieu;
   const choThu = phieu && phieu.trangThaiHoaDon === 'Chờ thanh toán' && phieu.trangThaiDatVe === 'Đang giữ chỗ';
   const quaHan = choThu && conLaiGiay(phieu.thoiGianHetHan, bayGio) === 0;
+  const chuaCoKhach = phieuOnlineChuaCoKhach(phieu);
+  const giaoDichCho = hoSo?.giaoDichCho ?? null;
 
   // Quá hạn khi đang mở phiếu: tra cứu lại để thủ tục hủy phiếu (BV7) và hiện trạng thái mới.
   // Chỉ hỏi một lần cho mỗi lần mở; nếu máy chủ chưa hủy được thì job BV7 xử lý sau.
   useEffect(() => {
-    if (!quaHan || dangGui || phieuDaHoiHan.current === phieu.maHoaDon) return;
+    if (!quaHan || dangGui || dangTim || phieuDaHoiHan.current === phieu.maHoaDon) return;
     phieuDaHoiHan.current = phieu.maHoaDon;
-    traCuuPhieu(maHoaDon(phieu.maHoaDon))
-      .then(nhanHoSo).catch(() => {})
+    const yeuCau = phienDoc.batDau();
+    traCuuPhieu(maHoaDon(phieu.maHoaDon), yeuCau.signal)
+      .then(moi => { if (yeuCau.conHieuLuc()) nhanHoSo(moi); }).catch(() => {})
       .finally(() => setTaiDs(n => n + 1));
-  }, [quaHan, dangGui, phieu, nhanHoSo]);
+  }, [quaHan, dangGui, dangTim, phieu, nhanHoSo, phienDoc]);
 
   useUnsavedChanges(docBanNhap, {
     hasDraft: false,
@@ -252,42 +279,60 @@ export default function ThanhToanVe({ docBanNhap }) {
     summary: 'Chờ hệ thống xác nhận xong.',
   });
 
-  async function xacNhanThanhToan(yeuCau, kiemTra) {
+  // Gửi thanh toán hoặc xử lý lại giao dịch QR. Kết quả chỉ áp lên màn hình nếu vẫn đang mở đúng phiếu đó;
+  // nhân viên đã chuyển sang phiếu khác thì chỉ báo ngắn, không ghi đè phiếu mới.
+  async function guiThanhToan(goiApi, yeuCau, kiemTra) {
+    if (!phieu || !chotGui.giu()) return;
+    const ma = phieu.maHoaDon;
     setDangGui(true); setLoi(null);
     try {
-      const kq = await thanhToan(phieu.maHoaDon, yeuCau);
+      const kq = await goiApi(ma);
+      if (maDangMo.current !== ma) { setThongBao(`Phiếu ${maHoaDon(ma)} đã thanh toán thành công.`); return; }
       nhanHoSo(kq.hoSo);
       setKetQua({ tienKhachDua: yeuCau.phuongThuc === TIEN_MAT ? kiemTra.soTien : null, tienThoi: kq.ketQua.tienThoi });
-      setTaiDs(n => n + 1);
+      // Giao dịch đã ghi nhận trước đó (bấm lại, mất phản hồi): không thu lần nữa, chỉ báo cho nhân viên biết.
+      if (kq.ketQua.maKetQua === 'DA_GHI_NHAN') setThongBao(kq.ketQua.chiTiet ?? 'Giao dịch đã được ghi nhận trước đó.');
     } catch (error) {
-      // moPhieu xóa lỗi cũ khi bắt đầu, nên gọi trước rồi mới đặt lỗi.
-      if (yeuCau.phuongThuc === QR && ['PHIEU_HET_HAN', 'PHIEU_DA_HUY', 'TRA_GHE_THAT_BAI'].includes(error.maKetQua)) {
-        // chiTiet cho biết giao dịch đã được ghi nhận để hoàn tiền hay chưa.
-        setCanhBao({ tieuDe: 'Phiếu không còn thu tiền được', noiDung: `${error.message} ${error.chiTiet ?? ''}` });
-        moPhieu(phieu.maHoaDon, true);
-        setTaiDs(n => n + 1);
-      } else if (error.maKetQua === 'PHIEU_HET_HAN') {
-        setCanhBao({
-          tieuDe: 'Phiếu đã quá hạn thanh toán',
-          noiDung: 'Phiếu đã tự hủy và trả ghế. Không thu tiền của khách; lập phiếu mới nếu khách vẫn mua.',
-        });
-        moPhieu(phieu.maHoaDon, true);
-        setTaiDs(n => n + 1);
-      } else if (['PHIEU_DA_THANH_TOAN', 'PHIEU_DA_HUY', 'PHIEU_KHONG_CHO_THANH_TOAN'].includes(error.maKetQua)) {
-        moPhieu(phieu.maHoaDon, true);
-        setLoi(error.message);
-        setTaiDs(n => n + 1);
-      } else if (error.maKetQua === 'TIEN_KHACH_DUA_KHONG_DU') {
-        const thieu = Number(error.duLieu?.tongThanhToan) - yeuCau.soTienKhachDua;
-        moPhieu(phieu.maHoaDon, true); // tổng tiền đã đổi so với lúc mở phiếu
-        setLoi(thieu > 0 ? `${error.message} Còn thiếu ${dinhDangTien(thieu)}.` : error.message);
-      } else {
-        setLoi(error.message);
-      }
+      if (maDangMo.current !== ma) { setThongBao(`Phiếu ${maHoaDon(ma)}: ${error.message}`); return; }
+      xuLyLoiThanhToan(error, yeuCau, ma);
     } finally {
+      chotGui.nha();
       setDangGui(false);
+      setTaiDs(n => n + 1);
     }
   }
+
+  function xuLyLoiThanhToan(error, yeuCau, ma) {
+    // moPhieu xóa lỗi cũ khi bắt đầu, nên gọi trước rồi mới đặt lỗi.
+    if (coGiaoDichChoXuLy(error) || (yeuCau.phuongThuc === QR && ['PHIEU_HET_HAN', 'DA_CHUYEN_HOAN'].includes(error.maKetQua))) {
+      // Cổng đã thu: chiTiet cho biết khoản này đã chuyển hoàn hay đang được giữ để xử lý lại.
+      setCanhBao({
+        tieuDe: coGiaoDichChoXuLy(error) ? 'Cổng đã thu tiền, chưa ghi nhận xong' : 'Phiếu không còn thu tiền được',
+        noiDung: `${error.message} ${error.chiTiet ?? ''}`.trim(),
+      });
+      moPhieu(ma, true);
+    } else if (error.maKetQua === 'PHIEU_HET_HAN') {
+      setCanhBao({
+        tieuDe: 'Phiếu đã quá hạn thanh toán',
+        noiDung: 'Phiếu đã tự hủy và trả ghế. Không thu tiền của khách; lập phiếu mới nếu khách vẫn mua.',
+      });
+      moPhieu(ma, true);
+    } else if (['PHIEU_DA_THANH_TOAN', 'PHIEU_DA_HUY', 'PHIEU_KHONG_CHO_THANH_TOAN', 'PHIEU_ONLINE_CHUA_CO_KHACH',
+      'KHONG_CO_GIAO_DICH_CHO_XU_LY', 'TONG_TIEN_KHONG_KHOP', 'PHIEU_KHONG_CO_VE_HOP_LE', 'DON_MON_KHONG_HOP_LE'].includes(error.maKetQua)) {
+      moPhieu(ma, true).then(() => { if (maDangMo.current === ma) setLoi(error.message); });
+    } else if (error.maKetQua === 'TIEN_KHACH_DUA_KHONG_DU') {
+      const thieu = Number(error.duLieu?.tongThanhToan) - yeuCau.soTienKhachDua;
+      // tổng tiền đã đổi so với lúc mở phiếu
+      moPhieu(ma, true).then(() => {
+        if (maDangMo.current === ma) setLoi(thieu > 0 ? `${error.message} Còn thiếu ${dinhDangTien(thieu)}.` : error.message);
+      });
+    } else {
+      setLoi(error.message);
+    }
+  }
+
+  const xacNhanThanhToan = (yeuCau, kiemTra) => guiThanhToan(ma => thanhToan(ma, yeuCau), yeuCau, kiemTra);
+  const xuLyLai = () => guiThanhToan(xuLyLaiGiaoDich, { phuongThuc: QR }, null);
 
   async function huy() {
     setDangGui(true);
@@ -325,6 +370,7 @@ export default function ThanhToanVe({ docBanNhap }) {
       <div className="grid gap-4 xl:grid-cols-[20rem_minmax(0,1fr)]">
         <div className="grid content-start gap-4 md:grid-cols-2 xl:grid-cols-1">
           <section className={`${khung} self-start p-4`}><OTraCuu onTraCuu={ma => moPhieu(ma)} dangTim={dangTim} /></section>
+          <GiaoDichCho ds={dsChoXuLy} onChon={ma => moPhieu(ma, true)} />
           <HangCho dsPhieu={dsPhieu} loi={loiDs} maDangChon={phieu?.maHoaDon} bayGio={bayGio}
             onChon={ma => moPhieu(ma, true)} onTaiLai={() => setTaiDs(n => n + 1)} />
         </div>
@@ -340,13 +386,27 @@ export default function ThanhToanVe({ docBanNhap }) {
           {phieu && (
             <section className={`${khung} p-4`} aria-labelledby="chi-tiet-phieu">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <h3 id="chi-tiet-phieu" className="text-lg font-semibold tracking-tight">Phiếu {maHoaDon(phieu.maHoaDon)} <NhanTrangThai>{trangThai}</NhanTrangThai></h3>
+                <h3 id="chi-tiet-phieu" className="text-lg font-semibold tracking-tight">
+                  Phiếu {maHoaDon(phieu.maHoaDon)} <NhanTrangThai>{trangThai}</NhanTrangThai>{' '}
+                  <span className={`inline-block rounded-full border px-2 py-0.5 text-xs font-semibold ${laPhieuOnline(phieu) ? 'border-sky-600 text-sky-800' : 'border-line text-muted'}`}>
+                    {tenKenhDat(phieu)}
+                  </span>
+                </h3>
                 {choThu && <DemNguoc hetHan={phieu.thoiGianHetHan} bayGio={bayGio} />}
               </div>
               <div className="mt-3"><ThongTinSuat phieu={phieu} /></div>
               <div className="mt-3"><BangVeMon hoSo={hoSo} /></div>
 
-              {choThu && !quaHan && (
+              {giaoDichCho && <XuLyLaiGiaoDich giaoDich={giaoDichCho} dangGui={dangGui} onXuLyLai={xuLyLai} />}
+
+              {choThu && !quaHan && chuaCoKhach && !giaoDichCho && (
+                <p role="alert" className="mt-4 rounded-lg border-l-4 border-amber-500 bg-amber-50 p-3 text-sm text-amber-900">
+                  Phiếu Online chưa có thông tin khách hàng. Vui lòng hướng dẫn khách bổ sung thông tin trên web
+                  trước khi thanh toán tại quầy (hạn giữ chỗ: {ngayGio(phieu.thoiGianHetHan)}).
+                </p>
+              )}
+
+              {choThu && !quaHan && !chuaCoKhach && !giaoDichCho && (
                 <div className="mt-4 grid gap-4 border-t border-line pt-4 sm:grid-cols-[minmax(0,1fr)_14rem]">
                   <ThuTien key={phieu.maHoaDon} phieu={phieu} dangGui={dangGui} onThanhToan={xacNhanThanhToan} />
                   <div className="space-y-2 text-sm">
@@ -354,10 +414,14 @@ export default function ThanhToanVe({ docBanNhap }) {
                       <span className="block text-muted">Tổng phải thu</span>
                       <span className="quay-so-tien text-3xl font-bold leading-tight tracking-tight tabular-nums">{dinhDangTien(phieu.tongThanhToan)}</span>
                     </p>
-                    <p className="text-xs text-muted">Hạn thanh toán {ngayGio(phieu.thoiGianHetHan)}. Hệ thống kiểm tra lại hạn khi xác nhận.</p>
-                    <button type="button" className={`${nutNguyHiem} w-full`} disabled={dangGui} onClick={() => setHoiHuy(true)}>
-                      <Icon name="cancel" />Hủy phiếu
-                    </button>
+                    <p className="text-xs text-muted">
+                      Hạn thanh toán {ngayGio(phieu.thoiGianHetHan)}{laPhieuOnline(phieu) && ' (hạn gốc của phiếu Online)'}. Hệ thống kiểm tra lại hạn khi xác nhận.
+                    </p>
+                    {!laPhieuOnline(phieu) && (
+                      <button type="button" className={`${nutNguyHiem} w-full`} disabled={dangGui} onClick={() => setHoiHuy(true)}>
+                        <Icon name="cancel" />Hủy phiếu
+                      </button>
+                    )}
                   </div>
                 </div>
               )}
@@ -384,7 +448,12 @@ export default function ThanhToanVe({ docBanNhap }) {
                       {hoSo.ve.some(v => v.coTheHuy) && (
                         <button type="button" className={nutNguyHiem} onClick={sangHuyVe}><Icon name="cancel" />Hủy vé</button>
                       )}
-                      {ketQua && <button type="button" className={nutPhu} onClick={() => { setHoSo(null); setKetQua(null); }}>Phiếu tiếp theo</button>}
+                      {ketQua && (
+                        <button type="button" className={nutPhu}
+                          onClick={() => { phienDoc.huy(); maDangMo.current = null; setHoSo(null); setKetQua(null); setDangTim(false); }}>
+                          Phiếu tiếp theo
+                        </button>
+                      )}
                     </div>
                   </div>
                 </div>
@@ -395,7 +464,14 @@ export default function ThanhToanVe({ docBanNhap }) {
                   <p className="mt-4 rounded-lg bg-canvas p-3 text-sm text-muted">
                     Phiếu {trangThai === 'Hết hạn' ? 'đã quá hạn thanh toán và tự hủy' : 'đã bị hủy'}: ghế và món kèm đã được trả lại. Lập phiếu mới ở màn Bán vé nếu khách vẫn mua.
                   </p>
-                  <TienQrVeTre key={phieu.maHoaDon} dangGui={dangGui} onGhiNhan={xacNhanThanhToan} />
+                  {/* Tiền QR về trễ chỉ được xử lý từ giao dịch cổng đã thu thật (khung "Xử lý lại giao dịch"), không nhập tay. */}
+                  {!giaoDichCho && (
+                    <p className="mt-3 text-xs text-muted">
+                      {trangThai === 'Hết hạn'
+                        ? 'Khoản QR cổng đã thu cho phiếu này (nếu có) được hệ thống tự chuyển vào danh sách chờ hoàn tiền.'
+                        : 'Nếu khách đã chuyển khoản cho phiếu bị hủy này, báo quản lý xử lý hoàn tiền.'}
+                    </p>
+                  )}
                 </>
               )}
             </section>

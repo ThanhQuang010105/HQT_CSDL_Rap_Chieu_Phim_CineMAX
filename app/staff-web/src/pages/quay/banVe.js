@@ -139,8 +139,57 @@ export function kiemTraTienKhachDua(chuoi, tong) {
   return { hopLe: true, loi: null, soTien: soTienDua, tienThoi: soTienDua - tong };
 }
 
-// Mã giao dịch QR tùy chọn: tối đa 50 ký tự, chữ/số ASCII, '-' hoặc '_' (giống kiểm tra ở API).
-export const laMaGiaoDichHopLe = ma => !ma || /^[A-Za-z0-9_-]{1,50}$/.test(ma);
+// BV5: dữ liệu gửi khi bấm "Xác nhận thanh toán". QR chỉ gửi phương thức: số tiền, mã giao dịch và
+// trạng thái đã thu do backend lấy từ SQL Server + cổng thanh toán giả lập, không lấy từ màn hình.
+export function yeuCauThanhToan(phuongThuc, kiemTraTienMat) {
+  if (phuongThuc === QR) return { phuongThuc: QR };
+  return { phuongThuc: TIEN_MAT, soTienKhachDua: kiemTraTienMat?.hopLe ? kiemTraTienMat.soTien : null };
+}
+
+// Phiên yêu cầu đọc phiếu: mỗi lần mở phiếu mới hủy (abort) yêu cầu trước và chỉ phiên mới nhất
+// được cập nhật màn hình, nên phản hồi trễ của phiếu A không ghi đè phiếu B đang mở.
+export function taoPhienYeuCau() {
+  let soHieu = 0;
+  let dieuKhien = null;
+  return {
+    batDau() {
+      dieuKhien?.abort();
+      const ctrl = new AbortController();
+      dieuKhien = ctrl;
+      const cuaToi = ++soHieu;
+      return { signal: ctrl.signal, conHieuLuc: () => cuaToi === soHieu && !ctrl.signal.aborted };
+    },
+    huy() {
+      soHieu++;
+      dieuKhien?.abort();
+      dieuKhien = null;
+    },
+  };
+}
+
+// Chặn gửi trùng (bấm liên tiếp trước khi React kịp khóa nút): chỉ lần giữ chốt đầu tiên được gửi.
+export function taoChotGui() {
+  let dangGiu = false;
+  return {
+    giu() {
+      if (dangGiu) return false;
+      dangGiu = true;
+      return true;
+    },
+    nha() { dangGiu = false; },
+    get dangGiu() { return dangGiu; },
+  };
+}
+
+// Lỗi thanh toán QR có khoản cổng đã thu đang được giữ để xử lý lại (backend gắn giaoDichChoXuLy).
+export const coGiaoDichChoXuLy = error => Boolean(error?.duLieu?.giaoDichChoXuLy)
+  || ['GIAO_DICH_CHO_XU_LY', 'CO_GIAO_DICH_QR_CHO_XU_LY'].includes(error?.maKetQua);
+
+// BV5: phiếu Online của khách vãng lai chưa gắn khách thì thủ tục từ chối (PHIEU_ONLINE_CHUA_CO_KHACH),
+// nên màn hình không mở khung thu tiền. Phiếu Online chỉ thu tại quầy, không hủy tại quầy (BV6 chỉ cho phiếu Quầy).
+export const laPhieuOnline = phieu => phieu?.kenhDat === 'Online';
+export const phieuOnlineChuaCoKhach = phieu => laPhieuOnline(phieu) && phieu.maKhachHang == null;
+export const tenKenhDat = phieu => (laPhieuOnline(phieu) ? 'Đặt Online' : 'Lập tại quầy');
 
 // QL10: quản lý nhập theo %, nguyên từ 5 đến 20 (tỷ lệ tối đa 2 chữ số thập phân).
 export function kiemTraPhanTram(chuoi) {

@@ -2,8 +2,9 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
   cacNgayBan, chuanHoaMaTraCuu, conLaiGiay, danhSachMonGui, dinhDangDemNguoc, dinhDangPhanTram, docThoiGian, goiYTienMat,
-  kiemTraPhanTram, kiemTraTienKhachDua, laMaGiaoDichHopLe, laSoDienThoai, locSoTien, themDauNghin, nhomGheTheoHang, nhomSuatTheoPhim, sapXepPhieuCho,
+  kiemTraPhanTram, kiemTraTienKhachDua, laPhieuOnline, laSoDienThoai, phieuOnlineChuaCoKhach, tenKenhDat, locSoTien, themDauNghin, nhomGheTheoHang, nhomSuatTheoPhim, sapXepPhieuCho,
   soSanhTyLe, tinhTienVe, tomTatHuyVe, tongTienMon, tongTienVe, lechDongHo, khoanChoHoan, monChoGiao, ghiChuVeSuCo,
+  yeuCauThanhToan, taoPhienYeuCau, taoChotGui, coGiaoDichChoXuLy, QR, TIEN_MAT,
 } from '../../src/pages/quay/banVe.js';
 
 test('giá vé sau giảm làm tròn giống ROUND(Gia × TyLe, 0) của thủ tục lập phiếu', () => {
@@ -79,14 +80,22 @@ test('kiểm tra tiền khách đưa và tiền thối', () => {
   assert.equal(kiemTraTienKhachDua('12a', 1).hopLe, false);
 });
 
-test('mã giao dịch QR và số điện thoại', () => {
-  assert.ok(laMaGiaoDichHopLe(''));
-  assert.ok(laMaGiaoDichHopLe('GW-2026_001'));
-  assert.ok(!laMaGiaoDichHopLe('có dấu'));
-  assert.ok(!laMaGiaoDichHopLe('A'.repeat(51)));
+test('số điện thoại', () => {
   assert.ok(laSoDienThoai('0911000002'));
   assert.ok(!laSoDienThoai('911000002'));
   assert.ok(!laSoDienThoai('09110000021'));
+});
+
+test('BV5: kênh đặt vé và chặn thu phiếu Online chưa gắn khách', () => {
+  assert.ok(phieuOnlineChuaCoKhach({ kenhDat: 'Online', maKhachHang: null }));
+  assert.ok(phieuOnlineChuaCoKhach({ kenhDat: 'Online' }));
+  assert.ok(!phieuOnlineChuaCoKhach({ kenhDat: 'Online', maKhachHang: 7 }));
+  assert.ok(!phieuOnlineChuaCoKhach({ kenhDat: 'Quầy', maKhachHang: null }));
+  assert.ok(!phieuOnlineChuaCoKhach(null));
+  assert.ok(laPhieuOnline({ kenhDat: 'Online' }));
+  assert.ok(!laPhieuOnline({ kenhDat: 'Quầy' }));
+  assert.equal(tenKenhDat({ kenhDat: 'Online' }), 'Đặt Online');
+  assert.equal(tenKenhDat({ kenhDat: 'Quầy' }), 'Lập tại quầy');
 });
 
 test('QL10: tỷ lệ nhập theo % nguyên từ 5 đến 20', () => {
@@ -202,4 +211,41 @@ test('hóa đơn ghi đúng lý do vé mất hiệu lực: suất hủy khác ch
   assert.equal(ghiChuVeSuCo(ve, { trangThaiSuat: 'Đã hủy' }), 'Suất đã hủy · Vé không còn hiệu lực');
   assert.equal(ghiChuVeSuCo(ve, { trangThaiSuat: 'Mở bán' }), 'Suất đã đổi phòng · Vé không còn hiệu lực');
   assert.equal(ghiChuVeSuCo({ trangThai: 'Đã xuất' }, { trangThaiSuat: 'Mở bán' }), null);
+});
+
+test('BV5 QR: chỉ gửi phương thức, không gửi số tiền hay mã giao dịch', () => {
+  const tienMat = kiemTraTienKhachDua('500000', 427_000);
+  assert.deepEqual(yeuCauThanhToan(QR, tienMat), { phuongThuc: QR });
+  assert.deepEqual(Object.keys(yeuCauThanhToan(QR)), ['phuongThuc']);
+  assert.deepEqual(yeuCauThanhToan(TIEN_MAT, tienMat), { phuongThuc: TIEN_MAT, soTienKhachDua: 500_000 });
+  assert.equal(yeuCauThanhToan(TIEN_MAT, kiemTraTienKhachDua('400000', 427_000)).soTienKhachDua, null);
+});
+
+test('BV5: phản hồi của phiếu cũ không được ghi đè phiếu mới đang mở', () => {
+  const phien = taoPhienYeuCau();
+  const phieuA = phien.batDau();
+  const phieuB = phien.batDau();       // chuyển sang phiếu B khi A chưa trả lời
+  assert.equal(phieuA.signal.aborted, true);
+  assert.equal(phieuA.conHieuLuc(), false);
+  assert.equal(phieuB.conHieuLuc(), true);
+  phien.huy();                          // đóng phiếu
+  assert.equal(phieuB.conHieuLuc(), false);
+  assert.equal(phieuB.signal.aborted, true);
+});
+
+test('BV5: bấm xác nhận liên tục chỉ gửi một lần cho tới khi xong', () => {
+  const chot = taoChotGui();
+  assert.equal(chot.giu(), true);
+  assert.equal(chot.giu(), false);
+  assert.equal(chot.dangGiu, true);
+  chot.nha();
+  assert.equal(chot.giu(), true);
+});
+
+test('BV5: nhận biết khoản QR cổng đã thu đang chờ xử lý lại', () => {
+  assert.ok(coGiaoDichChoXuLy({ maKetQua: 'TRA_GHE_THAT_BAI', duLieu: { giaoDichChoXuLy: true } }));
+  assert.ok(coGiaoDichChoXuLy({ maKetQua: 'GIAO_DICH_CHO_XU_LY' }));
+  assert.ok(coGiaoDichChoXuLy({ maKetQua: 'CO_GIAO_DICH_QR_CHO_XU_LY' }));
+  assert.ok(!coGiaoDichChoXuLy({ maKetQua: 'PHIEU_HET_HAN', duLieu: { ketQuaHoan: 'OK' } }));
+  assert.ok(!coGiaoDichChoXuLy(null));
 });

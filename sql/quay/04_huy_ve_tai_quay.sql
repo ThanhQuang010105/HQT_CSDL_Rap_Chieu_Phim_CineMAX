@@ -199,6 +199,8 @@ GO
    Phai goi TRUOC datve.sp_HuyVeTheoSuat (luc ve con "Chưa xuất"/"Đã xuất"),
    trong giao tac cua rap: thu tuc khong tu COMMIT/ROLLBACK, loi nem len cho ben goi.
    Hoa don chua thu: huy mon kem + hoan kho DUNG MOT LAN, HOA_DON -> "Đã hủy".
+     Hoan kho that bai (thieu dong TON_KHO) hoac don mon sai trang thai: THROW 51010 de rap.sp_HuySuat /
+     rap.sp_ChuyenPhong ROLLBACK ca giao tac (khong huy suat khi chua hoan duoc kho).
    Hoa don da thu: moi ve con hieu luc cua suat mot dong HOAN_TIEN "Hủy suất (sự cố)",
      khong phat, hoan du TienThucTra. Khong hoan tien mon.
      Mon "Đã thanh toán" (chua giao): giu phieu va ton kho, khach nhan bang ma hoa don cu tai dung rap.
@@ -222,7 +224,8 @@ BEGIN
     FROM dbo.VE v JOIN dbo.DAT_VE d ON d.MaDatVe = v.MaDatVe
     WHERE v.MaSuatChieu = @MaSuatChieu AND v.TrangThai IN (N'Chưa xuất', N'Đã xuất');
 
-    DECLARE @MaHoaDon INT = (SELECT MIN(MaHoaDon) FROM @HoaDon), @TrangThaiHD NVARCHAR(20), @MaDatVe INT;
+    DECLARE @MaHoaDon INT = (SELECT MIN(MaHoaDon) FROM @HoaDon), @TrangThaiHD NVARCHAR(20), @MaDatVe INT,
+            @KqMon VARCHAR(32), @ThongBaoLoi NVARCHAR(2048);
     WHILE @MaHoaDon IS NOT NULL
     BEGIN
         -- Thu tu khoa chung: HOA_DON -> DAT_VE.
@@ -231,7 +234,16 @@ BEGIN
 
         IF @TrangThaiHD = N'Chờ thanh toán'
         BEGIN
-            EXEC quay.sp_HuyDonMonKemVe @MaHoaDon = @MaHoaDon, @MaNhanVien = @MaNhanVien;
+            SET @KqMon = 'OK';
+            EXEC quay.sp_HuyDonMonKemVe @MaHoaDon = @MaHoaDon, @MaNhanVien = @MaNhanVien,
+                 @BaoLoiHoanKho = 1, @MaKetQua = @KqMon OUTPUT;
+            -- Chua hoan duoc kho (hoac don mon sai trang thai): bao loi de giao tac huy suat ROLLBACK.
+            IF ISNULL(@KqMon, '') <> 'OK'
+            BEGIN
+                SET @ThongBaoLoi = CONCAT(N'Không hủy được suất ', @MaSuatChieu, N': món kèm của hóa đơn HD-', @MaHoaDon,
+                                          N' chưa hoàn được kho (', ISNULL(@KqMon, 'NULL'), N').');
+                THROW 51010, @ThongBaoLoi, 1;
+            END;
             UPDATE dbo.HOA_DON SET TrangThai = N'Đã hủy' WHERE MaHoaDon = @MaHoaDon;
         END
         ELSE IF @TrangThaiHD = N'Đã thanh toán'

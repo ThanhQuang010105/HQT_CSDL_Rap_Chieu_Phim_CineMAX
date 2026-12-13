@@ -227,4 +227,63 @@ INSERT @Kq EXEC quay.sp_XacNhanDaHoanTien @MaHoaDon = @HdHoan, @DanhSachHoanTien
 IF NOT EXISTS (SELECT 1 FROM @Kq WHERE MaKetQua = 'OK' AND SoDong = 1 AND TongTien = @TienB)
     THROW 50011, N'3d: khoản B xác nhận được với đúng số tiền.', 1;
 
+/* ===== 4. Hủy suất khi chưa hoàn được kho món của phiếu chưa thu: báo lỗi, rollback cả giao tác ===== */
+-- Đơn món "Đã giao" gắn với hóa đơn chưa thu (dữ liệu sai): quay.sp_HuyDonMonKemVe từ chối hoàn kho.
+-- (Thiếu dòng TON_KHO không dựng được vì FK_BDK_TON_KHO; cùng nhánh báo lỗi @BaoLoiHoanKho = 1.)
+SET @BatDau = DATEADD(HOUR, 12, @LucNay);
+INSERT dbo.SUAT_CHIEU (MaPhim, MaPhong, MaGia, MaNhanVien, ThoiGianBatDau, ThoiGianKetThuc, ThoiGianHetHanDangKy)
+VALUES (@Phim, @Phong1, @Gia, @QuanLy, @BatDau, DATEADD(MINUTE, 115, @BatDau), DATEADD(MINUTE, -15, @BatDau));
+DECLARE @SuatLech INT = SCOPE_IDENTITY();
+INSERT dbo.TRANG_THAI_GHE (MaSuatChieu, MaGhe, TrangThaiGhe)
+SELECT @SuatLech, MaGhe, 0 FROM dbo.GHE WHERE MaPhong = @Phong1;
+
+DELETE @Ghe; INSERT @Ghe SELECT MaGhe FROM dbo.GHE WHERE MaPhong = @Phong1 AND Cot = 1;
+EXEC quay.sp_LapPhieuTaiQuay @MaNhanVien = @BanVe, @MaCumRap = @Rap, @MaSuatChieu = @SuatLech, @DanhSachGhe = @Ghe;
+DECLARE @HdLech INT = (SELECT MAX(MaHoaDon) FROM dbo.DAT_VE WHERE MaNhanVien = @BanVe);
+DELETE @Mon; INSERT @Mon VALUES (@Bap, NULL, 2);
+EXEC quay.sp_ThemMonKemVe @MaNhanVien = @BanVe, @MaCumRap = @Rap, @MaHoaDon = @HdLech, @ChiTiet = @Mon;
+UPDATE dbo.DON_HANG_DICH_VU SET TrangThai = N'Đã giao' WHERE MaHoaDon = @HdLech;
+DECLARE @TonLech INT = (SELECT SoLuongTon FROM dbo.TON_KHO WHERE MaSanPham = @Bap AND MaCumRap = @Rap);
+
+-- 4a. BV6 / BV7 (sp_XuLyHuyPhieu): không hủy phiếu khi đơn món sai trạng thái.
+DECLARE @KqHuyLech VARCHAR(32);
+EXEC quay.sp_XuLyHuyPhieu @MaHoaDon = @HdLech, @MaNhanVien = @BanVe, @LyDo = N'Đã hủy', @MaKetQua = @KqHuyLech OUTPUT;
+IF @KqHuyLech <> 'DON_MON_KHONG_HOP_LE'
+   OR NOT EXISTS (SELECT 1 FROM dbo.HOA_DON h JOIN dbo.DAT_VE d ON d.MaHoaDon = h.MaHoaDon
+                  WHERE h.MaHoaDon = @HdLech AND h.TrangThai = N'Chờ thanh toán' AND d.TrangThai = N'Đang giữ chỗ')
+   OR EXISTS (SELECT 1 FROM dbo.VE v JOIN dbo.DAT_VE d ON d.MaDatVe = v.MaDatVe
+              WHERE d.MaHoaDon = @HdLech AND v.TrangThai <> N'Chưa xuất')
+   OR EXISTS (SELECT 1 FROM dbo.TRANG_THAI_GHE t JOIN @Ghe g ON g.Ma = t.MaGhe
+              WHERE t.MaSuatChieu = @SuatLech AND t.TrangThaiGhe <> 1)
+   OR (SELECT SoLuongTon FROM dbo.TON_KHO WHERE MaSanPham = @Bap AND MaCumRap = @Rap) <> @TonLech
+    THROW 50016, N'4a: hủy phiếu có đơn món sai trạng thái phải trả DON_MON_KHONG_HOP_LE và giữ nguyên phiếu, vé, ghế, tồn.', 1;
+
+-- 4b. Hủy suất: quay.sp_XuLyHuySuat báo lỗi 51010, rap.sp_HuySuat rollback toàn bộ.
+DECLARE @LoiHuySuat INT = NULL;
+BEGIN TRY
+    EXEC rap.sp_HuySuat @MaNhanVien = @QuanLy, @MaCumRap = @Rap, @MaSuatChieu = @SuatLech, @LyDo = N'CI hoàn kho lỗi';
+END TRY
+BEGIN CATCH
+    SET @LoiHuySuat = ERROR_NUMBER();
+END CATCH;
+IF @@TRANCOUNT <> 0 ROLLBACK TRANSACTION;
+IF ISNULL(@LoiHuySuat, 0) <> 51010
+   OR NOT EXISTS (SELECT 1 FROM dbo.SUAT_CHIEU WHERE MaSuatChieu = @SuatLech AND TrangThai = N'Mở bán')
+   OR NOT EXISTS (SELECT 1 FROM dbo.HOA_DON WHERE MaHoaDon = @HdLech AND TrangThai = N'Chờ thanh toán')
+   OR NOT EXISTS (SELECT 1 FROM dbo.DON_HANG_DICH_VU WHERE MaHoaDon = @HdLech AND TrangThai = N'Đã giao')
+   OR EXISTS (SELECT 1 FROM dbo.VE v JOIN dbo.DAT_VE d ON d.MaDatVe = v.MaDatVe
+              WHERE d.MaHoaDon = @HdLech AND v.TrangThai <> N'Chưa xuất')
+   OR (SELECT SoLuongTon FROM dbo.TON_KHO WHERE MaSanPham = @Bap AND MaCumRap = @Rap) <> @TonLech
+   OR EXISTS (SELECT 1 FROM dbo.LICH_SU_SUAT_CHIEU WHERE MaSuatChieu = @SuatLech)
+    THROW 50017, N'4b: hủy suất khi chưa hoàn được kho phải báo lỗi 51010 và không đổi suất, hóa đơn, vé, tồn.', 1;
+
+-- 4c. Sửa dữ liệu món rồi hủy lại: hủy suất thành công, hoàn đúng 2 bắp một lần.
+UPDATE dbo.DON_HANG_DICH_VU SET TrangThai = N'Chờ thanh toán' WHERE MaHoaDon = @HdLech;
+EXEC rap.sp_HuySuat @MaNhanVien = @QuanLy, @MaCumRap = @Rap, @MaSuatChieu = @SuatLech, @LyDo = N'CI hủy lại';
+IF NOT EXISTS (SELECT 1 FROM dbo.SUAT_CHIEU WHERE MaSuatChieu = @SuatLech AND TrangThai = N'Đã hủy')
+   OR NOT EXISTS (SELECT 1 FROM dbo.HOA_DON h JOIN dbo.DON_HANG_DICH_VU m ON m.MaHoaDon = h.MaHoaDon
+                  WHERE h.MaHoaDon = @HdLech AND h.TrangThai = N'Đã hủy' AND m.TrangThai = N'Đã hủy')
+   OR (SELECT SoLuongTon FROM dbo.TON_KHO WHERE MaSanPham = @Bap AND MaCumRap = @Rap) <> @TonLech + 2
+    THROW 50018, N'4c: sau khi sửa đơn món, hủy suất phải hủy hóa đơn và hoàn đúng 2 bắp.', 1;
+
 PRINT 'QUAY_OK';

@@ -9,6 +9,8 @@ RUN dotnet publish CineMax.Api/CineMax.Api.csproj -c Release --no-restore -o /ou
 FROM mcr.microsoft.com/dotnet/aspnet:8.0
 WORKDIR /app
 COPY --from=build /out .
+# Thư mục dữ liệu runtime (cổng thanh toán giả lập) phải ghi được bởi người dùng không phải root.
+RUN mkdir -p /app/App_Data && chown -R $APP_UID /app/App_Data
 USER $APP_UID
 EXPOSE 8080
 ENTRYPOINT ["dotnet", "CineMax.Api.dll"]

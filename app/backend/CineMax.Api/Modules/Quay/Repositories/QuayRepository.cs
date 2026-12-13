@@ -98,16 +98,23 @@ namespace CineMax.Api.Modules.Quay.Repositories
             GoiAsync("quay.sp_LayPhieuChoThanhToan", [SoNguyen("@MaCumRap", maCumRap)], ct);
 
         // ---------- BV5, BV6, BV7 ----------
+        // QR: maGiaoDich và soTienDaThu là kết quả cổng thanh toán (backend), không bao giờ lấy từ frontend.
         public virtual Task<KetQuaThuTuc> ThanhToanAsync(
             int maHoaDon, int maNhanVien, int maCumRap, string phuongThuc, decimal? soTienKhachDua, string? maGiaoDich,
-            CancellationToken ct) =>
+            decimal? soTienDaThu, CancellationToken ct) =>
             GoiAsync("quay.sp_XacNhanThanhToanQuay",
                 [SoNguyen("@MaHoaDon", maHoaDon),
                  SoNguyen("@MaNhanVien", maNhanVien),
                  SoNguyen("@MaCumRap", maCumRap),
                  new("@PhuongThuc", SqlDbType.NVarChar, 20) { Value = phuongThuc },
                  new("@SoTienKhachDua", SqlDbType.Decimal) { Precision = 18, Scale = 2, Value = (object?)soTienKhachDua ?? DBNull.Value },
-                 new("@MaGiaoDich", SqlDbType.VarChar, 50) { Value = (object?)maGiaoDich ?? DBNull.Value }], ct);
+                 new("@MaGiaoDich", SqlDbType.VarChar, 50) { Value = (object?)maGiaoDich ?? DBNull.Value },
+                 new("@SoTienDaThu", SqlDbType.Decimal) { Precision = 18, Scale = 2, Value = (object?)soTienDaThu ?? DBNull.Value }], ct);
+
+        // Kiểm tra trước khi yêu cầu cổng thu QR (chỉ đọc; phiếu quá hạn thì dọn): trả TongThanhToan để cổng thu đúng số tiền.
+        public virtual Task<KetQuaThuTuc> KiemTraTruocThuQrAsync(int maHoaDon, int maNhanVien, int maCumRap, CancellationToken ct) =>
+            GoiAsync("quay.sp_KiemTraTruocThuQr",
+                [SoNguyen("@MaHoaDon", maHoaDon), SoNguyen("@MaNhanVien", maNhanVien), SoNguyen("@MaCumRap", maCumRap)], ct);
 
         public virtual Task<KetQuaThuTuc> HuyPhieuAsync(int maHoaDon, int maNhanVien, int maCumRap, CancellationToken ct) =>
             GoiAsync("quay.sp_HuyPhieuChuaThanhToan",

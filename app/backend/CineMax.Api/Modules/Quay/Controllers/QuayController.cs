@@ -137,26 +137,71 @@ namespace CineMax.Api.Modules.Quay.Controllers
         public async Task<IActionResult> TraCuuPhieu([FromQuery] string? ma, CancellationToken ct)
         {
             if (!LayPhien(out _, out var maCumRap)) return Forbid();
-            return this.PhanHoi(await service.TraCuuPhieuAsync(ma, maCumRap, ct), HoSoPhieu);
+            var kq = await service.TraCuuPhieuAsync(ma, maCumRap, ct);
+            return this.PhanHoi(kq, await HoSoKemGiaoDichChoAsync(kq, ct));
         }
 
         [HttpGet("phieu/{maHoaDon:int:min(1)}")]
         public async Task<IActionResult> DocPhieu(int maHoaDon, CancellationToken ct)
         {
             if (!LayPhien(out _, out var maCumRap)) return Forbid();
-            return this.PhanHoi(await service.DocPhieuAsync(maHoaDon, maCumRap, ct), HoSoPhieu);
+            var kq = await service.DocPhieuAsync(maHoaDon, maCumRap, ct);
+            return this.PhanHoi(kq, await HoSoKemGiaoDichChoAsync(kq, ct));
+        }
+
+        // Các khoản QR cổng đã thu nhưng chưa ghi nhận xong (chỉ hóa đơn thuộc cụm rạp đang trực).
+        [HttpGet("giao-dich-cho-xu-ly")]
+        public async Task<IActionResult> LayGiaoDichChoXuLy(CancellationToken ct)
+        {
+            if (!LayPhien(out _, out var maCumRap)) return Forbid();
+            return Ok(await service.LayDanhSachGiaoDichQrChoXuLyAsync(maCumRap, ct));
         }
 
         // ---------- BV5: xác nhận thanh toán ----------
+        // QR: backend đọc tổng tiền từ SQL, gọi cổng giả lập thu tiền rồi ghi nhận. Body chỉ có phương thức.
         [HttpPost("phieu/{maHoaDon:int:min(1)}/thanh-toan")]
         public async Task<IActionResult> ThanhToan(int maHoaDon, [FromBody] ThanhToanQuayRequest? request, CancellationToken ct)
         {
             if (!LayPhien(out var maNhanVien, out var maCumRap)) return Forbid();
-            var kq = await service.ThanhToanAsync(maHoaDon, maNhanVien, maCumRap, request, ct);
-            if (!kq.ThanhCong) return this.PhanHoi(kq, k => k.DongDau!);
+            return await KetQuaThanhToanAsync(maHoaDon, maCumRap,
+                await service.ThanhToanAsync(maHoaDon, maNhanVien, maCumRap, request, ct), ct);
+        }
 
+        // Xử lý lại khoản QR cổng ĐÃ thu (sau lỗi, tải lại trang, khởi động lại backend). Không tạo khoản thu mới.
+        [HttpPost("phieu/{maHoaDon:int:min(1)}/xu-ly-lai-giao-dich")]
+        public async Task<IActionResult> XuLyLaiGiaoDich(int maHoaDon, CancellationToken ct)
+        {
+            if (!LayPhien(out var maNhanVien, out var maCumRap)) return Forbid();
+            return await KetQuaThanhToanAsync(maHoaDon, maCumRap,
+                await service.XuLyLaiGiaoDichQrAsync(maHoaDon, maNhanVien, maCumRap, ct), ct);
+        }
+
+        private async Task<IActionResult> KetQuaThanhToanAsync(int maHoaDon, int maCumRap, KetQuaThuTuc kq, CancellationToken ct)
+        {
+            // DA_GHI_NHAN: giao dịch này đã ghi nhận cho phiếu (bấm lại, mất phản hồi): trả như thành công
+            // với MaThanhToan cũ; thủ tục không ghi thêm thanh toán, không xuất vé lần nữa.
+            if (!kq.ThanhCong && kq.MaKetQua != "DA_GHI_NHAN") return this.PhanHoi(kq, k => k.DongDau!);
+
+            // Chỉ báo thành công khi hồ sơ phiếu đọc lại (theo cụm rạp) thực sự đã thanh toán.
             var phieu = await service.DocPhieuAsync(maHoaDon, maCumRap, ct);
+            if (!phieu.ThanhCong || phieu.DongDau?.GetValueOrDefault("trangThaiHoaDon") as string != "Đã thanh toán")
+                return this.PhanHoi(KetQuaThuTuc.Loi(phieu.ThanhCong ? "HO_SO_PHIEU_KHONG_HOP_LE" : phieu.MaKetQua), k => k.DongDau!);
             return Ok(new { ketQua = kq.DongDau, hoSo = HoSoPhieu(phieu) });
+        }
+
+        // Hồ sơ phiếu + khoản QR đang chờ xử lý (nếu có). Chỉ gọi sau khi thủ tục đọc phiếu đã xác minh cụm rạp.
+        private async Task<Func<KetQuaThuTuc, object>> HoSoKemGiaoDichChoAsync(KetQuaThuTuc kq, CancellationToken ct)
+        {
+            if (!kq.ThanhCong || kq.DongDau is not { } phieu) return HoSoPhieu;
+            var giaoDich = await service.LayGiaoDichQrChoXuLyAsync(phieu, ct);
+            var giaoDichCho = giaoDich is null ? null : new
+            {
+                maGiaoDich = giaoDich.MaGiaoDich,
+                soTienDaThu = giaoDich.SoTienDaThu,
+                thoiGianThu = giaoDich.ThoiGianThu,
+                ketQuaXuLy = giaoDich.KetQuaXuLy,
+            };
+            return k => new { phieu = k.DongDau, ve = k.Bang(1), mon = k.Bang(2), giaoDichCho };
         }
 
         // ---------- BV6: hủy phiếu chưa thanh toán ----------
