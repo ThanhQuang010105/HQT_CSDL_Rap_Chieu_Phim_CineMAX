@@ -7,7 +7,8 @@ using Microsoft.Data.SqlClient;
 
 namespace CineMax.Api.Modules.DatVe.Repositories;
 
-public sealed partial class ThanhToanOnlineRepository(ICongThanhToan cong)
+public sealed partial class ThanhToanOnlineRepository(
+    ICongThanhToan cong, ILogger<ThanhToanOnlineRepository> logger)
 {
     public async Task<IReadOnlyList<VeDaXuatTomTat>> DocVeDaXuatAsync(int maKhachHang, CancellationToken ct)
     {
@@ -78,7 +79,8 @@ public sealed partial class ThanhToanOnlineRepository(ICongThanhToan cong)
                 if (cu.MaHoaDon != hd || cu.PhuongThuc != phuongThuc ||
                     (cu.MaYeuCau is not null && cu.MaYeuCau != maYeuCau))
                     return new("GIAO_DICH_KHONG_KHOP");
-                return await ChotAsync(db, maDatVe, ngay, cu, ct);
+                // Biên nhận cũ cũng là tiền đã thu. Đóng tab không được hủy bước chốt.
+                return await ChotAsync(db, maDatVe, ngay, cu, CancellationToken.None);
             }
             if (await cong.CoKhoanThuChoAsync(QuayService.ThamChieuQr(hd, ngay), ct) ||
                 await cong.CoKhoanThuChoAsync(thamChieu, ct)) return new("THU_LAI");
@@ -104,7 +106,8 @@ public sealed partial class ThanhToanOnlineRepository(ICongThanhToan cong)
             var thu = await cong.ThuTienAsync(yc, ct);
             if (thu.MaHoaDon != hd || thu.PhuongThuc != phuongThuc || thu.SoTienDaThu != tong ||
                 thu.MaYeuCau != maYeuCau) return new("GIAO_DICH_KHONG_KHOP");
-            return await ChotAsync(db, maDatVe, ngay, thu, ct);
+            // Cổng đã thu. Chốt SQL và xác nhận với cổng độc lập với phiên HTTP.
+            return await ChotAsync(db, maDatVe, ngay, thu, CancellationToken.None);
         }
         catch (SqlException ex) when (ex.Number is 1205 or 1222 or 51205 or 51222)
         {

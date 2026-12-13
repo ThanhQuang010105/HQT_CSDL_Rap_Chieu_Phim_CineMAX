@@ -32,7 +32,10 @@ async function loginCashier() {
 }
 
 before(async () => {
-  [show, , cinema, product] = sql(fixture('./booking-concessions.fixture.sql')).split('|').map(Number);
+  // Phòng riêng để các lượt bán thật của F3 không dùng hết ghế của fixture F2.
+  const room = 'Phòng CI F3 ' + randomUUID().slice(0, 8);
+  [show, , cinema, product] = sql(fixture('./booking-concessions.fixture.sql')
+    .replaceAll('Phòng CI MonKem', room)).split('|').map(Number);
   for (const batch of fixture('./payment-contracts.fixture.sql').split(/^GO\s*$/im)) {
     const name = batch.match(/CREATE PROCEDURE ([\w.]+)/)?.[1];
     if (!name || sql(`SELECT IIF(OBJECT_ID(N'${name}',N'P') IS NULL,0,1);`) === '1') continue;
@@ -205,4 +208,94 @@ test('P1 TV4: Online đã thu nhưng chốt lỗi, chặn quầy và hủy, hế
     assert.equal(sql(`SELECT COUNT(*) FROM dbo.HOAN_GIAO_DICH_TRE WHERE MaHoaDon=${booking.maHoaDon} AND SoTienDaThu=${order.tongThanhToan} AND TrangThai=N'Chờ duyệt';`),'1');
     assert.equal(sql(`SELECT TrangThai FROM dbo.DAT_VE WHERE MaDatVe=${booking.maDatVe};`),'Hết hạn');
   } finally {sql(`UPDATE dbo.PHONG_CHIEU SET TrangThai=N'${old.replaceAll("'","''")}' WHERE MaPhong=${room};`);}
+});
+
+// Chỉ thay đổi SP mô phỏng do chính suite này cài trên Docker CI.
+const mealProcedure = 'dv.sp_ChotDonMonKemVeOnline';
+function configureMealFixture(step = '') {
+  assert.ok(installed.includes(mealProcedure));
+  const batch = fixture('./payment-contracts.fixture.sql').split(/^GO\s*$/im)
+    .find(part => part.includes('CREATE PROCEDURE ' + mealProcedure));
+  sql('GO\n' + batch.replace('CREATE PROCEDURE', 'ALTER PROCEDURE')
+    .replace('SET NOCOUNT ON;', 'SET NOCOUNT ON;\n' + step));
+}
+
+async function snackBooking() {
+  const item = await book(false);
+  await readJson(await request(item.path + '/dich-vu', {
+    cookie: item.cookie, body: { danhSachMon: [{ maSanPham: product, soLuong: 1 }] },
+  }), 200);
+  return { ...item, body: { phuongThuc: 'QR', maYeuCau: randomUUID() } };
+}
+
+async function waitUntil(check, timeout, message, interval = 250) {
+  const deadline = Date.now() + timeout;
+  while (!check()) {
+    if (Date.now() > deadline) assert.fail(message);
+    await delay(interval);
+  }
+}
+
+test('đóng kết nối HTTP khi đang chốt món vẫn commit SQL và xác nhận cổng', async t => {
+  if (!installed.includes(mealProcedure)) return t.skip('Không can thiệp SP thật của TV4');
+  const { booking, path, cookie, body } = await snackBooking();
+  const controller = new AbortController();
+  const count = hint => sql(`SELECT COUNT(*) FROM dbo.THANH_TOAN ${hint} WHERE MaHoaDon=${booking.maHoaDon};`);
+  configureMealFixture("WAITFOR DELAY '00:00:04';");
+  try {
+    const response = fetch(new URL(path + '/thanh-toan', process.env.CINEMAX_TEST_API ?? 'http://127.0.0.1:5090'), {
+      method: 'POST', headers: { cookie, 'content-type': 'application/json' },
+      body: JSON.stringify(body), signal: controller.signal,
+    }).then(r => r.status, err => err.name);
+    // Chỉ dùng đọc bẩn trong test để ngắt HTTP sau khi ghi thu và trước commit.
+    await waitUntil(() => count('WITH (READUNCOMMITTED)') === '1', 8000, 'Chưa vào bước chốt');
+    assert.equal(charges(booking)[0].DaXuLyXong, false);
+    controller.abort();
+    assert.equal(await response, 'AbortError');
+    await waitUntil(() => charges(booking)[0]?.DaXuLyXong, 10_000, 'Đóng tab làm mất bước chốt');
+    assert.equal(count(''), '1');
+    assert.equal(charges(booking)[0].KetQuaXuLy, 'OK');
+  } finally {
+    controller.abort();
+    configureMealFixture();
+  }
+  const replay = await readJson(await request(path + '/thanh-toan', { cookie, body }), 200);
+  assert.equal(replay.maKetQua, 'DA_GHI_NHAN');
+  assert.equal(replay.phieuDat.donDichVu.trangThai, 'Đã thanh toán');
+  assert.equal(replay.phieuDat.danhSachVe[0].trangThai, 'Đã xuất');
+  assert.equal(charges(booking).length, 1);
+  assert.equal(count(''), '1');
+});
+
+test('job ghi log khi giao dịch đầu lỗi SQL, vẫn chốt giao dịch sau trong cùng lượt', async t => {
+  if (!installed.includes(mealProcedure)) return t.skip('Không can thiệp SP thật của TV4');
+  const first = await snackBooking();
+  const next = await snackBooking();
+  const pay = ({ path, cookie, body }) => request(path + '/thanh-toan', { cookie, body });
+  configureMealFixture("SET @MaKetQua = 'THU_LAI'; RETURN;");
+  try {
+    for (const item of [first, next]) {
+      assert.equal((await readJson(await pay(item), 409)).maKetQua, 'THU_LAI');
+      assert.equal(charges(item.booking)[0].DaXuLyXong, false);
+    }
+    const [pending] = charges(first.booking);
+    configureMealFixture(`IF @MaHoaDon = ${first.booking.maHoaDon} THROW 51943, N'CI lỗi chốt món', 1;`);
+    await waitUntil(() => charges(next.booking)[0]?.DaXuLyXong, 85_000, 'Giao dịch sau bị chặn', 2000);
+    assert.equal(charges(first.booking)[0].DaXuLyXong, false);
+    assert.equal(charges(next.booking)[0].KetQuaXuLy, 'OK');
+    assert.equal(sql(`SELECT COUNT(*) FROM dbo.THANH_TOAN WHERE MaHoaDon=${first.booking.maHoaDon};`), '0');
+    assert.equal(sql(`SELECT COUNT(*) FROM dbo.THANH_TOAN WHERE MaHoaDon=${next.booking.maHoaDon};`), '1');
+    const logs = execFileSync('docker', ['compose', 'logs', '--no-color', '--tail', '400', 'api'], {
+      cwd: fileURLToPath(new URL('../../../../../', import.meta.url)), encoding: 'utf8', timeout: 30_000,
+    });
+    assert.ok(logs.includes(pending.MaGiaoDich), 'Thiếu log kèm mã giao dịch lỗi');
+  } finally {
+    configureMealFixture();
+  }
+  assert.equal((await readJson(await pay(first), 200)).maKetQua, 'OK');
+  assert.equal((await readJson(await pay(next), 200)).maKetQua, 'DA_GHI_NHAN');
+  for (const item of [first, next]) {
+    assert.equal(charges(item.booking).length, 1);
+    assert.equal(charges(item.booking)[0].DaXuLyXong, true);
+  }
 });
