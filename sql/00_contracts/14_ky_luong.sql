@@ -1,0 +1,84 @@
+USE CineMaxDB;
+GO
+
+IF OBJECT_ID(N'dbo.KY_LUONG', N'U') IS NULL
+BEGIN
+    CREATE TABLE dbo.KY_LUONG (
+        MaKyLuong INT IDENTITY(1,1) NOT NULL CONSTRAINT PK_KY_LUONG PRIMARY KEY,
+        MaCumRap INT NOT NULL CONSTRAINT FK_KY_LUONG_CUM_RAP REFERENCES dbo.CUM_RAP(MaCumRap),
+        Thang TINYINT NOT NULL,
+        Nam SMALLINT NOT NULL,
+        GioCongChuan DECIMAL(6,2) NOT NULL,
+        CONSTRAINT UQ_KY_LUONG_Rap_Nam_Thang UNIQUE (MaCumRap, Nam, Thang),
+        CONSTRAINT CK_KY_LUONG_Ky CHECK (Nam BETWEEN 1900 AND 9998 AND Thang BETWEEN 1 AND 12),
+        CONSTRAINT CK_KY_LUONG_Gio CHECK (GioCongChuan > 0 AND GioCongChuan <= 744)
+    );
+END;
+GO
+
+IF OBJECT_ID(N'dbo.LAN_CHOT_LUONG', N'U') IS NULL
+BEGIN
+    CREATE TABLE dbo.LAN_CHOT_LUONG (
+        MaLanChot INT IDENTITY(1,1) NOT NULL CONSTRAINT PK_LAN_CHOT_LUONG PRIMARY KEY,
+        MaKyLuong INT NOT NULL REFERENCES dbo.KY_LUONG(MaKyLuong),
+        GioCongChuan DECIMAL(6,2) NOT NULL,
+        HeSoTangCa DECIMAL(18,4) NOT NULL,
+        NguoiChot INT NOT NULL REFERENCES dbo.NHAN_VIEN(MaNhanVien),
+        TenNguoiChot NVARCHAR(100) NOT NULL,
+        ThoiGianChot DATETIME2(0) NOT NULL,
+        NguoiMoLai INT NULL REFERENCES dbo.NHAN_VIEN(MaNhanVien),
+        TenNguoiMoLai NVARCHAR(100) NULL,
+        ThoiGianMoLai DATETIME2(0) NULL,
+        LyDoMoLai NVARCHAR(300) NULL,
+        CONSTRAINT CK_LAN_CHOT_LUONG_HeSo CHECK (GioCongChuan > 0 AND HeSoTangCa BETWEEN 1 AND 5),
+        CONSTRAINT CK_LAN_CHOT_LUONG_MoLai CHECK (
+            (NguoiMoLai IS NULL AND TenNguoiMoLai IS NULL AND ThoiGianMoLai IS NULL AND LyDoMoLai IS NULL)
+            OR (NguoiMoLai IS NOT NULL AND TenNguoiMoLai IS NOT NULL AND ThoiGianMoLai IS NOT NULL
+                AND LyDoMoLai IS NOT NULL AND LEN(TRIM(LyDoMoLai)) > 0 AND ThoiGianMoLai >= ThoiGianChot)
+        )
+    );
+    CREATE UNIQUE INDEX UX_LAN_CHOT_LUONG_HienHanh ON dbo.LAN_CHOT_LUONG(MaKyLuong) WHERE ThoiGianMoLai IS NULL;
+    CREATE INDEX IX_LAN_CHOT_LUONG_LichSu ON dbo.LAN_CHOT_LUONG(MaKyLuong, MaLanChot DESC);
+END;
+GO
+
+IF OBJECT_ID(N'dbo.CHI_TIET_CHOT_LUONG', N'U') IS NULL
+BEGIN
+    CREATE TABLE dbo.CHI_TIET_CHOT_LUONG (
+        MaLanChot INT NOT NULL REFERENCES dbo.LAN_CHOT_LUONG(MaLanChot),
+        MaNhanVien INT NOT NULL REFERENCES dbo.NHAN_VIEN(MaNhanVien),
+        HoTen NVARCHAR(100) NOT NULL,
+        TrangThaiNhanVien NVARCHAR(20) NOT NULL,
+        HinhThucLuong NVARCHAR(20) NOT NULL,
+        LuongCoBan DECIMAL(18,2) NOT NULL,
+        SoGiayLam BIGINT NOT NULL,
+        SoGiayNghi BIGINT NOT NULL,
+        SoGiayVuotDinhMuc BIGINT NOT NULL,
+        SoGiayTangCa BIGINT NOT NULL,
+        TienLuong DECIMAL(28,2) NOT NULL,
+        TienTangCa DECIMAL(28,2) NOT NULL,
+        TienHoaHong DECIMAL(18,2) NULL,
+        TongDuTinh AS CONVERT(DECIMAL(28,2), TienLuong + TienTangCa + ISNULL(TienHoaHong, 0)),
+        CONSTRAINT PK_CHI_TIET_CHOT_LUONG PRIMARY KEY (MaLanChot, MaNhanVien)
+    );
+END;
+GO
+
+IF OBJECT_ID(N'dbo.NGHI_HUONG_LUONG', N'U') IS NULL
+BEGIN
+    CREATE TABLE dbo.NGHI_HUONG_LUONG (
+        MaKyLuong INT NOT NULL CONSTRAINT FK_NHL_KY_LUONG REFERENCES dbo.KY_LUONG(MaKyLuong),
+        MaDonNghiPhep INT NOT NULL CONSTRAINT FK_NHL_DON REFERENCES dbo.DON_NGHI_PHEP(MaDonNghiPhep),
+        NgayNghi DATE NOT NULL,
+        BatDau DATETIME2(0) NOT NULL,
+        KetThuc DATETIME2(0) NOT NULL,
+        NguoiXacNhan INT NOT NULL CONSTRAINT FK_NHL_NHAN_VIEN REFERENCES dbo.NHAN_VIEN(MaNhanVien),
+        ThoiGianXacNhan DATETIME2(0) NOT NULL,
+        CONSTRAINT PK_NGHI_HUONG_LUONG PRIMARY KEY (MaDonNghiPhep, NgayNghi),
+        CONSTRAINT CK_NHL_ThoiGian CHECK (
+            CONVERT(DATE, BatDau) = NgayNghi AND KetThuc > BatDau
+            AND KetThuc <= DATEADD(DAY, 1, CONVERT(DATETIME2(0), NgayNghi))
+        )
+    );
+END;
+GO

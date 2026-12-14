@@ -91,7 +91,7 @@ Copy-Item .env.example .env
 docker compose up -d --build
 ~~~
 
-Compose chờ SQL Server sẵn sàng. `db-init` tạo bảng và nạp dữ liệu mẫu nếu database trống. Với volume đã có dữ liệu, `db-init` chạy [script nâng cấp](sql/docker-upgrade.sql) cho thông tin phim, metadata ảnh và banner. Các script này chạy lại được trong một giao tác và giữ dữ liệu hiện có. API chờ `db-init` hoàn tất trước khi khởi động. Kiểm tra tại `http://127.0.0.1:5090/api/dichvu/ping`. Hai web React chạy bằng Vite theo hướng dẫn bên dưới.
+Compose chờ SQL Server sẵn sàng. `db-init` tạo bảng và nạp dữ liệu mẫu nếu database trống. Với volume đã có dữ liệu, `db-init` chạy [script nâng cấp](sql/docker-upgrade.sql) cho thông tin phim, metadata ảnh, banner, chấm công, cấu hình lương và chốt kỳ lương. Các script này chạy lại được trong một giao tác và giữ dữ liệu hiện có. API chờ `db-init` hoàn tất trước khi khởi động. Kiểm tra tại `http://127.0.0.1:5090/api/dichvu/ping`. Hai web React chạy bằng Vite theo hướng dẫn bên dưới.
 
 Để dùng màn **Bán tại quầy**, chạy thêm các bước trong mục [Cài SQL cho màn bán tại quầy](#cài-sql-cho-màn-bán-tại-quầy).
 

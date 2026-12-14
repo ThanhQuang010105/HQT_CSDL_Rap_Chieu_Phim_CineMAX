@@ -28,6 +28,14 @@ GO
 :r /sql/00_contracts/10_thong_tin_banner.sql
 :r /sql/00_contracts/03_thu_tuc_tep_anh.sql
 :r /sql/00_contracts/11_quan_ly_banner.sql
+:r /sql/00_contracts/12_cham_cong.sql
+:r /sql/00_contracts/13_thong_tin_luong_nhan_vien.sql
+:r /sql/00_contracts/14_ky_luong.sql
+:r /sql/dv/11_ho_so_nhan_vien.sql
+:r /sql/dv/21_cham_cong.sql
+:r /sql/dv/22_hoa_hong.sql
+:r /sql/dv/18_tham_so_he_thong.sql
+:r /sql/dv/23_tinh_luong.sql
 
 COMMIT TRANSACTION;
 GO

@@ -4,7 +4,6 @@ BEGIN TRANSACTION;
 GO
 
 :r /sql/00_contracts/01_taoCSDL.sql
-:r /sql/docker-upgrade.sql
 :r /sql/00_contracts/04_cap_nhat_csdl_da_chot.sql
 :r /sql/dv/01_nhan_vien_mau_va_dang_nhap.sql
 -- Suy ra cụm quản lý cho hồ sơ mẫu sau khi đã có dữ liệu phân ca.
@@ -12,7 +11,8 @@ GO
 :r /sql/00_contracts/06_phan_ca_linh_hoat.sql
 :r /sql/00_contracts/07_phien_tai_khoan.sql
 :r /sql/dv/16_quyen_theo_ca.sql
-:r /sql/dv/11_ho_so_nhan_vien.sql
+:r /sql/rap/09_bang_gia.sql
+:r /sql/docker-upgrade.sql
 :r /sql/dv/05_nhap_ton_dau_ky.sql
 :r /sql/dv/06_quan_ly_danh_muc.sql
 :r /sql/dv/07_quan_ly_combo.sql
@@ -34,10 +34,8 @@ GO
 :r /sql/rap/06_du_lieu_mau.sql
 :r /sql/rap/07_su_co_suat_chieu.sql
 :r /sql/rap/08_phong_chieu.sql
-:r /sql/rap/09_bang_gia.sql
 :r /sql/rap/10_index_ghe.sql
 :r /sql/rap/11_bao_tri_ghe.sql
-:r /sql/dv/18_tham_so_he_thong.sql
 :r /sql/datve/01_khach_hang_va_suat_mau.sql
 :r /sql/quay/08_hop_dong_hoa_don_online.sql
 :r /sql/datve/05a_phien_va_huy_mon_online.sql

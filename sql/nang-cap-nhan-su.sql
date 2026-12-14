@@ -11,7 +11,21 @@ GO
 :r /sql/00_contracts/06_phan_ca_linh_hoat.sql
 :r /sql/00_contracts/07_phien_tai_khoan.sql
 :r /sql/dv/16_quyen_theo_ca.sql
+:r /sql/00_contracts/13_thong_tin_luong_nhan_vien.sql
 :r /sql/dv/11_ho_so_nhan_vien.sql
+
+-- Dọn các ca còn hiệu lực của hồ sơ đã nghỉ trước khi có quy tắc này.
+DECLARE @LucNay DATETIME2(7) = CONVERT(DATETIME2(7), SYSDATETIMEOFFSET() AT TIME ZONE 'SE Asia Standard Time');
+UPDATE p SET TrangThai = N'Hủy'
+FROM dbo.PHAN_CONG_CA p
+JOIN dbo.NHAN_VIEN nv ON nv.MaNhanVien = p.MaNhanVien
+JOIN dbo.CA_LAM ca ON ca.MaCa = p.MaCa
+CROSS APPLY dv.fn_KhungGioPhanCa(p.NgayLam, ca.GioBatDau, ca.GioKetThuc) gio
+WHERE nv.TrangThai = N'Nghỉ việc' AND p.TrangThai = N'Đã phân công'
+  AND p.NgayLam >= DATEADD(DAY, -1, CONVERT(DATE, @LucNay))
+  AND gio.KetThuc > @LucNay;
+GO
+
 :r /sql/dv/14_quy_tac_phan_ca.sql
 :r /sql/dv/12_phan_cong_ca.sql
 :r /sql/dv/13_duyet_nghi_phep.sql
