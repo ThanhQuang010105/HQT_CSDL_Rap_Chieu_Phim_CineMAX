@@ -5,11 +5,11 @@ import ConfirmDialog from '../../components/ui/ConfirmDialog';
 import InlineError from '../../components/ui/InlineError';
 import { dialogPrimary, dialogSecondary } from '../../components/ui/Dialog';
 import useUnsavedChanges from '../../components/ui/useUnsavedChanges';
-import TaiAnhDanhMuc from './danh-muc/TaiAnhDanhMuc';
-import AnhSanPham from './danh-muc/AnhSanPham';
-import { kieuOQuanLy } from './kho/giaoDienKho';
+import TaiAnhDanhMuc from '../quan-ly/danh-muc/TaiAnhDanhMuc';
+import AnhSanPham from '../quan-ly/danh-muc/AnhSanPham';
+import { kieuOQuanLy } from '../quan-ly/kho/giaoDienKho';
 
-const endpoint = '/api/quan-ly/banner';
+const endpoint = '/api/quan-tri/banner';
 const dateFormat = new Intl.DateTimeFormat('vi-VN', {
   dateStyle: 'short', timeStyle: 'short', timeZone: 'Asia/Ho_Chi_Minh',
 });

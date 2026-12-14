@@ -9,8 +9,8 @@ using Microsoft.Data.SqlClient;
 namespace CineMax.Api.Modules.TepAnh.Controllers;
 
 [ApiController]
-[Authorize(Roles = nameof(VaiTro.QuanLy))]
-[Route("api/quan-ly/banner")]
+[Authorize(Roles = nameof(VaiTro.QuanTri))]
+[Route("api/quan-tri/banner")]
 public sealed class BannerController : ControllerBase
 {
     [HttpGet]
