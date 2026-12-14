@@ -149,7 +149,9 @@ export default function ThamSo() {
 
               <div className="rounded-r-md border-l-4 border-brand bg-blue-50 p-3 text-xs">
                 <p className="font-bold text-blue-900">Phạm vi áp dụng</p>
-                <p className="mt-0.5 text-blue-800">Giá trị mới áp dụng cho các giao dịch phát sinh sau khi lưu. Phiếu đã tạo giữ hạn cũ.</p>
+                <p className="mt-0.5 text-blue-800">{chon.tenThamSo === 'HeSoTangCa'
+                  ? 'Hệ số mới áp dụng khi tải bảng lương dự tính, kể cả các kỳ trước.'
+                  : 'Giá trị mới áp dụng cho các giao dịch phát sinh sau khi lưu. Phiếu đã tạo giữ hạn cũ.'}</p>
               </div>
 
               {loiLuu && <InlineError>{loiLuu}</InlineError>}

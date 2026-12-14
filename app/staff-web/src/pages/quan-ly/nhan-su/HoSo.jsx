@@ -8,13 +8,14 @@ import HoSoDrawer from './HoSoDrawer';
 import { CauHinhViTri } from './CauHinhPhanCa';
 import useDuLieuNhanSu from './useDuLieuNhanSu';
 
-const headers = [['ma', 'Mã NV'], ['ten', 'Họ tên'], ['loai', 'Loại nhân viên'], ['chucVu', 'Chức vụ'], ['trangThai', 'Trạng thái'], ['thaoTac', 'Thao tác']];
+const headers = [['ma', 'Mã NV'], ['ten', 'Họ tên'], ['loai', 'Loại nhân viên'], ['chucVu', 'Chức vụ'],
+  ['cheDo', 'Chế độ làm việc'], ['trangThai', 'Trạng thái'], ['thaoTac', 'Thao tác']];
 
-export default function HoSo({ docBanNhap }) {
+export default function HoSo({ docBanNhap, batDau }) {
   const [tuKhoa, setTuKhoa] = useState('');
   const [loaiNV, setLoaiNV] = useState('');
   const [trangThai, setTrangThai] = useState('');
-  const [selection, setSelection] = useState(null);
+  const [selection, setSelection] = useState(batDau?.maNhanVien ?? null);
   const [cauHinh, setCauHinh] = useState(null);
   const [toast, setToast] = useState('');
   const dismiss = useCallback(() => setToast(''), []);
@@ -39,6 +40,11 @@ export default function HoSo({ docBanNhap }) {
         <td className={cot + ' whitespace-nowrap text-muted'}>{maNhanVien(nv.maNhanVien)}</td>
         <td className={cot + ' min-w-36 font-medium'}>{nv.hoTen}</td>
         <td className={cot}>{nv.loaiNV}</td><td className={cot}>{nv.chucVu ?? '—'}</td>
+        <td className={cot + ' whitespace-nowrap'}>
+          {nv.loaiHinhLamViec || nv.hinhThucLuong
+            ? <>{nv.loaiHinhLamViec ?? '—'}<span className="block text-xs text-muted">{nv.hinhThucLuong ?? 'Chưa thiết lập lương'}</span></>
+            : <span className="text-muted">Chưa thiết lập</span>}
+        </td>
         <td className={cot}><NhanTrangThai value={nv.trangThai} /></td>
         <td className={cot}><div className="flex flex-wrap gap-2"><button type="button" aria-label={'Sửa hồ sơ ' + nv.hoTen}
           className={kieuNutPhu} onClick={() => setSelection(nv.maNhanVien)}>Sửa</button>

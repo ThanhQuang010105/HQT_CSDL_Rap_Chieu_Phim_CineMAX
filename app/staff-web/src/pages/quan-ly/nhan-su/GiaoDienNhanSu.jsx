@@ -21,8 +21,8 @@ export function TimNhanVien({ value, onChange }) {
 }
 
 export function NhanTrangThai({ value }) {
-  const tone = value === 'Đang làm' || value === 'Đã duyệt' ? 'bg-emerald-50 text-emerald-800'
-    : value === 'Chờ duyệt' ? 'bg-amber-50 text-amber-800'
+  const tone = ['Đang làm', 'Đã duyệt', 'Hoàn thành', 'Đã chốt'].includes(value) ? 'bg-emerald-50 text-emerald-800'
+    : ['Chờ duyệt', 'Chờ xác nhận', 'Dự tính'].includes(value) ? 'bg-amber-50 text-amber-800'
       : value === 'Từ chối' ? 'bg-danger-soft text-danger' : 'bg-slate-100 text-slate-700';
   return <span className={'inline-block whitespace-nowrap rounded-md px-2 py-1 text-xs font-medium ' + tone}>{value}</span>;
 }
