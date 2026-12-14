@@ -6,7 +6,6 @@ import {
 
 // Route IDs come from the role's existing page list. Only their visual icons live here.
 export const sidebarIcons = {
-  'quan-ly/banner': Images,
   'quan-ly/lich-chieu': CalendarDays,
   'quan-ly/uu-dai': TicketPercent,
   'quan-ly/quan-ly-dich-vu': LayoutGrid,
@@ -20,6 +19,7 @@ export const sidebarIcons = {
   'quan-tri/tai-khoan': KeyRound,
   'quan-tri/bang-gia-ve': Tags,
   'quan-tri/tham-so-he-thong': SlidersHorizontal,
+  'quan-tri/banner': Images,
   'ky-thuat/bao-tri-phong': DoorOpen,
   'ky-thuat/bao-tri-ghe': Armchair,
   'soat-ve/ca-truc': ScanLine,

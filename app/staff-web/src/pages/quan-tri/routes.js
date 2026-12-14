@@ -1,5 +1,6 @@
 // Menu "Quản trị hệ thống" theo BaoCaoMau_2.
 import BangGiaVe from './BangGiaVe';
+import Banner from './Banner';
 
 import TaiKhoanNhanVien from './TaiKhoanNhanVien';
 
@@ -10,4 +11,5 @@ export default [
   { id: 'quan-tri/tai-khoan', title: 'Tài khoản', component: TaiKhoanNhanVien, hidePageHeading: true },
   { id: 'quan-tri/bang-gia-ve', title: 'Bảng giá vé', component: BangGiaVe, hidePageHeading: true },
   { id: 'quan-tri/tham-so-he-thong', title: 'Tham số', component: ThamSo, hidePageHeading: true },
+  { id: 'quan-tri/banner', title: 'Banner', component: Banner, hidePageHeading: true },
 ];
