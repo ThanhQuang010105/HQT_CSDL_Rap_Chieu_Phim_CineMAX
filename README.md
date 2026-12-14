@@ -91,7 +91,7 @@ Copy-Item .env.example .env
 docker compose up -d --build
 ~~~
 
-Compose chờ SQL Server sẵn sàng, tạo bảng và nạp dữ liệu đăng nhập mẫu vào volume mới rồi khởi động API. Kiểm tra tại `http://127.0.0.1:5090/api/dichvu/ping`. Hai web React chạy bằng Vite theo bước 3 và 4 bên dưới.
+Compose chờ SQL Server sẵn sàng. `db-init` tạo bảng và nạp dữ liệu mẫu nếu database trống. Với volume đã có dữ liệu, `db-init` chạy [script nâng cấp](sql/docker-upgrade.sql) cho thông tin phim, metadata ảnh và banner. Các script này chạy lại được trong một giao tác và giữ dữ liệu hiện có. API chờ `db-init` hoàn tất trước khi khởi động. Kiểm tra tại `http://127.0.0.1:5090/api/dichvu/ping`. Hai web React chạy bằng Vite theo hướng dẫn bên dưới.
 
 Để dùng màn **Bán tại quầy**, chạy thêm các bước trong mục [Cài SQL cho màn bán tại quầy](#cài-sql-cho-màn-bán-tại-quầy).
 
@@ -99,7 +99,7 @@ Compose chờ SQL Server sẵn sàng, tạo bảng và nạp dữ liệu đăng 
 - **Debug API trên máy** bằng cách dừng API trong Docker với `docker compose stop api`. Nếu chưa khởi tạo database, chạy `docker compose up db-init` và đợi thông báo dịch vụ `db-init` thoát với mã `0`. Cấu hình biến môi trường `ConnectionStrings__CineMaxDB` cho tiến trình .NET với server `127.0.0.1,14333`, database `CineMaxDB`, tài khoản SQL ở trên và `TrustServerCertificate=True`. Chạy API trên cổng `5090` như bước 2.
 - **Dừng môi trường** bằng `docker compose down`. Database được giữ trong volume `sql-data`, giao dịch của cổng thanh toán giả lập trong volume `cong-thanh-toan-data`. **Reset toàn bộ** bằng `docker compose down -v` (xóa cả hai volume cùng lúc). Nếu debug API trên máy, khi tạo lại database hãy xóa cả thư mục `app/backend/CineMax.Api/App_Data/cong-thanh-toan-gia-lap`. Khi schema thay đổi, áp dụng script cập nhật cho database đang dùng.
 
-Nếu `CineMaxDB` đã tồn tại, chạy [script metadata ảnh](sql/00_contracts/02_tep_anh.sql) rồi [script thủ tục gắn ảnh](sql/00_contracts/03_thu_tuc_tep_anh.sql) trong SSMS. Có thể chạy lại cả hai script trên cùng database.
+Khi lấy phiên bản mới, chạy lại `docker compose up -d --build` trên volume hiện có. Xem kết quả nâng cấp bằng `docker compose logs db-init`. Các thay đổi SQL của phân hệ khác áp dụng theo hướng dẫn tương ứng bên dưới.
 
 ## Chạy trên máy phát triển
 
@@ -330,10 +330,7 @@ Nhân viên đăng nhập bằng một tài khoản. Vị trí được giao tro
 
 ### Cài SQL
 
-Database mới cài qua Compose đã có đủ script (xem `sql/docker-init.sql`). **Compose không cập nhật database cũ:** dịch vụ `db-init` thấy `CineMaxDB` đã khởi tạo thì thoát ngay, nên volume `sql-data` tạo trước khi có phần quầy vé sẽ thiếu schema `quay`. Khi đó đăng nhập vẫn được nhưng bán vé báo lỗi. Có hai cách:
-
-- Xóa volume và cài lại từ đầu (mất dữ liệu đang có): `docker compose down -v` rồi `docker compose up -d --build`.
-- Giữ dữ liệu: mở `CineMaxDB` trong SSMS (`127.0.0.1,14333`) và chạy theo thứ tự dưới đây. Các file đều chạy lại được.
+Database mới cài phần quầy vé qua [script khởi tạo](sql/docker-init.sql). Với volume tạo trước khi có phần quầy vé, mở `CineMaxDB` trong SSMS (`127.0.0.1,14333`) và chạy các file theo thứ tự dưới đây để bổ sung schema `quay` và giữ dữ liệu. Các file đều chạy lại được.
 
 1. `sql/dv/02_phieu_dich_vu.sql`, `sql/dv/03_danh_muc_tai_quay.sql`, `sql/dv/04_thanh_toan_va_giao_mon.sql` (của TV4, nếu chưa cài). Món mua kèm tại quầy vé gọi lại các thủ tục này.
 2. `sql/00_contracts/04_cap_nhat_csdl_da_chot.sql`: thêm `VE.TienThucTra`, bảng `HOAN_GIAO_DICH_TRE`, tham số `PhuThuGheVIP = 20000`, `HeSoGheDoi = 2` trong `THAM_SO_HE_THONG`. File này cũng tạo các chỉ mục. Vé cũ của hóa đơn có `TongGiam > 0` được chia tiền giảm theo tỷ trọng giá vé, phần dư do làm tròn dồn vào vé cuối. Nếu script báo đã điền `TienThucTra` cho vé cũ, đối chiếu vé của hóa đơn có giảm giá với dữ liệu lịch sử trước khi hủy vé, hoàn tiền.
