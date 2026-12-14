@@ -6,15 +6,17 @@ import DanhMuc from './DanhMuc';
 import LichChieu from './LichChieu';
 import UuDai from './UuDai';
 import NhanSu from './NhanSu';
+import Banner from './Banner';
 export default [
-  { id: 'quan-ly/lich-chieu', title: 'Lịch chiếu', icon: 'doc', component: LichChieu, hidePageHeading: true },
-  { id: 'quan-ly/uu-dai', title: 'Ưu đãi', icon: 'doc', component: UuDai, hidePageHeading: true, headerTitle: 'Quản lý ưu đãi' },
-  { id: 'quan-ly/quan-ly-dich-vu', title: 'Danh mục', icon: 'grid', component: DanhMuc,
+  { id: 'quan-ly/lich-chieu', title: 'Lịch chiếu', component: LichChieu, hidePageHeading: true },
+  { id: 'quan-ly/uu-dai', title: 'Ưu đãi', component: UuDai, hidePageHeading: true, headerTitle: 'Quản lý ưu đãi' },
+  { id: 'quan-ly/banner', title: 'Banner', component: Banner, hidePageHeading: true },
+  { id: 'quan-ly/quan-ly-dich-vu', title: 'Danh mục', component: DanhMuc,
     hidePageHeading: true, headerTitle: 'Quản lý danh mục', stickyHeader: true },
-  { id: 'quan-ly/ton-kho', title: 'Kho', icon: 'doc', component: Kho, hidePageHeading: true, headerTitle: 'Quản lý kho', stickyHeader: true },
-  { id: 'quan-ly/nhan-vien', title: 'Nhân sự', icon: 'doc', component: NhanSu,
+  { id: 'quan-ly/ton-kho', title: 'Kho', component: Kho, hidePageHeading: true, headerTitle: 'Quản lý kho', stickyHeader: true },
+  { id: 'quan-ly/nhan-vien', title: 'Nhân sự', component: NhanSu,
     hidePageHeading: true, headerTitle: 'Quản lý nhân sự', stickyHeader: true },
-  { id: 'quan-ly/doanh-thu', title: 'Doanh thu', icon: 'bars', component: DoanhThu,
+  { id: 'quan-ly/doanh-thu', title: 'Doanh thu', component: DoanhThu,
     hidePageHeading: true, headerTitle: 'Quản lý doanh thu', stickyHeader: true },
   { id: 'quan-ly/huy-suat', title: 'Hủy suất', menu: false },
 ];

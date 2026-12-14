@@ -75,6 +75,10 @@ CREATE TABLE PHIM (
     TheLoai      NVARCHAR(100) NULL,
     GioiHanTuoi  INT NOT NULL CONSTRAINT DF_PHIM_GioiHanTuoi DEFAULT 0,
     MoTa         NVARCHAR(MAX) NULL,
+    LinkTrailer  NVARCHAR(2048) NULL,
+    NgonNgu      NVARCHAR(200) NULL,
+    QuocGia      NVARCHAR(200) NULL,
+    DienVien     NVARCHAR(MAX) NULL,
     CONSTRAINT PK_PHIM PRIMARY KEY (MaPhim),
     CONSTRAINT CK_PHIM_ThoiLuong CHECK (ThoiLuong > 0),
     CONSTRAINT CK_PHIM_GioiHanTuoi CHECK (GioiHanTuoi IN (0, 13, 16, 18))
