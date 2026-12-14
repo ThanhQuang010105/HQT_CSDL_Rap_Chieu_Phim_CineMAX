@@ -6,7 +6,9 @@ import DanhMuc from './DanhMuc';
 import LichChieu from './LichChieu';
 import UuDai from './UuDai';
 import NhanSu from './NhanSu';
+import Banner from './Banner';
 export default [
+  { id: 'quan-ly/banner', title: 'Banner', icon: 'imagePlus', component: Banner, hidePageHeading: true },
   { id: 'quan-ly/lich-chieu', title: 'Lịch chiếu', icon: 'doc', component: LichChieu, hidePageHeading: true },
   { id: 'quan-ly/uu-dai', title: 'Ưu đãi', icon: 'doc', component: UuDai, hidePageHeading: true, headerTitle: 'Quản lý ưu đãi' },
   { id: 'quan-ly/quan-ly-dich-vu', title: 'Danh mục', icon: 'grid', component: DanhMuc,
