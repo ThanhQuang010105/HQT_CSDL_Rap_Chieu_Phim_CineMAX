@@ -15,4 +15,4 @@ CROSS JOIN dbo.CA_LAM ca
 CROSS JOIN (VALUES (-1), (0), (1)) ngay (DoLech)
 WHERE ca.TenCa IN (N'Demo 00–12', N'Demo 12–24');
 
-SELECT CONCAT('ci.f3.nv', @Hau);
+SELECT CONCAT('ci.f3.nv', @Hau, '|', @QuanLy);

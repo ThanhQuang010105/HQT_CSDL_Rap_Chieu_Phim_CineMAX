@@ -43,7 +43,7 @@ Kết quả (`KetQuaThanhToanCong`):
 | Module | Mã tham chiếu gợi ý | Việc của module |
 |---|---|---|
 | TV3 – QR tại quầy (đã tích hợp) | `QUAY-QR-HD-<MaHoaDon>-<NgayLap yyyyMMddHHmmss>` | `QuayService`: kiểm tra trước (`quay.sp_KiemTraTruocThuQr`) → `ThuTienAsync` → `quay.sp_XacNhanThanhToanQuay` → đánh dấu xử lý xong |
-| TV2 – thanh toán Online (F3) | `ONLINE-<MaDatVe>-<MaHoaDon>-<NgayLap yyyyMMddHHmmss>` | Xác thực và tra lại giao dịch cũ. Khi thu mới, đọc tổng từ SQL và lưu biên nhận cổng. Giao tác chốt gọi `quay.sp_KhoaMaGiaoDich` trước hóa đơn và phiếu, sau đó gọi `quay.sp_GhiNhanThanhToan`. Job đối chiếu giao dịch chờ, tiếp nhận hoàn trễ qua TV3 sau khi F2 dọn xong. |
+| TV2 – thanh toán Online (F3) | `ONLINE-<MaDatVe>-<MaHoaDon>-<NgayLap yyyyMMddHHmmss>` | Xác thực và tra lại giao dịch cũ. Khi thu mới, đọc tổng từ SQL và lưu biên nhận cổng. Giao tác chốt gọi `quay.sp_KhoaMaGiaoDich` trước hóa đơn và phiếu, sau đó gọi `quay.sp_GhiNhanThanhToan`. Job đối chiếu giao dịch chờ, tiếp nhận hoàn qua TV3 khi F2 đã dọn phiếu hết hạn hoặc rạp đã dọn phiếu do hủy suất hay chuyển phòng. |
 | TV4 – dịch vụ (chưa tích hợp) | ví dụ `DV-DON-<MaDonHang>-<NgayLap yyyyMMddHHmmss>` | Tương tự với đơn/hóa đơn dịch vụ của TV4 (ngày lập lấy từ bản ghi đơn của TV4) |
 
 Một mã tham chiếu chỉ dành cho **một** yêu cầu thu (một hóa đơn, một phương thức). Không dùng chung tiền tố giữa các module.
@@ -55,7 +55,7 @@ Thứ tự quan trọng: **tìm giao dịch đã thu TRƯỚC khi xét trạng t
 
 1. Backend kiểm tra **quyền truy cập** phiếu (đúng người/đúng cụm) và xác định mã tham chiếu (đọc mã + ngày lập từ SQL Server).
 2. Gọi `TimTheoThamChieuAsync` để tìm giao dịch đã thu.
-3. **Đã có giao dịch** → dùng lại giao dịch đó, sang bước 5, **kể cả khi phiếu hiện tại đã hết hạn hoặc đã thanh toán** (thủ tục SQL sẽ trả `DA_GHI_NHAN`, ghi nhận, hoặc dọn phiếu rồi tiếp nhận hoàn trễ). Không gọi cổng thu mới.
+3. **Đã có giao dịch** → dùng lại giao dịch đó, sang bước 5, **kể cả khi phiếu đã hết hạn, đã hủy do sự cố suất hoặc đã thanh toán**. Tra kết quả cũ trước khi quyết định ghi nhận hay chuyển hoàn. Không gọi cổng thu mới.
 4. **Chưa có giao dịch** → kiểm tra trạng thái, hạn phiếu và **đọc tổng tiền từ SQL Server** (không giữ giao tác/khóa khi gọi cổng); phiếu không còn thu được thì dừng, không gọi cổng. Còn thu được thì gọi `ThuTienAsync(new(maThamChieu, maHoaDon, phuongThuc, tongTien))`.
 5. Gọi thủ tục SQL ghi nhận với `MaGiaoDich`, `SoTienDaThu` mà cổng đã xác nhận (thủ tục khóa lại và kiểm tra lại trạng thái, hạn, số tiền). Lỗi khóa thì thử lại bằng **cùng** giao dịch, không gọi cổng thu mới.
 6. Chỉ khi giao tác ghi nhận thanh toán hoặc tiếp nhận hoàn **đã COMMIT** mới `GhiKetQuaXuLyAsync(ma, true, ...)`. Mọi kết quả khác / lỗi kỹ thuật → `GhiKetQuaXuLyAsync(ma, false, maLoi)`: giao dịch giữ nguyên để xử lý lại, không tự ghi thành công, không tự mở rộng phạm vi hoàn trễ.
@@ -70,7 +70,7 @@ File SQL: `sql/quay/09_ghi_nhan_thanh_toan_cong.sql`. Chạy sau `sql/quay/00_kh
 |---|---|---|
 | `quay.sp_KhoaMaGiaoDich` | Khóa theo mã giao dịch. Hai thủ tục dưới tự gọi, bên gọi thường không cần gọi riêng. | Bắt buộc trong giao tác của bên gọi |
 | `quay.sp_GhiNhanThanhToan` | Cổng báo **đã thu** cho một phiếu còn hạn | Bắt buộc trong giao tác của bên gọi; thủ tục không COMMIT |
-| `quay.sp_TiepNhanHoanGiaoDichTre` | Cổng báo đã thu nhưng phiếu **đã hết hạn và đã dọn xong** | Tự mở giao tác nếu chưa có; đang trong giao tác thì dùng điểm lưu, không COMMIT |
+| `quay.sp_TiepNhanHoanGiaoDichTre` | Cổng đã thu và phiếu đã dọn xong do hết hạn hoặc do sự cố suất chiếu của phiếu Online | Tự mở giao tác nếu chưa có; đang trong giao tác thì dùng điểm lưu, không COMMIT |
 
 ## Quy tắc chung
 
@@ -111,7 +111,8 @@ API quầy đã tự thử lại 3 lần với 1205, 1222, 51205 và 51222 (`Qua
 | `DA_CHUYEN_HOAN` | Cùng mã, cùng dữ liệu, đã nằm trong `HOAN_GIAO_DICH_TRE` | Không xuất vé; báo cổng là khoản này đang chờ hoàn |
 | `GIAO_DICH_KHONG_KHOP` | Cùng mã nhưng khác hóa đơn, phương thức hoặc số tiền | Không ghi gì; báo lỗi đối soát |
 | `PHIEU_HET_HAN` | Phiếu đã tới hạn | Dọn phiếu, sau đó gọi `sp_TiepNhanHoanGiaoDichTre` |
-| `PHIEU_DA_HUY`, `PHIEU_DA_THANH_TOAN`, `SAI_SO_TIEN`, `KHONG_TIM_THAY_HOA_DON`, `DU_LIEU_KHONG_HOP_LE` | Không ghi gì | ROLLBACK |
+| `PHIEU_DA_HUY` | Phiếu hoặc hóa đơn đã hủy | F3 chỉ chuyển tiếp biên nhận khi phiếu Online thực sự `Đã hủy`. Gọi `sp_TiepNhanHoanGiaoDichTre` để xác minh sự cố và tình trạng dọn |
+| `PHIEU_DA_THANH_TOAN`, `SAI_SO_TIEN`, `KHONG_TIM_THAY_HOA_DON`, `DU_LIEU_KHONG_HOP_LE` | Không ghi gì | ROLLBACK |
 
 Ví dụ:
 
@@ -130,7 +131,12 @@ ELSE ROLLBACK TRANSACTION;   -- DA_GHI_NHAN: trả @MaTT cũ cho cổng, không 
 
 ## `quay.sp_TiepNhanHoanGiaoDichTre`
 
-Chỉ ghi yêu cầu “Chờ duyệt” khi phiếu đã `Hết hạn` **và đã dọn xong**: hóa đơn `Đã hủy`, không còn vé `Chưa xuất`/`Đã xuất` (ghế đã trả), không còn đơn món chưa hủy (đã hoàn kho). Phần duyệt, gửi lệnh hoàn về cổng và cập nhật `Đã hoàn` thuộc phần hoàn tiền (Tý phụ trách, phối hợp người làm cổng).
+Chỉ ghi `Chờ duyệt` khi hóa đơn, toàn bộ vé và đơn món nếu có đã hủy. Có hai trường hợp được tiếp nhận.
+
+- Phiếu đã `Hết hạn` và luồng dọn đã trả ghế, hoàn kho.
+- Phiếu Online chuyển sang `Đã hủy` trước khi chốt thanh toán do rạp hủy suất hoặc chuyển phòng. Đối chiếu `LICH_SU_SUAT_CHIEU` với suất, phòng của ghế trên vé và thời điểm đặt. Rạp ghi lịch sử sau khi trả ghế trong cùng giao tác xử lý sự cố. Suất chuyển phòng vẫn mở bán nên cần đối chiếu theo phòng cũ.
+
+Job F3 dùng mã gốc và số tiền cổng đã thu, gồm cả tiền món. Khi phát lại, lấy kết quả theo mã trước khi xét điều kiện trên. Không gọi lại thao tác dọn hoặc ghi thêm `HOAN_TIEN` theo vé. TV4 phụ trách duyệt, gửi lệnh hoàn và xác nhận `Đã hoàn`.
 
 | Tham số | Kiểu | Ghi chú |
 |---|---|---|
@@ -146,8 +152,8 @@ Chỉ ghi yêu cầu “Chờ duyệt” khi phiếu đã `Hết hạn` **và đ
 | `DA_TIEP_NHAN` | Cùng mã, cùng dữ liệu, đã có yêu cầu (cổng báo lại) |
 | `DA_GHI_NHAN_THANH_TOAN` | Mã này là khoản thanh toán hợp lệ, không đưa đi hoàn |
 | `GIAO_DICH_KHONG_KHOP` | Cùng mã nhưng khác hóa đơn, phương thức hoặc số tiền |
-| `PHIEU_CHUA_DON_XONG` | Phiếu đã tới hạn nhưng chưa dọn xong (vd. trả ghế thất bại). **Giữ lại thông báo của cổng** (mã, hóa đơn, phương thức, số tiền) và gọi lại sau khi phiếu đã dọn |
-| `PHIEU_CON_HAN`, `PHIEU_DA_HUY`, `PHIEU_DA_THANH_TOAN` | Nhóm chưa chốt cách xử lý: không nhận hoàn tự động |
+| `PHIEU_CHUA_DON_XONG` | Phiếu hết hạn hoặc phát sinh sự cố nhưng chưa dọn xong. **Giữ lại thông báo của cổng** (mã, hóa đơn, phương thức, số tiền) và gọi lại sau khi phiếu đã dọn |
+| `PHIEU_CON_HAN`, `PHIEU_DA_HUY`, `PHIEU_DA_THANH_TOAN` | Không nhận hoàn tự động cho phiếu còn hạn, phiếu hủy ngoài trường hợp sự cố Online nêu trên hoặc phiếu đã thanh toán |
 | `KHONG_TIM_THAY_HOA_DON`, `DU_LIEU_KHONG_HOP_LE` | Dữ liệu sai |
 
 Ví dụ (vé 90.000 + bắp nước 100.000, cổng báo thu 190.000 sau hạn):

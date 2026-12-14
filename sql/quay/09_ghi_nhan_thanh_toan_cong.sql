@@ -5,7 +5,7 @@
 
      quay.sp_KhoaMaGiaoDich            khoa ung dung theo MaGiaoDich (dung chung).
      quay.sp_GhiNhanThanhToan          ghi THANH_TOAN + cap nhat HOA_DON trong giao tac ben goi.
-     quay.sp_TiepNhanHoanGiaoDichTre   ghi yeu cau "Chờ duyệt" cho khoan cong thu sau khi phieu het han.
+     quay.sp_TiepNhanHoanGiaoDichTre   ghi "Chờ duyệt" sau khi don phieu het han hoac su co suat Online.
 
    Chong trung theo MaGiaoDich: moi luong ghi THANH_TOAN co ma hoac ghi HOAN_GIAO_DICH_TRE
    khoa theo thu tu  ma giao dich -> HOA_DON -> DAT_VE.
@@ -180,17 +180,17 @@ BEGIN
 END;
 GO
 
-/* ---------- Tiep nhan hoan khoan cong thu sau khi phieu het han (muc 6, buoc 1) ----------
+/* ---------- Tiep nhan hoan khoan cong thu khi chua chot duoc phieu ----------
    Tu mo giao tac neu ben goi chua mo; neu dang trong giao tac thi dung diem luu va khong COMMIT.
-   Chi ghi "Chờ duyệt" khi phieu da "Hết hạn" va da don xong: hoa don "Đã hủy", khong con ve
-   "Chưa xuất"/"Đã xuất" (ghe da tra), khong con don mon chua huy (da hoan kho).
+   Chi ghi "Chờ duyệt" sau khi don phieu "Hết hạn" hoac phieu Online "Đã hủy" do huy suat /
+   chuyen phong: hoa don, ve va mon da huy. Khong don tai nguyen lan hai.
    @SoTienDaThu: so tien cong THUC TE da thu, gom ca tien mon neu khach da tra.
    @MaKetQua:
      OK                     da tao yeu cau "Chờ duyệt".
      DA_TIEP_NHAN           cung ma, cung du lieu, da co yeu cau.
      DA_GHI_NHAN_THANH_TOAN ma nay da la khoan thanh toan hop le (khong dua di hoan).
      GIAO_DICH_KHONG_KHOP   cung ma nhung khac hoa don, phuong thuc hoac so tien.
-     PHIEU_CHUA_DON_XONG    phieu da toi han nhung chua don xong: ben goi giu thong bao cong, xu ly lai sau.
+     PHIEU_CHUA_DON_XONG    chua don xong: ben goi giu thong bao cong, xu ly lai sau.
      Ca nhom chua chot, chua nhan hoan tu dong:
        PHIEU_CON_HAN (cong thu thieu/du khi phieu con han), PHIEU_DA_HUY (khach chu dong huy),
        PHIEU_DA_THANH_TOAN (thu them bang ma moi).
@@ -245,30 +245,43 @@ BEGIN
                                      THEN 'DA_GHI_NHAN_THANH_TOAN' ELSE 'GIAO_DICH_KHONG_KHOP' END;
         END;
 
-        /* 2. Khoa HOA_DON -> DAT_VE va xet phieu da het han, don xong. */
+        /* 2. Khoa HOA_DON -> DAT_VE va xet dieu kien tiep nhan sau khi don. */
         IF @MaKetQua = 'OK'
         BEGIN
-            DECLARE @TrangThaiHD NVARCHAR(20), @MaDatVe INT, @TrangThaiDV NVARCHAR(30), @HetHan DATETIME2(0);
+            DECLARE @TrangThaiHD NVARCHAR(20), @MaDatVe INT, @TrangThaiDV NVARCHAR(30), @HetHan DATETIME2(0),
+                    @KenhDat NVARCHAR(10), @ThoiGianDat DATETIME2(0), @SuCoOnline BIT = 0;
 
             SELECT @TrangThaiHD = TrangThai
             FROM dbo.HOA_DON WITH (UPDLOCK, HOLDLOCK) WHERE MaHoaDon = @MaHoaDon;
 
-            SELECT @MaDatVe = MaDatVe, @TrangThaiDV = TrangThai, @HetHan = ThoiGianHetHan
+            SELECT @MaDatVe = MaDatVe, @TrangThaiDV = TrangThai, @HetHan = ThoiGianHetHan,
+                   @KenhDat = KenhDat, @ThoiGianDat = ThoiGianDat
             FROM dbo.DAT_VE WITH (UPDLOCK, HOLDLOCK) WHERE MaHoaDon = @MaHoaDon;
 
             DECLARE @LucNay DATETIME2(0) = quay.fn_BayGio();
 
+            -- Rạp ghi lịch sử sau khi trả ghế, cùng giao tác hủy vé và hoàn kho.
+            -- Khi chuyển phòng, suất vẫn mở bán và ghế cũ có thể được dùng lại.
+            IF @TrangThaiDV = N'Đã hủy' AND @KenhDat = N'Online' AND EXISTS (
+                SELECT 1
+                FROM dbo.VE v
+                JOIN dbo.GHE g ON g.MaGhe = v.MaGhe
+                JOIN dbo.LICH_SU_SUAT_CHIEU ls ON ls.MaSuatChieu = v.MaSuatChieu AND ls.MaPhongCu = g.MaPhong
+                WHERE v.MaDatVe = @MaDatVe AND ls.ThoiGianXuLy >= @ThoiGianDat
+                  AND ls.LoaiXuLy IN (N'Hủy suất', N'Chuyển phòng'))
+                SET @SuCoOnline = 1;
+
             SET @MaKetQua = CASE
                 WHEN @TrangThaiHD IS NULL OR @MaDatVe IS NULL THEN 'KHONG_TIM_THAY_HOA_DON'
-                WHEN @TrangThaiDV = N'Hết hạn' AND @TrangThaiHD = N'Đã hủy'
+                WHEN (@TrangThaiDV = N'Hết hạn' OR @SuCoOnline = 1) AND @TrangThaiHD = N'Đã hủy'
                      AND NOT EXISTS (SELECT 1 FROM dbo.VE
-                                     WHERE MaDatVe = @MaDatVe AND TrangThai IN (N'Chưa xuất', N'Đã xuất'))
+                                     WHERE MaDatVe = @MaDatVe AND TrangThai <> N'Đã hủy')
                      AND NOT EXISTS (SELECT 1 FROM dbo.DON_HANG_DICH_VU
                                      WHERE MaHoaDon = @MaHoaDon AND TrangThai <> N'Đã hủy') THEN 'OK'
                 -- Xet hoa don truoc: sp_GhiNhanThanhToan chot HOA_DON, phieu do ben goi chot sau.
                 WHEN @TrangThaiHD = N'Đã thanh toán'
                      OR @TrangThaiDV NOT IN (N'Đang giữ chỗ', N'Hết hạn', N'Đã hủy') THEN 'PHIEU_DA_THANH_TOAN'
-                WHEN @TrangThaiDV = N'Hết hạn'
+                WHEN @TrangThaiDV = N'Hết hạn' OR @SuCoOnline = 1
                      OR (@TrangThaiDV = N'Đang giữ chỗ' AND @LucNay >= @HetHan) THEN 'PHIEU_CHUA_DON_XONG'
                 WHEN @TrangThaiDV = N'Đang giữ chỗ' THEN 'PHIEU_CON_HAN'
                 WHEN @TrangThaiDV = N'Đã hủy' THEN 'PHIEU_DA_HUY'

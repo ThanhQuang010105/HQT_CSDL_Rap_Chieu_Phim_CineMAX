@@ -19,8 +19,14 @@ export function charges(booking) {
   return JSON.parse(raw).filter(row => row.MaHoaDon === booking.maHoaDon);
 }
 
+export function prepareStaff(cinema, service = false) {
+  const [name, manager] = sql(`DECLARE @Rap INT=${cinema}, @LoaiNV NVARCHAR(20) = N'${service ? "Dịch vụ" : "Bán vé"}';\n` +
+    fixture('./online-cashier.fixture.sql')).split('|');
+  return { name, manager: Number(manager) };
+}
+
 export async function loginStaff(cinema, service = false) {
-  const name = sql(`DECLARE @Rap INT=${cinema}, @LoaiNV NVARCHAR(20) = N'${service ? "Dịch vụ" : "Bán vé"}';\n` + fixture('./online-cashier.fixture.sql'));
+  const { name } = prepareStaff(cinema, service);
   const login = await request('/api/auth/nhan-vien/login', {
     body: { tenDangNhap: name, matKhau: 'CineMax@123' },
   });

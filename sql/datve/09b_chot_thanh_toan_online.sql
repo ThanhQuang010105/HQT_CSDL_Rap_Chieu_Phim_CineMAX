@@ -45,9 +45,11 @@ BEGIN
             SET @MaKetQua = @ghiNhan;
             RETURN;
         END
-        ELSE IF @ghiNhan = 'PHIEU_HET_HAN' AND @trangThai = N'Hết hạn'
+        ELSE IF (@ghiNhan = 'PHIEU_HET_HAN' AND @trangThai = N'Hết hạn')
+             OR (@ghiNhan = 'PHIEU_DA_HUY' AND @trangThai = N'Đã hủy')
         BEGIN
-            -- F2 đã dọn ở giao tác khác. PHIEU_CHUA_DON_XONG giữ biên nhận cho lượt sau.
+            -- F2 hoặc giao tác xử lý sự cố của rạp đã dọn tài nguyên. TV3 kiểm tra
+            -- lịch sử suất và trạng thái dọn. Không trả ghế hay hoàn kho khi phát lại.
             EXEC quay.sp_TiepNhanHoanGiaoDichTre @MaGiaoDich = @MaGiaoDich, @MaHoaDon = @MaHoaDon,
                 @PhuongThuc = @PhuongThuc, @SoTienDaThu = @SoTien, @MaKetQua = @ghiNhan OUTPUT;
             IF @ghiNhan IN ('OK', 'DA_TIEP_NHAN') SET @MaKetQua = 'DA_CHUYEN_HOAN';
