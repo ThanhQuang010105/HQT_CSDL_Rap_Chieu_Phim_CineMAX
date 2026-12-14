@@ -18,7 +18,8 @@ public sealed partial class NhanSuRepository
         await using var reader = await MoAsync(cmd, ct);
         var ma = await DocMaAsync(reader, ct);
         return (ma, ma == "OK" ? await DocTapAsync(reader, r =>
-            new MucNhanVien(r.GetInt32(0), r.GetString(1), r.GetString(2), Chuoi(r, 3), r.GetString(4)), ct) : null);
+            new MucNhanVien(r.GetInt32(0), r.GetString(1), r.GetString(2), Chuoi(r, 3), r.GetString(4),
+                Chuoi(r, 5), Chuoi(r, 6)), ct) : null);
     }
 
     public async Task<(string MaKetQua, HoSoNhanVien? DuLieu)> DocHoSoAsync(
@@ -32,7 +33,8 @@ public sealed partial class NhanSuRepository
         if (ma != "OK") return (ma, null);
         var rows = await DocTapAsync(reader, r => new HoSoNhanVien(
             r.GetInt32(0), r.GetInt32(1), r.GetString(2), Ngay(r, 3), r.GetString(4), r.GetString(5),
-            Chuoi(r, 6), r.GetString(7), r.GetString(8), Chuoi(r, 9), r.GetDecimal(10), r.GetString(11)), ct);
+            Chuoi(r, 6), r.GetString(7), r.GetString(8), Chuoi(r, 9), r.GetDecimal(10), r.GetString(11),
+            Chuoi(r, 12), Chuoi(r, 13)), ct);
         return rows.Count == 1 ? (ma, rows[0]) : ("KHONG_TIM_THAY_NHAN_VIEN", null);
     }
 
@@ -55,6 +57,8 @@ public sealed partial class NhanSuRepository
         Gan(cmd, "@DiaChi", SqlDbType.NVarChar, data.DiaChi, 400);
         Gan(cmd, "@ChucVu", SqlDbType.NVarChar, data.ChucVu, 100);
         Gan(cmd, "@TrangThai", SqlDbType.NVarChar, data.TrangThai, 20);
+        Gan(cmd, "@LoaiHinhLamViec", SqlDbType.VarChar, data.LoaiHinhLamViec, 20);
+        Gan(cmd, "@HinhThucLuong", SqlDbType.NVarChar, data.HinhThucLuong, 30);
         using var viTri = TaoDanhSachViTri(data.ViTri ?? []);
         cmd.Parameters.Add(new SqlParameter("@ViTri", SqlDbType.Structured) { TypeName = "dv.DanhSachViTri", Value = viTri });
         Gan(cmd, "@TuChonViTri", SqlDbType.Bit, data.ViTri is not null);

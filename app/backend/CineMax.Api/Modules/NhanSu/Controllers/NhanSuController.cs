@@ -62,6 +62,118 @@ public sealed class NhanSuController(NhanSuRepository repository) : ControllerBa
             return ma == "OK" ? Ok(duLieu) : LoiNghiepVu(ma);
         });
 
+    [HttpGet("cham-cong")]
+    [ProducesResponseType(typeof(IReadOnlyList<MucChamCong>), StatusCodes.Status200OK)]
+    public Task<IActionResult> DocChamCong([FromQuery, Required] DateOnly? ngayLam, CancellationToken ct) =>
+        ThucHienAsync(async (quanLy, cumRap) =>
+        {
+            var (ma, duLieu) = await repository.DocChamCongAsync(quanLy, cumRap, ngayLam.GetValueOrDefault(), ct);
+            return ma == "OK" ? Ok(duLieu) : LoiNghiepVu(ma);
+        });
+
+    [HttpPut("cham-cong/{maPhanCong:int:min(1)}/xac-nhan")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(StatusCodes.Status409Conflict)]
+    public Task<IActionResult> XacNhanChamCong(int maPhanCong, XacNhanChamCongRequest request, CancellationToken ct) =>
+        ThucHienAsync(async (quanLy, cumRap) =>
+        {
+            var ma = await repository.XacNhanChamCongAsync(quanLy, cumRap, maPhanCong, request, ct);
+            return ma == "OK" ? NoContent() : LoiNghiepVu(ma);
+        });
+
+    [HttpPut("cham-cong/{ngayLam}/{maCa:int:min(1)}")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(StatusCodes.Status409Conflict)]
+    public Task<IActionResult> XacNhanChamCongTheoCa(
+        DateOnly ngayLam, int maCa, XacNhanChamCongTheoCaRequest request, CancellationToken ct) =>
+        ThucHienAsync(async (quanLy, cumRap) =>
+        {
+            if (request.DanhSach.Any(muc => muc is null) ||
+                !DanhSachHopLe(request.DanhSach.Select(muc => muc.MaPhanCong).ToArray()))
+                return LoiNghiepVu("DU_LIEU_KHONG_HOP_LE");
+
+            var (ma, maPhanCong) = await repository.XacNhanChamCongTheoCaAsync(quanLy, cumRap, ngayLam, maCa, request.DanhSach, ct);
+            return ma == "OK" ? NoContent() : LoiNghiepVu(ma, maPhanCong);
+        });
+
+    [HttpGet("hoa-hong")]
+    [ProducesResponseType(typeof(BangHoaHongThang), StatusCodes.Status200OK)]
+    public Task<IActionResult> DocHoaHong(
+        [FromQuery, Range(1900, 9998)] short nam, [FromQuery, Range(1, 12)] byte thang, CancellationToken ct) =>
+        DocHoacChotHoaHong(nam, thang, null, ct);
+
+    [HttpPut("hoa-hong/{nam:int:range(1900,9998)}/{thang:int:range(1,12)}")]
+    [ProducesResponseType(typeof(BangHoaHongThang), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status409Conflict)]
+    public Task<IActionResult> ChotHoaHong(short nam, byte thang, ChotHoaHongRequest request, CancellationToken ct) =>
+        DocHoacChotHoaHong(nam, thang, request.TyLeDaXem, ct);
+
+    [HttpGet("luong")]
+    [ProducesResponseType(typeof(BangLuongThang), StatusCodes.Status200OK)]
+    public Task<IActionResult> DocBangLuong(
+        [FromQuery, Range(1900, 9998)] short nam, [FromQuery, Range(1, 12)] byte thang,
+        [FromQuery, Range(1, int.MaxValue)] int? maLanChot, CancellationToken ct) =>
+        ThucHienAsync(async (quanLy, cumRap) =>
+        {
+            var (ma, duLieu) = await repository.DocBangLuongAsync(quanLy, cumRap, nam, thang, maLanChot, ct);
+            return ma == "OK" ? Ok(duLieu) : LoiNghiepVu(ma);
+        });
+
+    [HttpPost("luong/{nam:int:range(1900,9998)}/{thang:int:range(1,12)}/chot")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    public Task<IActionResult> ChotBangLuong(short nam, byte thang, ChotBangLuongRequest request, CancellationToken ct) =>
+        ThucHienAsync(async (quanLy, cumRap) =>
+        {
+            var ma = await repository.ChotBangLuongAsync(quanLy, cumRap, nam, thang, request.PhienBan, ct);
+            return ma == "OK" ? NoContent() : LoiNghiepVu(ma);
+        });
+
+    [HttpPost("luong/{nam:int:range(1900,9998)}/{thang:int:range(1,12)}/mo-lai/{maLanChot:int:min(1)}")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    public Task<IActionResult> MoLaiBangLuong(short nam, byte thang, int maLanChot, MoLaiBangLuongRequest request, CancellationToken ct) =>
+        ThucHienAsync(async (quanLy, cumRap) =>
+        {
+            var ma = await repository.MoLaiBangLuongAsync(quanLy, cumRap, nam, thang, maLanChot, request.LyDo, ct);
+            return ma == "OK" ? NoContent() : LoiNghiepVu(ma);
+        });
+
+    [HttpPut("luong/{nam:int:range(1900,9998)}/{thang:int:range(1,12)}")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    public Task<IActionResult> LuuKyLuong(short nam, byte thang, LuuKyLuongRequest request, CancellationToken ct) =>
+        ThucHienAsync(async (quanLy, cumRap) =>
+        {
+            var ma = await repository.LuuKyLuongAsync(quanLy, cumRap, nam, thang, request.GioCongChuan!.Value, ct);
+            return ma == "OK" ? NoContent() : LoiNghiepVu(ma);
+        });
+
+    [HttpPut("luong/{nam:int:range(1900,9998)}/{thang:int:range(1,12)}/nghi-huong-luong/{maDon:int:min(1)}/{ngay}")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    public Task<IActionResult> LuuNghiHuongLuong(
+        short nam, byte thang, int maDon, DateOnly ngay, LuuNghiHuongLuongRequest request, CancellationToken ct) =>
+        ThucHienAsync(async (quanLy, cumRap) =>
+        {
+            var ma = await repository.LuuNghiHuongLuongAsync(quanLy, cumRap, nam, thang, maDon, ngay, request, ct);
+            return ma == "OK" ? NoContent() : LoiNghiepVu(ma);
+        });
+
+    [HttpDelete("luong/{nam:int:range(1900,9998)}/{thang:int:range(1,12)}/nghi-huong-luong/{maDon:int:min(1)}/{ngay}")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    public Task<IActionResult> XoaNghiHuongLuong(short nam, byte thang, int maDon, DateOnly ngay, CancellationToken ct) =>
+        ThucHienAsync(async (quanLy, cumRap) =>
+        {
+            var ma = await repository.LuuNghiHuongLuongAsync(quanLy, cumRap, nam, thang, maDon, ngay, null, ct);
+            return ma == "OK" ? NoContent() : LoiNghiepVu(ma);
+        });
+
+    private Task<IActionResult> DocHoacChotHoaHong(short nam, byte thang, decimal? tyLeDaXem, CancellationToken ct) =>
+        ThucHienAsync(async (quanLy, cumRap) =>
+        {
+            var (ma, duLieu) = await repository.TinhHoaHongAsync(quanLy, cumRap, nam, thang, tyLeDaXem, ct);
+            return ma == "OK" ? Ok(duLieu) : LoiNghiepVu(ma);
+        });
+
     [HttpGet("nhan-vien/vi-tri")]
     [HttpGet("nhan-vien/{id:int:min(1)}/vi-tri")]
     public Task<IActionResult> DocViTri([FromRoute] int? id, [FromQuery, StringLength(30)] string? loaiNV, CancellationToken ct) =>
@@ -182,11 +294,30 @@ public sealed class NhanSuController(NhanSuRepository repository) : ControllerBa
         catch (SqlException ex) when (ex.Number is 1205 or 1222) { return LoiNghiepVu("THU_LAI"); }
     }
 
-    private IActionResult LoiNghiepVu(string maKetQua) => maKetQua switch
+    private IActionResult LoiNghiepVu(string maKetQua, int? maPhanCong = null) => maKetQua switch
     {
         "KHONG_CO_QUYEN" => Forbid(),
         "KHONG_TIM_THAY_NHAN_VIEN" => NotFound(new { maKetQua, message = "Không tìm thấy hồ sơ nhân viên trong cụm đang trực." }),
         "KHONG_TIM_THAY_DON" => NotFound(new { maKetQua, message = "Không tìm thấy đơn nghỉ phép trong cụm đang trực." }),
+        "KHONG_TIM_THAY_PHAN_CONG" => NotFound(new { maKetQua, maPhanCong, message = "Không tìm thấy phân công trong ca hoặc cụm rạp đã chọn." }),
+        "GIO_CHAM_CONG_KHONG_HOP_LE" => BadRequest(new { maKetQua, maPhanCong, message = "Kiểm tra giờ vào, giờ ra và phút nghỉ. Thời gian làm phải giao với ca đã phân và giờ ra không được ở tương lai." }),
+        "PHAN_CONG_DA_HUY" => Conflict(new { maKetQua, maPhanCong, message = "Phân công đã bị hủy." }),
+        "CA_CHUA_KET_THUC" => Conflict(new { maKetQua, maPhanCong, message = "Có thể xác nhận chấm công sau khi ca theo lịch kết thúc." }),
+        "CA_DA_XAC_NHAN" => Conflict(new { maKetQua, maPhanCong, message = "Phân công đã được xác nhận với số liệu khác. Hãy tải lại danh sách để xem." }),
+        "KY_HOA_HONG_TUONG_LAI" => BadRequest(new { maKetQua, message = "Chọn tháng hiện tại hoặc một tháng đã qua." }),
+        "KY_HOA_HONG_CHUA_KET_THUC" => Conflict(new { maKetQua, message = "Có thể chốt hoa hồng sau khi tháng kết thúc." }),
+        "TY_LE_HOA_HONG_DA_DOI" => Conflict(new { maKetQua, message = "Tỷ lệ hoa hồng vừa thay đổi. Hãy tải lại để kiểm tra số tiền trước khi chốt." }),
+        "TY_LE_HOA_HONG_KHONG_HOP_LE" => Conflict(new { maKetQua, message = "Kiểm tra tham số tỷ lệ hoa hồng trong Quản trị hệ thống." }),
+        "KY_LUONG_TUONG_LAI" => BadRequest(new { maKetQua, message = "Chọn tháng hiện tại hoặc một tháng đã qua." }),
+        "KY_LUONG_CHUA_KET_THUC" => Conflict(new { maKetQua, message = "Chỉ chốt được kỳ lương sau khi tháng kết thúc." }),
+        "KY_LUONG_DA_CHOT" => Conflict(new { maKetQua, message = "Kỳ lương đã chốt. Mở lại kỳ nếu cần điều chỉnh." }),
+        "BANG_LUONG_CAN_XU_LY" => Conflict(new { maKetQua, message = "Hãy xử lý các mục còn thiếu hoặc sai trước khi chốt lương." }),
+        "BANG_LUONG_DA_DOI" => Conflict(new { maKetQua, message = "Dữ liệu bảng lương đã thay đổi. Hãy kiểm tra lại trước khi xác nhận." }),
+        "KHONG_TIM_THAY_LAN_CHOT" => NotFound(new { maKetQua, message = "Không tìm thấy lần chốt trong kỳ lương này." }),
+        "CHUA_TAO_KY_LUONG" => Conflict(new { maKetQua, message = "Hãy tạo kỳ lương trước khi nhập giờ nghỉ hưởng lương." }),
+        "GIO_NGHI_CHUA_KET_THUC" => Conflict(new { maKetQua, message = "Chỉ ghi nhận thời gian nghỉ đã kết thúc." }),
+        "GIO_NGHI_TRUNG_CHAM_CONG" => Conflict(new { maKetQua, message = "Khoảng nghỉ trùng với chấm công đã xác nhận." }),
+        "TRUNG_GIO_NGHI_HUONG_LUONG" => Conflict(new { maKetQua, message = "Khoảng nghỉ trùng với giờ nghỉ hưởng lương đã ghi nhận." }),
         "DU_LIEU_KHONG_HOP_LE" => BadRequest(new { maKetQua, message = "Kiểm tra lại các trường dữ liệu đã nhập." }),
         "CCCD_DA_TON_TAI" => Conflict(new { maKetQua, message = "Số CMND hoặc CCCD đã được sử dụng." }),
         "LOAI_NV_DA_GAN_TAI_KHOAN" => Conflict(new { maKetQua, message = "Hồ sơ đã có tài khoản nên không thể đổi loại nhân viên tại đây." }),
