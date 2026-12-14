@@ -8,7 +8,7 @@ namespace CineMax.Api.Modules.TepAnh.Controllers;
 
 [ApiController]
 [Route("api/tep-anh")]
-[Authorize(Roles = nameof(VaiTro.QuanLy))]
+[Authorize]
 [Consumes("multipart/form-data")]
 [RequestSizeLimit(GioiHanRequest)]
 [RequestFormLimits(MultipartBodyLengthLimit = GioiHanRequest)]
@@ -20,26 +20,32 @@ public sealed class TepAnhController(TepAnhService service) : ControllerBase
     private const long GioiHanRequest = TepAnhService.GioiHanTep + 64 * 1024;
 
     [HttpPost("san-pham/{ma:int:min(1)}")]
+    [Authorize(Roles = nameof(VaiTro.QuanLy))]
     public Task<IActionResult> TaiAnhSanPham(int ma, IFormFile? file, CancellationToken cancellationToken) =>
         TaiAnh(LoaiDoiTuongAnh.SanPham, ma, file, cancellationToken);
 
     [HttpPost("combo/{ma:int:min(1)}")]
+    [Authorize(Roles = nameof(VaiTro.QuanLy))]
     public Task<IActionResult> TaiAnhCombo(int ma, IFormFile? file, CancellationToken cancellationToken) =>
         TaiAnh(LoaiDoiTuongAnh.Combo, ma, file, cancellationToken);
 
     [HttpPut("combo/{ma:int:min(1)}")]
+    [Authorize(Roles = nameof(VaiTro.QuanLy))]
     public Task<IActionResult> CapNhatAnhCombo(int ma, IFormFile? file, CancellationToken cancellationToken) =>
         TaiAnh(LoaiDoiTuongAnh.Combo, ma, file, cancellationToken);
 
     [HttpPost("phim/{ma:int:min(1)}/poster")]
+    [Authorize(Roles = nameof(VaiTro.QuanLy))]
     public Task<IActionResult> TaiPoster(int ma, IFormFile? file, CancellationToken cancellationToken) =>
         TaiAnh(LoaiDoiTuongAnh.Phim, ma, file, cancellationToken);
 
     [HttpPost("banner")]
+    [Authorize(Roles = nameof(VaiTro.QuanTri))]
     public Task<IActionResult> TaoBanner([FromForm] BannerRequest banner, IFormFile? file, CancellationToken cancellationToken) =>
         TaiAnh(LoaiDoiTuongAnh.Banner, 0, file, cancellationToken, banner);
 
     [HttpPut("banner/{ma:int:min(1)}")]
+    [Authorize(Roles = nameof(VaiTro.QuanTri))]
     public Task<IActionResult> TaiAnhBanner(int ma, IFormFile? file, CancellationToken cancellationToken) =>
         TaiAnh(LoaiDoiTuongAnh.Banner, ma, file, cancellationToken);
 

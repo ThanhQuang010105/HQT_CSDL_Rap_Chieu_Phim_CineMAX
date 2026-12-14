@@ -160,6 +160,8 @@ API: `POST /api/auth/nhan-vien/login`, `POST /api/auth/logout`, `GET /api/auth/m
 
 Để cập nhật ảnh đại diện combo, gửi `PUT /api/tep-anh/combo/{ma}` với cùng trường `file`. Đọc lại `objectKey` của ảnh mới từ phản hồi hoặc API danh mục combo.
 
+Banner dùng chung toàn hệ thống. Tài khoản **Quản trị hệ thống** dùng `GET /api/quan-tri/banner` để xem danh sách và `PUT /api/quan-tri/banner/{ma}` để cập nhật nội dung. Để tạo banner, gửi `POST /api/tep-anh/banner` với thông tin banner và `file` trong biểu mẫu multipart. Để thay ảnh, gửi `PUT /api/tep-anh/banner/{ma}` với trường `file`.
+
 API nhận ảnh tĩnh JPEG, PNG hoặc WebP, tối đa 5 MiB. Mỗi cạnh tối đa 4.096 px và tổng tối đa 12 triệu điểm ảnh. Ảnh được chuyển sang WebP rồi tải lên R2. Khi thành công, API trả mã ảnh, URL và metadata. API trả `503` nếu chưa cấu hình R2.
 
 ## Cài SQL cho màn bán tại quầy
