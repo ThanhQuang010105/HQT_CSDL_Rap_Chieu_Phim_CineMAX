@@ -138,18 +138,19 @@ test('chi tiết giao dịch thành công chỉ chủ phiếu được đọc', 
   }
 });
 
-test('thiếu SP TV4 thì phiếu có món không tạo khoản thu', async t => {
-  if (runSql(`${settings} SELECT IIF(OBJECT_ID(N'dv.sp_ChotDonMonKemVeOnline',N'P') IS NULL,0,1);`) === '1')
-    return t.skip('TV4 đã bàn giao SP chốt món');
+test('TV4 từ chối chốt món khi chưa thu, không thay đổi phiếu và đơn', async () => {
   const path = '/api/datve/phieu/' + phieu.maDatVe;
   await readJson(await request(path + '/dich-vu', {
     cookie: guestCookie, body: { danhSachMon: [{ maSanPham: product, soLuong: 1 }] },
   }), 200);
   const beforeDb = snapshot();
-  const result = await readJson(await request(path + '/thanh-toan', {
-    cookie: guestCookie, body: { phuongThuc: 'QR', maYeuCau: 'CI-F3-CONTRACT' },
-  }), 503);
-  assert.equal(result.maKetQua, 'CONTRACT_CHUA_SAN_SANG');
+  const result = runSql(`${settings}
+    BEGIN TRANSACTION;
+    DECLARE @k VARCHAR(32);
+    EXEC dv.sp_ChotDonMonKemVeOnline @MaHoaDon=${phieu.maHoaDon}, @MaKetQua=@k OUTPUT;
+    SELECT CONCAT(@k,'|',@@TRANCOUNT,'|',TrangThai) FROM dbo.DON_HANG_DICH_VU
+      WHERE MaHoaDon=${phieu.maHoaDon};
+    ROLLBACK;`);
+  assert.equal(result, 'HOA_DON_CHUA_THANH_TOAN|1|Chờ thanh toán');
   assert.equal(snapshot(), beforeDb);
-  assert.equal(runSql(`${settings} SELECT COUNT(*) FROM dbo.THANH_TOAN WHERE MaHoaDon=${phieu.maHoaDon};`), '0');
 });

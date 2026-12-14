@@ -239,7 +239,10 @@ F3 gửi mã yêu cầu của trình duyệt đến `POST /api/datve/phieu/{id}/
 
 Trước khi gọi cổng, backend ghi trạng thái `DANG_THU` vào `dang-thu.json` trên volume hiện có của cổng giả lập. Cổng lưu biên nhận trong `giao-dich.json`. Khi khởi động và mỗi 60 giây, job đối soát dưới khóa hóa đơn. Nếu cổng chưa thu, job giải phóng trạng thái chờ. Nếu đã thu, job dùng mã gốc để chốt hoặc tiếp nhận hoàn trễ sau khi F2 dọn phiếu hết hạn. Chỉ xác nhận xong với cổng sau khi giao tác SQL đã commit. Xem [hợp đồng thanh toán](docs/hop-dong-thanh-toan-cong.md) về điều kiện chạy một tiến trình API và bảo toàn volume.
 
-Khi thiếu SP bàn giao, API trả 503 trước khi tạo khoản thu. Bản mặc định dùng API thật. Mở `?demo=1` để xem dữ liệu giao diện mẫu. Đặt `CINEMAX_DEMO_EXPIRY=true` trong Compose để bật nút hết hạn trên phiếu có quyền.
+F3 dùng [SP chốt món của TV4](docs/hop-dong-chot-mon-online.md) trong cùng giao tác với ghi thu và bán vé. Phiếu có món chỉ được chốt khi TV4 trả `OK`. Nếu thiếu SP, API trả 503 trước khi gọi cổng cho phiếu có món. Phiếu chỉ có vé vẫn xử lý bình thường.
+
+**CSDL đã có trước PR #37** cần nạp [sql/dv/20_chot_mon_kem_ve_online.sql](sql/dv/20_chot_mon_kem_ve_online.sql) rồi [sql/datve/09b_chot_thanh_toan_online.sql](sql/datve/09b_chot_thanh_toan_online.sql) để cập nhật F3. Docker cài SP khi khởi tạo CSDL mới. Kiểm thử F3 gọi trực tiếp SP chính thức với món lẻ và combo, thử giao lại và kiểm tra kho, không cài SP thay thế.
+Bản mặc định dùng API thật. Mở `?demo=1` để xem dữ liệu giao diện mẫu. Đặt `CINEMAX_DEMO_EXPIRY=true` trong Compose để bật nút hết hạn trên phiếu có quyền.
 
 Khi nâng cấp từ F2, nạp contract TV3 `sql/quay/09_ghi_nhan_thanh_toan_cong.sql` và bản mới của `sql/quay/03_thanh_toan_va_huy_phieu.sql`. Sau đó nạp `sql/datve/09_cap_nhat_trang_thai_online.sql`, `09b_chot_thanh_toan_online.sql`, `10_thanh_toan_online.sql`, `11_ve_da_xuat.sql` rồi nạp lại `02b_chi_tiet_phieu_dat.sql`, `03_khach_vang_lai_va_han_muc.sql`, `04_lap_phieu_giu_ghe.sql`, `05_don_dep_giu_cho_het_han.sql`, `07_them_mon_kem_ve_online.sql` và `08_huy_phieu_online.sql` trước khi chạy API F3.
 

@@ -1,65 +1,14 @@
 import assert from 'node:assert/strict';
-import { execFileSync } from 'node:child_process';
-import { fileURLToPath } from 'node:url';
 import { randomUUID } from 'node:crypto';
-import { readFileSync } from 'node:fs';
-import { after, before, test } from 'node:test';
+import { before, test } from 'node:test';
 import { setTimeout as delay } from 'node:timers/promises';
-import { readJson, request, runSql } from '../DichVu/test-support.mjs';
+import { readJson, request } from '../DichVu/test-support.mjs';
+import { charges, loginStaff, setupCheckout, sql, waitUntil } from './online-payment-support.mjs';
 
-const sql = text => runSql('SET ANSI_NULLS ON; SET QUOTED_IDENTIFIER ON; SET NOCOUNT ON; SET XACT_ABORT ON; SET LOCK_TIMEOUT 5000;\n' + text);
-const fixture = name => readFileSync(new URL(name, import.meta.url), 'utf8');
-const installed = [];
-let show, cinema, product, member, demoExpiry;
-const cookies = response => response.headers.getSetCookie().map(x => x.split(';')[0]).join('; ');
-
-function charges(booking) {
-  assert.match(process.env.COMPOSE_PROJECT_NAME ?? '', /^cinemax-ci-[a-z0-9-]+$/);
-  const raw = execFileSync('docker', ['compose', 'exec', '-T', 'api', 'cat',
-    '/app/App_Data/cong-thanh-toan-gia-lap/giao-dich.json'], {
-    cwd: fileURLToPath(new URL('../../../../../', import.meta.url)), encoding: 'utf8', timeout: 30_000,
-  });
-  return JSON.parse(raw).filter(row => row.MaHoaDon === booking.maHoaDon);
-}
-
-async function loginCashier() {
-  const name = sql(`DECLARE @Rap INT=${cinema};\n` + fixture('./online-cashier.fixture.sql'));
-  const login = await request('/api/auth/nhan-vien/login', {
-    body: { tenDangNhap: name, matKhau: 'CineMax@123' },
-  });
-  await readJson(login, 200);
-  return cookies(login);
-}
-
+let show, cinema, product, popcorn, combo, member, demoExpiry, book;
 before(async () => {
-  // Phòng riêng để các lượt bán thật của F3 không dùng hết ghế của fixture F2.
-  const room = 'Phòng CI F3 ' + randomUUID().slice(0, 8);
-  [show, , cinema, product] = sql(fixture('./booking-concessions.fixture.sql')
-    .replaceAll('Phòng CI MonKem', room)).split('|').map(Number);
-  for (const batch of fixture('./payment-contracts.fixture.sql').split(/^GO\s*$/im)) {
-    const name = batch.match(/CREATE PROCEDURE ([\w.]+)/)?.[1];
-    if (!name || sql(`SELECT IIF(OBJECT_ID(N'${name}',N'P') IS NULL,0,1);`) === '1') continue;
-    sql('GO\n' + batch);
-    installed.push(name);
-  }
-  const auth = await request('/api/auth/khach-hang/login', { body: { tenDangNhap:'ci.f2.01', matKhau:'CineMax@123' } });
-  await readJson(auth, 200);
-  member = cookies(auth);
-  demoExpiry = (await readJson(await request('/api/datve/ping'), 200)).moPhongHetHan;
+  ({ show, cinema, product, popcorn, combo, member, demoExpiry, book } = await setupCheckout());
 });
-after(() => { for (const name of installed) sql('DROP PROCEDURE ' + name); });
-
-async function book(isMember, saveGuest = true) {
-  const seat = Number(sql(`SELECT TOP(1) MaGhe FROM dbo.TRANG_THAI_GHE WHERE MaSuatChieu=${show} AND TrangThaiGhe=0 ORDER BY MaGhe DESC;`));
-  const res = await request('/api/datve/phieu', { cookie:isMember ? member : undefined,
-    body:{ maSuatChieu:show,danhSachMaGhe:[seat],yeuCauDangNhap:isMember } });
-  const booking = (await readJson(res,200)).phieuDat;
-  const cookie = isMember ? member : cookies(res);
-  const path = '/api/datve/phieu/' + booking.maDatVe;
-  if (!isMember && saveGuest) await readJson(await request(path+'/khach-vang-lai',{method:'PUT',cookie,
-    body:{hoTenKhachVangLai:'QA F3',dienThoaiKhachVangLai:'0931888119'}}),200);
-  return {booking,cookie,path,seat};
-}
 const stock = () => sql(`SELECT SoLuongTon FROM dbo.TON_KHO WHERE MaCumRap=${cinema} AND MaSanPham=${product};`);
 
 test('khi có đủ SP, thu Online và chốt vé tại quầy đều đòi hỏi lưu khách trước', async () => {
@@ -136,7 +85,7 @@ test('vãng lai thanh toán hoặc hủy cùng lúc, kết quả cuối đồng 
 
 test('P1 TV4: Online đã thu nhưng chốt lỗi, chặn quầy và hủy, hết hạn chỉ hoàn một lần', async () => {
   const { booking, cookie, path, seat } = await book(false);
-  const cashier = await loginCashier();
+  const cashier = await loginStaff(cinema);
   const body = { phuongThuc: 'QR', maYeuCau: randomUUID() };
   const pay = () => request(path + '/thanh-toan', { cookie, body });
   const beforeStock = Number(stock());
@@ -186,12 +135,8 @@ test('P1 TV4: Online đã thu nhưng chốt lỗi, chặn quầy và hủy, hế
     }
     // F2 thu hồi phiên vãng lai. Chỉ job backend được phép phục hồi bằng biên nhận cổng.
     assert.equal((await pay()).status, 403);
-    const deadline = Date.now() + 85_000;
-    let receipts = charges(booking);
-    while (!receipts[0]?.DaXuLyXong && Date.now() < deadline) {
-      await delay(2000);
-      receipts = charges(booking);
-    }
+    await waitUntil(() => charges(booking)[0]?.DaXuLyXong, 85_000, 'Job chưa tiếp nhận hoàn trễ', 2000);
+    const receipts = charges(booking);
     assert.equal(receipts.length, 1);
     const [receipt] = receipts;
     assert.equal(receipt.DaXuLyXong, true);
@@ -210,92 +155,74 @@ test('P1 TV4: Online đã thu nhưng chốt lỗi, chặn quầy và hủy, hế
   } finally {sql(`UPDATE dbo.PHONG_CHIEU SET TrangThai=N'${old.replaceAll("'","''")}' WHERE MaPhong=${room};`);}
 });
 
-// Chỉ thay đổi SP mô phỏng do chính suite này cài trên Docker CI.
-const mealProcedure = 'dv.sp_ChotDonMonKemVeOnline';
-function configureMealFixture(step = '') {
-  assert.ok(installed.includes(mealProcedure));
-  const batch = fixture('./payment-contracts.fixture.sql').split(/^GO\s*$/im)
-    .find(part => part.includes('CREATE PROCEDURE ' + mealProcedure));
-  sql('GO\n' + batch.replace('CREATE PROCEDURE', 'ALTER PROCEDURE')
-    .replace('SET NOCOUNT ON;', 'SET NOCOUNT ON;\n' + step));
-}
+test('TV4 · vé kèm món lẻ và combo, giao tại rạp và phát lại không thu hay trừ kho lần hai', async () => {
+  const { booking, cookie, path, seat } = await book(false, false);
+  const staff = await loginStaff(cinema, true);
+  const invoice = booking.maHoaDon;
+  const delivery = '/api/dichvu/hoa-don/' + invoice + '/giao-mon';
+  const stockPair = () => sql(`SELECT CONCAT(
+    MAX(CASE WHEN MaSanPham=${product} THEN SoLuongTon END), '|',
+    MAX(CASE WHEN MaSanPham=${popcorn} THEN SoLuongTon END))
+    FROM dbo.TON_KHO WHERE MaCumRap=${cinema};`).split('|').map(Number);
+  const [drinks, corn] = stockPair();
+  const order = (await readJson(await request(path + '/dich-vu', { cookie, body: {
+    danhSachMon: [{ maSanPham: product, soLuong: 1 }, { maCombo: combo, soLuong: 1 }],
+  } }), 200)).phieuDat;
+  const id = order.donDichVu.maDonHang;
+  const movements = () => sql(`SELECT CONCAT(COUNT(*),'|',
+    SUM(CASE WHEN b.MaSanPham=${product} THEN b.SoLuong ELSE 0 END),'|',
+    SUM(CASE WHEN b.MaSanPham=${popcorn} THEN b.SoLuong ELSE 0 END),'|',
+    SUM(CASE WHEN b.LoaiBienDong<>N'Bán' THEN 1 ELSE 0 END))
+    FROM dbo.BIEN_DONG_KHO b JOIN dbo.CHI_TIET_DON_HANG c ON c.MaChiTiet=b.MaChiTiet
+    WHERE c.MaDonHang=${id};`);
+  const sold = movements();
+  assert.deepEqual(sold.split('|').slice(1), ['3', '1', '0']);
+  assert.deepEqual(stockPair(), [drinks - 3, corn - 1]);
+  assert.equal(order.donDichVu.danhSachMon.length, 2);
+  const saved = (await readJson(await request(path + '/khach-vang-lai', { method: 'PUT', cookie,
+    body: { hoTenKhachVangLai: 'QA TV4', dienThoaiKhachVangLai: '0931888125' },
+  }), 200)).phieuDat;
+  assert.ok(saved.maKhachHang > 0);
+  assert.equal(sql(`SELECT MaKhachHang FROM dbo.DON_HANG_DICH_VU WHERE MaDonHang=${id};`), String(saved.maKhachHang));
+  assert.equal((await request(delivery, { cookie: staff, method: 'POST' })).status, 409);
 
-async function snackBooking() {
-  const item = await book(false);
-  await readJson(await request(item.path + '/dich-vu', {
-    cookie: item.cookie, body: { danhSachMon: [{ maSanPham: product, soLuong: 1 }] },
-  }), 200);
-  return { ...item, body: { phuongThuc: 'QR', maYeuCau: randomUUID() } };
-}
+  const body = { phuongThuc: 'Ví điện tử', maYeuCau: randomUUID() };
+  const pay = () => request(path + '/thanh-toan', { cookie, body });
+  const paid = await readJson(await pay(), 200);
+  assert.equal(paid.maKetQua, 'OK');
+  assert.equal(paid.phieuDat.thanhToan.soTien, booking.tongThanhToan + order.donDichVu.tongTien);
+  assert.equal(paid.phieuDat.donDichVu.trangThai, 'Đã thanh toán');
+  assert.equal(paid.phieuDat.danhSachVe[0].trangThai, 'Đã xuất');
+  const maVe = paid.phieuDat.danhSachVe[0].maVe;
+  assert.ok(maVe > 0);
+  const retryMeal = () => sql(`BEGIN TRANSACTION;
+    DECLARE @k VARCHAR(32);
+    EXEC dv.sp_ChotDonMonKemVeOnline @MaHoaDon=${invoice}, @MaKetQua=@k OUTPUT;
+    SELECT CONCAT(@k,'|',@@TRANCOUNT,'|',TrangThai) FROM dbo.DON_HANG_DICH_VU WHERE MaDonHang=${id};
+    COMMIT;`);
+  assert.equal(retryMeal(), 'OK|1|Đã thanh toán');
+  const view = () => request(delivery, { cookie: staff });
+  const waiting = await readJson(await view(), 200);
+  assert.equal(waiting.maDonHang, id);
+  assert.equal(waiting.thoiDiemGiao, null);
+  assert.equal(waiting.cacDong.find(line => !line.laCombo).soLuong, 1);
+  assert.deepEqual(waiting.cacDong.find(line => line.laCombo).thanhPhan.map(row => row.soLuong).sort(), [1, 2]);
 
-async function waitUntil(check, timeout, message, interval = 250) {
-  const deadline = Date.now() + timeout;
-  while (!check()) {
-    if (Date.now() > deadline) assert.fail(message);
-    await delay(interval);
-  }
-}
-
-test('đóng kết nối HTTP khi đang chốt món vẫn commit SQL và xác nhận cổng', async t => {
-  if (!installed.includes(mealProcedure)) return t.skip('Không can thiệp SP thật của TV4');
-  const { booking, path, cookie, body } = await snackBooking();
-  const controller = new AbortController();
-  const count = hint => sql(`SELECT COUNT(*) FROM dbo.THANH_TOAN ${hint} WHERE MaHoaDon=${booking.maHoaDon};`);
-  configureMealFixture("WAITFOR DELAY '00:00:04';");
-  try {
-    const response = fetch(new URL(path + '/thanh-toan', process.env.CINEMAX_TEST_API ?? 'http://127.0.0.1:5090'), {
-      method: 'POST', headers: { cookie, 'content-type': 'application/json' },
-      body: JSON.stringify(body), signal: controller.signal,
-    }).then(r => r.status, err => err.name);
-    // Chỉ dùng đọc bẩn trong test để ngắt HTTP sau khi ghi thu và trước commit.
-    await waitUntil(() => count('WITH (READUNCOMMITTED)') === '1', 8000, 'Chưa vào bước chốt');
-    assert.equal(charges(booking)[0].DaXuLyXong, false);
-    controller.abort();
-    assert.equal(await response, 'AbortError');
-    await waitUntil(() => charges(booking)[0]?.DaXuLyXong, 10_000, 'Đóng tab làm mất bước chốt');
-    assert.equal(count(''), '1');
-    assert.equal(charges(booking)[0].KetQuaXuLy, 'OK');
-  } finally {
-    controller.abort();
-    configureMealFixture();
-  }
-  const replay = await readJson(await request(path + '/thanh-toan', { cookie, body }), 200);
+  const deliver = () => request(delivery, { cookie: staff, body: { maVe } });
+  const delivered = await readJson(await deliver(), 200);
+  assert.equal(delivered.trangThai, 'Đã giao');
+  assert.ok(delivered.thoiDiemGiao);
+  await delay(1100);
+  assert.equal(retryMeal(), 'OK|1|Đã giao');
+  const replay = await readJson(await pay(), 200);
   assert.equal(replay.maKetQua, 'DA_GHI_NHAN');
-  assert.equal(replay.phieuDat.donDichVu.trangThai, 'Đã thanh toán');
-  assert.equal(replay.phieuDat.danhSachVe[0].trangThai, 'Đã xuất');
+  assert.equal(replay.maThanhToan, paid.maThanhToan);
+  assert.equal(replay.phieuDat.donDichVu.trangThai, 'Đã giao');
+  assert.ok([200, 409].includes((await deliver()).status));
+  assert.equal((await readJson(await view(), 200)).thoiDiemGiao, delivered.thoiDiemGiao);
+  assert.equal(sql(`SELECT COUNT(*) FROM dbo.THANH_TOAN WHERE MaHoaDon=${invoice};`), '1');
+  assert.equal(sql(`SELECT TrangThaiGhe FROM dbo.TRANG_THAI_GHE WHERE MaSuatChieu=${show} AND MaGhe=${seat};`), '2');
   assert.equal(charges(booking).length, 1);
-  assert.equal(count(''), '1');
-});
-
-test('job ghi log khi giao dịch đầu lỗi SQL, vẫn chốt giao dịch sau trong cùng lượt', async t => {
-  if (!installed.includes(mealProcedure)) return t.skip('Không can thiệp SP thật của TV4');
-  const first = await snackBooking();
-  const next = await snackBooking();
-  const pay = ({ path, cookie, body }) => request(path + '/thanh-toan', { cookie, body });
-  configureMealFixture("SET @MaKetQua = 'THU_LAI'; RETURN;");
-  try {
-    for (const item of [first, next]) {
-      assert.equal((await readJson(await pay(item), 409)).maKetQua, 'THU_LAI');
-      assert.equal(charges(item.booking)[0].DaXuLyXong, false);
-    }
-    const [pending] = charges(first.booking);
-    configureMealFixture(`IF @MaHoaDon = ${first.booking.maHoaDon} THROW 51943, N'CI lỗi chốt món', 1;`);
-    await waitUntil(() => charges(next.booking)[0]?.DaXuLyXong, 85_000, 'Giao dịch sau bị chặn', 2000);
-    assert.equal(charges(first.booking)[0].DaXuLyXong, false);
-    assert.equal(charges(next.booking)[0].KetQuaXuLy, 'OK');
-    assert.equal(sql(`SELECT COUNT(*) FROM dbo.THANH_TOAN WHERE MaHoaDon=${first.booking.maHoaDon};`), '0');
-    assert.equal(sql(`SELECT COUNT(*) FROM dbo.THANH_TOAN WHERE MaHoaDon=${next.booking.maHoaDon};`), '1');
-    const logs = execFileSync('docker', ['compose', 'logs', '--no-color', '--tail', '400', 'api'], {
-      cwd: fileURLToPath(new URL('../../../../../', import.meta.url)), encoding: 'utf8', timeout: 30_000,
-    });
-    assert.ok(logs.includes(pending.MaGiaoDich), 'Thiếu log kèm mã giao dịch lỗi');
-  } finally {
-    configureMealFixture();
-  }
-  assert.equal((await readJson(await pay(first), 200)).maKetQua, 'OK');
-  assert.equal((await readJson(await pay(next), 200)).maKetQua, 'DA_GHI_NHAN');
-  for (const item of [first, next]) {
-    assert.equal(charges(item.booking).length, 1);
-    assert.equal(charges(item.booking)[0].DaXuLyXong, true);
-  }
+  assert.equal(movements(), sold);
+  assert.deepEqual(stockPair(), [drinks - 3, corn - 1]);
 });

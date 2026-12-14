@@ -20,7 +20,7 @@ BEGIN
 
     IF @MaHoaDon IS NULL OR @NgayLap IS NULL OR NULLIF(@MaGiaoDich, '') IS NULL OR @SoTien IS NULL OR @SoTien <= 0 RETURN;
     DECLARE @trangThai NVARCHAR(30), @han DATETIME2(0), @suat INT, @tong DECIMAL(18,2),
-            @soGhe INT, @soSuat INT, @ghiNhan VARCHAR(32), @coMon BIT, @hienTai DATETIME2(7);
+            @soGhe INT, @soSuat INT, @ghiNhan VARCHAR(32), @chotMon VARCHAR(32), @hienTai DATETIME2(7);
     DECLARE @ghe rap.DanhSachGheGiu;
 
     BEGIN TRY
@@ -67,15 +67,15 @@ BEGIN
                     IF @soGhe = 0 OR @soSuat <> 1 SET @MaKetQua = 'VE_KHONG_HOP_LE';
                     ELSE EXEC rap.sp_BanGhe @suat, @ghe, @MaKetQua OUTPUT, @TraVeResultSet = 0;
                 END;
-                IF @MaKetQua = 'OK'
+                -- TV4 chỉ đổi trạng thái món. Giao tác của F3 quyết định commit hoặc rollback.
+                IF @MaKetQua = 'OK' AND EXISTS (
+                    SELECT 1 FROM dbo.DON_HANG_DICH_VU WITH (UPDLOCK, HOLDLOCK) WHERE MaHoaDon = @MaHoaDon)
                 BEGIN
-                    SET @coMon = CASE WHEN EXISTS (SELECT 1 FROM dbo.DON_HANG_DICH_VU WHERE MaHoaDon = @MaHoaDon) THEN 1 ELSE 0 END;
-                    IF @coMon = 1
-                        BEGIN
-                            EXEC dv.sp_ChotDonMonKemVeOnline @MaHoaDon = @MaHoaDon, @MaKetQua = @MaKetQua OUTPUT;
-                            IF NOT EXISTS (SELECT 1 FROM dbo.DON_HANG_DICH_VU WHERE MaHoaDon = @MaHoaDon AND TrangThai = N'Đã thanh toán')
-                                SET @MaKetQua = 'DON_MON_CHUA_CHOT';
-                        END;
+                    EXEC dv.sp_ChotDonMonKemVeOnline @MaHoaDon = @MaHoaDon, @MaKetQua = @chotMon OUTPUT;
+                    IF ISNULL(@chotMon, '') <> 'OK' OR NOT EXISTS (
+                        SELECT 1 FROM dbo.DON_HANG_DICH_VU
+                        WHERE MaHoaDon = @MaHoaDon AND TrangThai IN (N'Đã thanh toán', N'Đã giao'))
+                        SET @MaKetQua = 'DON_MON_CHUA_CHOT';
                 END;
             END;
         END;
