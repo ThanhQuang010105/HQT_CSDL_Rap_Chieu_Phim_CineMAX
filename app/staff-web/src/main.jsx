@@ -5,6 +5,8 @@ import LoginForm from './components/LoginForm';
 import Card from './components/Card';
 import AlertDialog from './components/ui/AlertDialog';
 import ConfirmDialog from './components/ui/ConfirmDialog';
+import Toast from './components/ui/Toast';
+import { passwordChangedEvent } from './components/ChangePasswordDialog';
 import AppShell from './layout/AppShell';
 import { ROLES, homeOf } from './layout/roles';
 import DemoPanel from './pages/demo/DemoPanel';
@@ -49,6 +51,7 @@ function App() {
   const [user, setUser] = useState(undefined); // undefined: đang kiểm tra phiên, null: chưa đăng nhập
   const [sessionError, setSessionError] = useState(false);
   const [sessionExpired, setSessionExpired] = useState(false);
+  const [passwordNotice, setPasswordNotice] = useState('');
   const [logoutState, setLogoutState] = useState('idle');
   const [yeuCauRoiTrang, setYeuCauRoiTrang] = useState(null);
   const docBanNhap = useRef(null);
@@ -68,6 +71,18 @@ function App() {
   const Page = page?.component;
 
   useEffect(() => { getMe().then(setUser).catch(() => setSessionError(true)); }, []);
+  useEffect(() => {
+    const changed = () => {
+      setUser(null);
+      setSessionExpired(false);
+      setYeuCauRoiTrang(null);
+      docBanNhap.current = null;
+      location.hash = '';
+      setPasswordNotice('Đã đổi mật khẩu. Vui lòng đăng nhập lại.');
+    };
+    window.addEventListener(passwordChangedEvent, changed);
+    return () => window.removeEventListener(passwordChangedEvent, changed);
+  }, []);
   useEffect(() => {
     const hetPhien = () => setSessionExpired(true);
     window.addEventListener(staffSessionExpiredEvent, hetPhien);
@@ -123,7 +138,8 @@ function App() {
         <a href="#" className="mt-6 inline-block text-brand">Về trang đăng nhập</a>
       </main>;
     }
-    return <LoginForm onSuccess={handleLogin} />;
+    return <><LoginForm onSuccess={handleLogin} />
+      <Toast message={passwordNotice} onDismiss={() => setPasswordNotice('')} /></>;
   }
 
   if (logoutState !== 'idle') {

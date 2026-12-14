@@ -1,7 +1,8 @@
 import React, { useState } from 'react';
 import { createPortal } from 'react-dom';
-import { LogOut, PanelLeftClose, PanelLeftOpen, X } from 'lucide-react';
+import { PanelLeftClose, PanelLeftOpen, X } from 'lucide-react';
 import Tooltip from '../components/ui/Tooltip';
+import ProfileMenu from './ProfileMenu';
 import { menuOf } from './roles';
 import { sidebarIcons } from './sidebarIcons';
 
@@ -11,15 +12,9 @@ const iconStyle = 'h-5 w-5 shrink-0';
 const iconProps = { strokeWidth: 1.75, 'aria-hidden': true };
 const iconButton = 'grid h-11 w-11 shrink-0 place-items-center text-sidebar-icon hover:bg-sidebar-active hover:text-white ' + interaction;
 
-function initials(hoTen) {
-  const words = hoTen.normalize('NFC').trim().split(/\s+/).filter(Boolean);
-  return words.slice(-2).map(w => Array.from(w)[0]).join('').toUpperCase() || '?';
-}
-
 export default function Sidebar({ user, role, route, collapsed = false, onToggle, onClose, onLogout, onNavigate }) {
   const [hint, setHint] = useState(null);
   const mobile = !!onClose;
-  const profile = [user.hoTen, user.tenVaiTro].filter(Boolean).join(' · ');
   const ToggleIcon = mobile ? X : collapsed ? PanelLeftOpen : PanelLeftClose;
   const toggleLabel = mobile ? 'Đóng menu' : collapsed ? 'Mở rộng sidebar' : 'Thu gọn sidebar';
   const itemLayout = 'flex h-11 items-center py-1 text-sm font-medium leading-tight ' +
@@ -73,22 +68,7 @@ export default function Sidebar({ user, role, route, collapsed = false, onToggle
     </nav>
     <div className={'shrink-0 px-3 pb-4 pt-3 ' + (collapsed ? '' : 'sm:pb-6')}>
       <div className="border-t border-navy-line pt-3">
-        <div className={'flex min-h-11 items-center ' + (collapsed ? 'justify-center rounded-lg ' + focusRing : 'gap-3 px-3')}
-          tabIndex={collapsed ? 0 : undefined} role={collapsed ? 'group' : undefined}
-          aria-label={collapsed ? profile : undefined} {...hintEvents(profile)}>
-          <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-sidebar-active text-xs font-semibold text-white"
-            aria-hidden="true">{initials(user.hoTen)}</span>
-          {!collapsed && <div className="min-w-0 leading-tight">
-            <p className="truncate text-[13px] font-semibold text-white" title={user.hoTen}>{user.hoTen}</p>
-            <p className="mt-1 truncate text-[13px]" title={user.tenVaiTro}>{user.tenVaiTro}</p>
-          </div>}
-        </div>
-        <button type="button" onClick={onLogout} aria-label={collapsed ? 'Đăng xuất' : undefined}
-          {...hintEvents('Đăng xuất')}
-          className={itemLayout + ' mt-1 w-full ' + interaction + ' ' + inactive}>
-          <LogOut className={iconStyle + ' text-sidebar-icon'} {...iconProps} />
-          {!collapsed && <span>Đăng xuất</span>}
-        </button>
+        <ProfileMenu user={user} collapsed={collapsed} onLogout={onLogout} />
       </div>
     </div>
     {hint && createPortal(
