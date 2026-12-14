@@ -8,9 +8,9 @@ import UuDai from './UuDai';
 import NhanSu from './NhanSu';
 import Banner from './Banner';
 export default [
-  { id: 'quan-ly/banner', title: 'Banner', component: Banner, hidePageHeading: true },
   { id: 'quan-ly/lich-chieu', title: 'Lịch chiếu', component: LichChieu, hidePageHeading: true },
   { id: 'quan-ly/uu-dai', title: 'Ưu đãi', component: UuDai, hidePageHeading: true, headerTitle: 'Quản lý ưu đãi' },
+  { id: 'quan-ly/banner', title: 'Banner', component: Banner, hidePageHeading: true },
   { id: 'quan-ly/quan-ly-dich-vu', title: 'Danh mục', component: DanhMuc,
     hidePageHeading: true, headerTitle: 'Quản lý danh mục', stickyHeader: true },
   { id: 'quan-ly/ton-kho', title: 'Kho', component: Kho, hidePageHeading: true, headerTitle: 'Quản lý kho', stickyHeader: true },
