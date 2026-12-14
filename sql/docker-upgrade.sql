@@ -27,6 +27,7 @@ GO
 :r /sql/00_contracts/09_banner.sql
 :r /sql/00_contracts/10_thong_tin_banner.sql
 :r /sql/00_contracts/03_thu_tuc_tep_anh.sql
+:r /sql/dv/20_chot_mon_kem_ve_online.sql
 :r /sql/00_contracts/11_quan_ly_banner.sql
 
 COMMIT TRANSACTION;
