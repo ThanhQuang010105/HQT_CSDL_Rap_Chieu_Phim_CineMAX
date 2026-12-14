@@ -1,6 +1,6 @@
 # Chốt đơn món kèm vé Online — TV4
 
-Cài sql/dv/20_chot_mon_kem_ve_online.sql trên DB hiện có. Database mới dùng docker-init.sql.
+Docker cài [thủ tục chốt món](../sql/dv/20_chot_mon_kem_ve_online.sql) qua `docker-upgrade.sql` khi tạo database mới hoặc khởi động với volume đang dùng. Với database cài thủ công, chạy trực tiếp script thủ tục trên database `CineMaxDB`.
 
 Đầu vào: @MaHoaDon INT, @MaKetQua VARCHAR(32) OUTPUT.
 Caller phải mở giao tác và gọi sau khi hóa đơn, khoản thanh toán, DAT_VE đã chốt thành công.
