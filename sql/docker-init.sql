@@ -50,7 +50,6 @@ GO
 :r /sql/dv/02_phieu_dich_vu.sql
 :r /sql/dv/03_danh_muc_tai_quay.sql
 :r /sql/dv/04_thanh_toan_va_giao_mon.sql
-:r /sql/dv/20_chot_mon_kem_ve_online.sql
 :r /sql/datve/06_danh_muc_mon_online.sql
 :r /sql/datve/07_them_mon_kem_ve_online.sql
 :r /sql/datve/08_huy_phieu_online.sql
