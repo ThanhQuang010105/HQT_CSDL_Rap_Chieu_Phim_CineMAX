@@ -14,7 +14,7 @@ public sealed partial class TepAnhService(TepAnhRepository repository, KhoAnhR2 
     private const string LoaiMimeLuu = "image/webp";
 
     public async Task<KetQuaTaiAnh> TaiAnhAsync(
-        LoaiDoiTuongAnh loai, int ma, IFormFile? tep, CancellationToken cancellationToken)
+        LoaiDoiTuongAnh loai, int ma, IFormFile? tep, CancellationToken cancellationToken, BannerRequest? banner = null)
     {
         if (tep is null || tep.Length == 0) return new(MaKetQuaTaiAnh.ThieuTep);
         if (tep.Length > GioiHanTep) return new(MaKetQuaTaiAnh.TepQuaLon);
@@ -60,6 +60,7 @@ public sealed partial class TepAnhService(TepAnhRepository repository, KhoAnhR2 
             LoaiDoiTuongAnh.SanPham => "dich-vu/san-pham",
             LoaiDoiTuongAnh.Combo => "dich-vu/combo",
             LoaiDoiTuongAnh.Phim => "phim/poster",
+            LoaiDoiTuongAnh.Banner => "banner",
             _ => throw new ArgumentOutOfRangeException(nameof(loai))
         };
         var objectKey = $"{thuMuc}/{ma}/{Guid.NewGuid():N}.webp";
@@ -84,7 +85,7 @@ public sealed partial class TepAnhService(TepAnhRepository repository, KhoAnhR2 
 
         try
         {
-            var maAnh = await repository.GhiVaGanAnhAsync(loai, ma, metadata, cancellationToken);
+            var maAnh = await repository.GhiVaGanAnhAsync(loai, ma, metadata, cancellationToken, banner);
             if (maAnh is null)
             {
                 await ThuXoaAnhAsync(objectKey);
