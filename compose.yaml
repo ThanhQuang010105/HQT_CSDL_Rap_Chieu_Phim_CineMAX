@@ -32,13 +32,15 @@ services:
     command:
       - |
         sqlcmd=/opt/mssql-tools18/bin/sqlcmd
-        ddl_status=$$("$$sqlcmd" -S db -U sa -d master -C -b -h -1 -W -Q "SET NOCOUNT ON; SELECT CASE WHEN OBJECT_ID(N'CineMaxDB.dv.sp_KiemTraPhienNhanVien', N'P') IS NULL THEN 0 ELSE 1 END;")
-        if [ "$$ddl_status" = "1" ]; then
-          echo "CineMaxDB is already initialized."
-          exit 0
-        fi
         "$$sqlcmd" -S db -U sa -d master -C -b -f 65001 -i /sql/00_contracts/00_create_database.sql
-        "$$sqlcmd" -S db -U sa -d CineMaxDB -C -b -f 65001 -i /sql/docker-init.sql
+        has_tables=$$("$$sqlcmd" -S db -U sa -d CineMaxDB -C -b -h -1 -W -Q "SET NOCOUNT ON; SELECT CASE WHEN EXISTS (SELECT 1 FROM sys.tables WHERE is_ms_shipped = 0) THEN 1 ELSE 0 END;")
+        case "$$has_tables" in
+          0) script=docker-init.sql ;;
+          1) script=docker-upgrade.sql ;;
+          *) echo "Could not determine CineMaxDB initialization status." >&2; exit 1 ;;
+        esac
+        echo "CineMaxDB: applying $$script."
+        "$$sqlcmd" -S db -U sa -d CineMaxDB -C -b -f 65001 -i "/sql/$$script"
 
   api:
     build:

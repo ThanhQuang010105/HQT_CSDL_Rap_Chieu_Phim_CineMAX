@@ -1,18 +1,13 @@
-import React, { useEffect, useState } from 'react';
-import Icon from '../components/Icon';
+import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { Menu } from 'lucide-react';
+import Sidebar from './Sidebar';
 import { HeaderActionsContext } from './HeaderActions';
-import { menuOf, homeOf } from './roles';
+import { homeOf } from './roles';
 
 /* ---------- Tiện ích hiển thị ---------- */
 const THU = ['Chủ Nhật', 'Thứ Hai', 'Thứ Ba', 'Thứ Tư', 'Thứ Năm', 'Thứ Sáu', 'Thứ Bảy'];
 const two = n => String(n).padStart(2, '0');
 export const formatNgay = d => `${THU[d.getDay()]}, ${two(d.getDate())}/${two(d.getMonth() + 1)}/${d.getFullYear()}`;
-
-// Chữ viết tắt trong avatar: chữ cái đầu của hai từ cuối (tên đệm + tên), vd "Nguyễn Minh Anh" -> "MA".
-export function initials(hoTen) {
-  const words = hoTen.normalize('NFC').trim().split(/\s+/).filter(Boolean);
-  return words.slice(-2).map(w => Array.from(w)[0]).join('').toUpperCase() || '?';
-}
 
 function useToday() {
   const [now, setNow] = useState(() => new Date());
@@ -23,74 +18,76 @@ function useToday() {
   return now;
 }
 
-/* ---------- Sidebar ---------- */
-function Logo() {
-  return <img src="/cinemax-logo.svg" alt="CineMax" width="160" height="30"
-    className="block h-auto w-full max-w-[160px]" />;
+const sidebarPreference = 'cinemax.staff.sidebar.collapsed';
+
+function readSidebarPreference() {
+  try { return localStorage.getItem(sidebarPreference) === 'true'; }
+  catch { return false; }
 }
 
-function Sidebar({ user, role, route, onLogout, onNavigate }) {
-  return <aside className="staff-sidebar flex h-full w-[208px] flex-col bg-navy text-navy-text">
-    <div className="px-6 pt-[26px]"><Logo /></div>
+function MobileMenu({ onClose, children }) {
+  const ref = useRef(null);
+  useLayoutEffect(() => {
+    const dialog = ref.current;
+    dialog.showModal();
+    return () => dialog.close();
+  }, []);
 
-    <p className="px-6 pb-3 pt-8 text-[11px] font-medium uppercase tracking-[0.06em]">{role.section}</p>
-
-    <nav aria-label={role.section} className="flex flex-col gap-1 px-3">
-      {menuOf(role).map(item => {
-        const active = item.id === route;
-        return <a key={item.id} href={'#' + item.id} onClick={event => onNavigate(event, item.id)} aria-current={active ? 'page' : undefined}
-          className={'flex min-h-11 items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium leading-tight transition-colors hover:bg-navy-active hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-navy-accent '
-            + (active ? 'bg-navy-active text-white' : '')}>
-          <Icon name={item.icon} className={'staff-nav-icon h-[18px] w-[18px]' + (active ? ' text-gold' : '')} />
-          <span>{item.title}</span>
-        </a>;
-      })}
-    </nav>
-
-    <div className="mt-auto px-6 pb-6">
-      <div className="border-t border-navy-line pt-4">
-        <div className="flex items-center gap-[10px]">
-          <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-navy-active text-xs font-semibold text-white" aria-hidden="true">{initials(user.hoTen)}</span>
-          <div className="min-w-0 leading-tight">
-            <p className="break-words text-[13px] font-semibold text-white">{user.hoTen}</p>
-            <p className="mt-[3px] truncate text-[13px]">{user.tenVaiTro}</p>
-          </div>
-        </div>
-        <button type="button" onClick={onLogout}
-          className="-ml-2 mt-3 flex min-h-9 items-center gap-2 rounded-lg px-2 text-[13px] font-medium transition-colors hover:bg-navy-active hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-navy-accent">
-          <Icon name="logout" className="h-4 w-4" />Đăng xuất
-        </button>
-      </div>
-    </div>
-  </aside>;
+  return <dialog id="staff-mobile-menu" ref={ref} aria-label="Menu nhân viên"
+    className="staff-mobile-menu fixed inset-y-0 left-0 right-auto m-0 h-[100dvh] max-h-none max-w-none overflow-hidden bg-navy p-0 backdrop:bg-ink/40"
+    onCancel={event => { event.preventDefault(); onClose(); }}
+    onClick={event => { if (event.target === event.currentTarget) onClose(); }}>
+    {children}
+  </dialog>;
 }
 
 /* ---------- Header + khung nội dung ---------- */
 export default function AppShell({ user, role, route, title, hidePageHeading, headerTitle, stickyHeader, onLogout, onNavigate, children }) {
-  const [open, setOpen] = useState(false);
+  const [openRoute, setOpenRoute] = useState(null);
+  const [collapsed, setCollapsed] = useState(readSidebarPreference);
+  if (openRoute !== null && openRoute !== route) setOpenRoute(null);
+  const open = openRoute === route;
+  const close = () => setOpenRoute(null);
+  useEffect(() => {
+    const desktop = window.matchMedia('(min-width: 768px)');
+    const closeOnDesktop = event => { if (event.matches) setOpenRoute(null); };
+    desktop.addEventListener('change', closeOnDesktop);
+    return () => desktop.removeEventListener('change', closeOnDesktop);
+  }, []);
+
+  function toggleSidebar() {
+    const next = !collapsed;
+    setCollapsed(next);
+    try { localStorage.setItem(sidebarPreference, String(next)); }
+    catch { /* The sidebar still works when storage is blocked. */ }
+  }
   const [headerActions, setHeaderActions] = useState(null);
   const now = useToday();
-  const close = () => setOpen(false);
-  useEffect(close, [route]);
 
   const tenRap = role.showCumRap && user.tenCumRap ? user.tenCumRap : 'CineMax';
 
   return <div className="staff-shell flex min-h-screen">
-    {/* Sidebar cố định từ màn hình md; nhỏ hơn thì trượt ra khi bấm nút menu */}
-    <div className={'fixed inset-y-0 left-0 z-30 transition-transform md:sticky md:top-0 md:h-screen md:translate-x-0 md:shrink-0 ' + (open ? 'translate-x-0' : '-translate-x-full')}>
-      <Sidebar user={user} role={role} route={route} onLogout={onLogout} onNavigate={(event, id) => {
-        onNavigate(event, id);
-        if (id === route) close();
-      }} />
+    <div className={'sticky top-0 hidden h-dvh shrink-0 overflow-hidden motion-safe:transition-[width] motion-safe:duration-200 md:block ' +
+      (collapsed ? 'w-[72px]' : 'w-[216px]')}>
+      <Sidebar user={user} role={role} route={route} collapsed={collapsed}
+        onToggle={toggleSidebar} onLogout={onLogout} onNavigate={onNavigate} />
     </div>
-    {open && <div className="fixed inset-0 z-20 bg-ink/40 md:hidden" onClick={close} aria-hidden="true" />}
+    {open && <MobileMenu onClose={close}>
+      <Sidebar user={user} role={role} route={route} onClose={close} onLogout={() => { close(); onLogout(); }} onNavigate={(event, id) => {
+        onNavigate(event, id);
+        if (event.defaultPrevented) close();
+      }} />
+    </MobileMenu>}
 
     <div className="flex min-w-0 flex-1 flex-col">
       <header data-pinned-staff-header={stickyHeader ? '' : undefined}
         className={`staff-topbar flex h-14 shrink-0 items-center justify-between gap-4 border-b border-line bg-white px-4 md:px-8 ${stickyHeader ? 'sticky top-0 z-10' : ''}`}>
         <div className="flex min-w-0 items-center gap-3">
-          <button type="button" onClick={() => setOpen(true)} aria-label="Mở menu"
-            className="grid h-9 w-9 place-items-center rounded-lg border border-line text-ink md:hidden"><Icon name="menu" className="h-5 w-5" /></button>
+          <button type="button" onClick={() => setOpenRoute(route)} aria-label="Mở menu"
+            aria-expanded={open} aria-haspopup="dialog" aria-controls={open ? 'staff-mobile-menu' : undefined}
+            className="grid h-11 w-11 shrink-0 place-items-center rounded-lg border border-line text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand md:hidden">
+            <Menu size={20} strokeWidth={1.75} aria-hidden="true" />
+          </button>
           <div className="min-w-0 leading-tight">
             <p className={`truncate font-semibold text-ink ${headerTitle ? 'text-base' : 'text-sm'}`}>{headerTitle || tenRap}</p>
             <p className={`truncate text-[13px] text-muted ${headerTitle ? 'mt-0.5' : 'mt-[5px]'}`}>{headerTitle ? tenRap : role.headerSub}</p>

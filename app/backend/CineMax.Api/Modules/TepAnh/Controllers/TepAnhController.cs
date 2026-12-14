@@ -35,14 +35,22 @@ public sealed class TepAnhController(TepAnhService service) : ControllerBase
     public Task<IActionResult> TaiPoster(int ma, IFormFile? file, CancellationToken cancellationToken) =>
         TaiAnh(LoaiDoiTuongAnh.Phim, ma, file, cancellationToken);
 
+    [HttpPost("banner")]
+    public Task<IActionResult> TaoBanner([FromForm] BannerRequest banner, IFormFile? file, CancellationToken cancellationToken) =>
+        TaiAnh(LoaiDoiTuongAnh.Banner, 0, file, cancellationToken, banner);
+
+    [HttpPut("banner/{ma:int:min(1)}")]
+    public Task<IActionResult> TaiAnhBanner(int ma, IFormFile? file, CancellationToken cancellationToken) =>
+        TaiAnh(LoaiDoiTuongAnh.Banner, ma, file, cancellationToken);
+
     private async Task<IActionResult> TaiAnh(
-        LoaiDoiTuongAnh loai, int ma, IFormFile? file, CancellationToken cancellationToken)
+        LoaiDoiTuongAnh loai, int ma, IFormFile? file, CancellationToken cancellationToken, BannerRequest? banner = null)
     {
         // Cookie nội bộ dùng trên cùng origin, kể cả khi đi qua proxy Vite.
         if (Request.Headers["Sec-Fetch-Site"].ToString() is "cross-site" or "same-site")
             return StatusCode(StatusCodes.Status403Forbidden);
 
-        var ketQua = await service.TaiAnhAsync(loai, ma, file, cancellationToken);
+        var ketQua = await service.TaiAnhAsync(loai, ma, file, cancellationToken, banner);
         if (ketQua.Anh is { } anh) return Ok(anh);
 
         var (status, message) = ketQua.MaKetQua switch
@@ -52,7 +60,7 @@ public sealed class TepAnhController(TepAnhService service) : ControllerBase
             MaKetQuaTaiAnh.DinhDangKhongHoTro => (415, "Chỉ hỗ trợ ảnh tĩnh JPEG, PNG hoặc WebP."),
             MaKetQuaTaiAnh.AnhKhongHopLe => (400, "File ảnh bị lỗi hoặc không đọc được."),
             MaKetQuaTaiAnh.KichThuocKhongHopLe => (400, "Mỗi cạnh tối đa 4.096 px và tổng kích thước tối đa 12 triệu điểm ảnh."),
-            MaKetQuaTaiAnh.KhongTimThay => (404, "Sản phẩm, combo hoặc phim không còn tồn tại."),
+            MaKetQuaTaiAnh.KhongTimThay => (404, "Đối tượng gắn ảnh không còn tồn tại."),
             MaKetQuaTaiAnh.ChuaCauHinhR2 => (503, "Máy chủ chưa cấu hình nơi lưu ảnh R2."),
             MaKetQuaTaiAnh.LoiTaiLenR2 => (502, "Không tải được ảnh lên R2. Vui lòng thử lại."),
             MaKetQuaTaiAnh.ChuaXacNhanLuu => (503, "Chưa xác minh được kết quả lưu ảnh. Kiểm tra ảnh hiện tại trước khi tải lại."),

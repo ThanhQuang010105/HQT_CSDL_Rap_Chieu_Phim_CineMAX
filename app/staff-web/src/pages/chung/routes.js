@@ -3,6 +3,6 @@ import XinNghiPhep from './XinNghiPhep';
 
 // Bán vé, Dịch vụ, Kỹ thuật (khớp NghiPhepController ở backend).
 export const xinNghiPhep = {
-  id: 'chung/nghi-phep', title: 'Xin nghỉ phép', icon: 'calendar', component: XinNghiPhep,
+  id: 'chung/nghi-phep', title: 'Xin nghỉ phép', component: XinNghiPhep,
   hidePageHeading: true, headerTitle: 'Xin nghỉ phép',
 };

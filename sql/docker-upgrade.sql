@@ -1,0 +1,33 @@
+:ON ERROR EXIT
+USE CineMaxDB;
+GO
+
+SET XACT_ABORT ON;
+
+IF OBJECT_ID(N'dbo.PHIM', N'U') IS NULL
+   OR OBJECT_ID(N'dbo.SAN_PHAM', N'U') IS NULL
+   OR OBJECT_ID(N'dbo.COMBO', N'U') IS NULL
+    THROW 51000, N'CineMaxDB thiếu bảng nền cần thiết để nâng cấp thông tin phim, ảnh và banner.', 1;
+
+BEGIN TRANSACTION;
+
+DECLARE @KetQuaKhoa INT;
+EXEC @KetQuaKhoa = sys.sp_getapplock
+    @Resource = N'CineMaxDB:docker-upgrade',
+    @LockMode = 'Exclusive',
+    @LockOwner = 'Transaction',
+    @LockTimeout = 30000;
+IF @KetQuaKhoa < 0
+    THROW 51001, N'Không lấy được khóa nâng cấp schema CineMaxDB.', 1;
+GO
+
+-- Chỉ đưa vào các script nâng cấp chạy lại được. Dữ liệu demo nằm trong docker-init.sql.
+:r /sql/00_contracts/08_thong_tin_phim.sql
+:r /sql/00_contracts/02_tep_anh.sql
+:r /sql/00_contracts/09_banner.sql
+:r /sql/00_contracts/10_thong_tin_banner.sql
+:r /sql/00_contracts/03_thu_tuc_tep_anh.sql
+:r /sql/00_contracts/11_quan_ly_banner.sql
+
+COMMIT TRANSACTION;
+GO
