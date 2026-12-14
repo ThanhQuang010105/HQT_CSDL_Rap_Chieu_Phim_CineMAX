@@ -182,3 +182,22 @@ html:has([data-pinned-staff-header]) {
     break-before: page;
   }
 }
+
+.staff-sidebar-rail {
+  scrollbar-width: none;
+}
+
+html:has(.staff-mobile-menu[open]) {
+  overflow: hidden;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .staff-mobile-menu[open] {
+    animation: staff-mobile-menu-enter 200ms ease-out;
+  }
+}
+
+@keyframes staff-mobile-menu-enter {
+  from { transform: translateX(-100%); }
+  to { transform: translateX(0); }
+}
