@@ -25,7 +25,7 @@ export default function NhanSu({ docBanNhap }) {
   }
 
   return <>
-    <div role="group" aria-label="Chức năng nhân sự" className="sticky top-14 z-[9] -mt-2 mb-4 flex gap-3 overflow-x-auto whitespace-nowrap border-b border-line bg-canvas pt-2 sm:gap-5">
+    <div role="group" data-staff-hr-tabs aria-label="Chức năng nhân sự" className="sticky top-14 z-[9] -mt-2 mb-4 flex gap-3 overflow-x-auto whitespace-nowrap border-b border-line bg-canvas pt-2 sm:gap-5">
       {tabs.map(([label], i) => <button key={label} type="button" aria-pressed={i === index}
         onClick={() => doiTab(i)}
         className={'-mb-px min-h-11 border-b-[3px] px-1 text-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand ' +
