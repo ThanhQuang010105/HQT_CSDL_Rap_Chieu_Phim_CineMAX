@@ -12,7 +12,7 @@ namespace CineMax.Api.Modules.TaiKhoan.Controllers;
 
 public sealed record TaoTaiKhoanNhanVienRequest(
     [Required, RegularExpression(@"^[A-Za-z0-9._@-]{1,50}$")] string TenDangNhap,
-    [Required, StringLength(100, MinimumLength = 8)] string MatKhau);
+    [Required, StringLength(ChinhSachMatKhau.DoDaiToiDa, MinimumLength = ChinhSachMatKhau.DoDaiToiThieu)] string MatKhau);
 
 public sealed record HoSoTaoTaiKhoan(int MaNhanVien, string HoTen, string LoaiNV, string TrangThai,
     int? MaCumRapQuanLy, string? TenCumRap, string? TenDangNhap, string TrangThaiTaiKhoan, Guid PhienBan);
@@ -23,7 +23,7 @@ public sealed record TrangThaiTaiKhoanRequest(
     [Required] Guid? PhienBanDaXem);
 public sealed record CapLaiMatKhauRequest(
     [Required, RegularExpression("^(Hoạt động|Khóa)$")] string TrangThaiDaXem,
-    [Required, StringLength(100, MinimumLength = 8)] string MatKhau,
+    [Required, StringLength(ChinhSachMatKhau.DoDaiToiDa, MinimumLength = ChinhSachMatKhau.DoDaiToiThieu)] string MatKhau,
     [Required] Guid? PhienBanDaXem);
 
 [ApiController]
