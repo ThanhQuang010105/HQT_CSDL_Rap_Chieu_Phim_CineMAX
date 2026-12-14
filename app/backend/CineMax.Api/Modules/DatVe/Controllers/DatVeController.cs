@@ -1,4 +1,5 @@
 using CineMax.Api.Modules.DatVe.DTOs;
+using CineMax.Api.Modules.DatVe.Repositories;
 using CineMax.Api.Modules.DatVe.Services;
 using CineMax.Api.Modules.TaiKhoan.Controllers;
 using Microsoft.AspNetCore.Authentication;
@@ -9,11 +10,11 @@ namespace CineMax.Api.Modules.DatVe.Controllers;
 
 [ApiController]
 [Route("api/datve")]
-public sealed class DatVeController(DatVeService service) : ControllerBase
+public sealed class DatVeController(DatVeService service, ThanhToanOnlineRepository thanhToan) : ControllerBase
 {
     // Kiểm tra nhanh: GET /api/datve/ping
     [HttpGet("ping")]
-    public IActionResult Ping() => Ok(new { module = "DatVe", ok = true });
+    public IActionResult Ping([FromServices] IConfiguration configuration) => Ok(new { module = "DatVe", ok = true, moPhongHetHan = configuration.GetValue<bool>("DatVe:ChoPhepMoPhongHetHan") });
 
     [HttpGet("suat-chieu")]
     [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
@@ -137,18 +138,19 @@ public sealed class DatVeController(DatVeService service) : ControllerBase
         [FromBody] CapNhatKhachVangLaiRequest request,
         CancellationToken cancellationToken)
     {
-        var tokenHash = GuestBookingTokenHelper.DocVaBamCookie(
-            Request.Cookies[GuestBookingTokenHelper.GuestHoldCookieName],
-            maDatVe);
-        if (tokenHash is null)
+        var (maKhachHang, tokenHash, _) = await GuestBookingTokenHelper.DocPhienHienTaiAsync(HttpContext, maDatVe);
+        if (maKhachHang is not null || tokenHash is null)
             return StatusCode(StatusCodes.Status403Forbidden,
                 new { maKetQua = "KHONG_CO_QUYEN", message = "Phiên của bạn không có quyền cập nhật thông tin người nhận cho phiếu này." });
 
-        var ketQua = await service.CapNhatKhachVangLaiPhieuDatAsync(maDatVe, tokenHash, request, cancellationToken);
+        var ketQua = await thanhToan.SuaKhiChuaThuAsync(maDatVe, null, tokenHash,
+            new KetQuaTaoPhieuDat("KHONG_CO_QUYEN"), new KetQuaTaoPhieuDat("PHIEU_DANG_THANH_TOAN"),
+            () => service.CapNhatKhachVangLaiPhieuDatAsync(maDatVe, tokenHash, request, cancellationToken), cancellationToken);
         var maKetQua = ketQua.MaKetQua;
         return maKetQua switch
         {
             "OK" => Ok(ketQua),
+            "PHIEU_DANG_THANH_TOAN" => Conflict(new { maKetQua, message = "Phiếu đang xử lý thanh toán. Bạn không thể đổi thông tin nhận vé." }),
             "PHIEU_HET_HAN" => Conflict(new { maKetQua, message = "Phiếu giữ chỗ đã hết hạn hoặc không còn ở trạng thái đang giữ chỗ." }),
             "VUOT_HAN_MUC_VE" => Conflict(new
             {

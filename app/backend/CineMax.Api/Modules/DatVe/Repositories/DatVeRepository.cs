@@ -323,6 +323,14 @@ public sealed class DatVeRepository
         var maDonHang = reader.FieldCount > 27 && !reader.IsDBNull(27) ? reader.GetInt32(27) : (int?)null;
         var trangThaiDonDichVu = reader.FieldCount > 28 && !reader.IsDBNull(28) ? reader.GetString(28) : null;
         var tienDichVu = reader.FieldCount > 29 && !reader.IsDBNull(29) ? reader.GetDecimal(29) : (decimal?)null;
+        ThanhToanTrongPhieuDto? thanhToan = null;
+        if (reader.FieldCount > 34 && !reader.IsDBNull(30))
+        {
+            thanhToan = new ThanhToanTrongPhieuDto(
+                reader.GetInt32(30), reader.GetString(31),
+                reader.IsDBNull(32) ? null : reader.GetString(32),
+                reader.GetDecimal(33), reader.GetDateTime(34));
+        }
 
         var danhSachVe = new List<VeTrongPhieuDto>();
         if (await reader.NextResultAsync(cancellationToken))
@@ -368,6 +376,6 @@ public sealed class DatVeRepository
             kenhDat, trangThaiPhieu, trangThaiHoaDon, thoiGianDat, thoiGianHetHan, soGiayConLai,
             maThe, tenLoaiThe, tyLeGiam, tongTienGoc, tongGiam, tongThanhToan,
             maSuatChieu, tenPhim, tenCumRap, tenPhong, loaiPhong, thoiGianBatDau, thoiGianKetThuc,
-            danhSachVe, donDichVu);
+            danhSachVe, donDichVu, thanhToan);
     }
 }

@@ -109,7 +109,7 @@ namespace CineMax.Api.Modules.Quay.Services
         {
             using var khoa = await KhoaHoaDonTrongTienTrinh.GiuAsync(maHoaDon, ct);
             // Đã có khoản QR cổng thu theo tổng cũ: không cho đổi tổng tiền nữa.
-            if (await ChanKhiCoGiaoDichQrChoAsync(maHoaDon, maCumRap, ct) is { } chan) return chan;
+            if (await ChanKhiCoKhoanThuChoAsync(maHoaDon, maCumRap, ct) is { } chan) return chan;
             return await ThuLaiAsync(() => repository.ThemMonKemAsync(maNhanVien, maCumRap, maHoaDon, mon, ct), ct);
         }
 
@@ -141,8 +141,8 @@ namespace CineMax.Api.Modules.Quay.Services
             using var khoa = await KhoaHoaDonTrongTienTrinh.GiuAsync(maHoaDon, ct);
             if (request!.PhuongThuc == QR) return await ThuQrAsync(maHoaDon, maNhanVien, maCumRap, ct);
 
-            // Khách đã chuyển QR nhưng chưa ghi nhận xong: không thu thêm tiền mặt cho cùng hóa đơn.
-            if (await ChanKhiCoGiaoDichQrChoAsync(maHoaDon, maCumRap, ct) is { } chan) return chan;
+            // Online hoặc QR quầy đang xử lý: không thu thêm tiền mặt cho cùng hóa đơn.
+            if (await ChanKhiCoKhoanThuChoAsync(maHoaDon, maCumRap, ct) is { } chan) return chan;
             var tienKhachDua = request.SoTienKhachDua;
             return await ThuLaiAsync(() => repository.ThanhToanAsync(
                 maHoaDon, maNhanVien, maCumRap, TienMat, tienKhachDua, null, null, ct), ct);
@@ -193,12 +193,15 @@ namespace CineMax.Api.Modules.Quay.Services
             var daXacMinhPhieu = false;
             if (giaoDich is null)
             {
+                if (await ChanKhiCoKhoanThuChoAsync(phieu, thamChieu, ct) is { } chan) return chan;
                 var kiemTra = await ThuLaiAsync(() => repository.KiemTraTruocThuQrAsync(maHoaDon, maNhanVien, maCumRap, ct), ct);
                 if (!kiemTra.ThanhCong) return kiemTra;
                 if (kiemTra.DongDau?.GetValueOrDefault("tongThanhToan") is not decimal tong || tong <= 0)
                     return KetQuaThuTuc.Loi("TONG_TIEN_KHONG_KHOP");
 
-                giaoDich = await cong.ThuTienAsync(new YeuCauThanhToanCong(thamChieu, maHoaDon, PhuongThucCong.QR, tong), ct);
+                var yeuCau = new YeuCauThanhToanCong(thamChieu, maHoaDon, PhuongThucCong.QR, tong);
+                if (!await cong.ChuanBiThuAsync(yeuCau, ct)) return KetQuaThuTuc.Loi("CO_GIAO_DICH_QR_CHO_XU_LY");
+                giaoDich = await cong.ThuTienAsync(yeuCau, ct);
                 daXacMinhPhieu = true;
             }
             return await GhiNhanGiaoDichQrAsync(maHoaDon, maNhanVien, maCumRap, giaoDich, daXacMinhPhieu);
@@ -300,15 +303,24 @@ namespace CineMax.Api.Modules.Quay.Services
             return new KetQuaThuTuc([[dong]]);
         }
 
-        // Hóa đơn có khoản QR đã thu nhưng chưa xử lý xong: chặn thu tiền mặt, thêm món, hủy phiếu.
+        // Hóa đơn có khoản Online hoặc QR quầy đang xử lý: chặn thu tiền mặt, thêm món, hủy phiếu.
         // Chỉ báo cho nhân viên đúng cụm rạp (đọc phiếu theo cụm trước); không đọc được phiếu thì để thủ tục
         // tự trả mã lỗi (KHONG_CO_QUYEN / KHONG_TIM_THAY_PHIEU), không nhìn vào cổng.
-        private async Task<KetQuaThuTuc?> ChanKhiCoGiaoDichQrChoAsync(int maHoaDon, int maCumRap, CancellationToken ct)
+        private async Task<KetQuaThuTuc?> ChanKhiCoKhoanThuChoAsync(int maHoaDon, int maCumRap, CancellationToken ct)
         {
-            var (_, thamChieu) = await DocThamChieuQrAsync(maHoaDon, maCumRap, ct);
-            if (thamChieu is null) return null;
-            var giaoDich = await cong.TimTheoThamChieuAsync(thamChieu, ct);
-            return giaoDich is { DaXuLyXong: false } ? KetQuaThuTuc.Loi("CO_GIAO_DICH_QR_CHO_XU_LY") : null;
+            var (phieu, thamChieu) = await DocThamChieuQrAsync(maHoaDon, maCumRap, ct);
+            return thamChieu is null ? null : await ChanKhiCoKhoanThuChoAsync(phieu, thamChieu, ct);
+        }
+
+        // Cùng khóa hóa đơn với Online. Chỉ tra sau khi xác minh phiếu theo cụm rạp.
+        private async Task<KetQuaThuTuc?> ChanKhiCoKhoanThuChoAsync(KetQuaThuTuc phieu, string qr, CancellationToken ct)
+        {
+            var dong = phieu.DongDau;
+            if (dong?.GetValueOrDefault("maDatVe") is int id && dong.GetValueOrDefault("maHoaDon") is int hd &&
+                dong.GetValueOrDefault("ngayLap") is DateTime ngay &&
+                await cong.CoKhoanThuChoAsync(ThamChieuPhieu.Online(id, hd, ngay), ct))
+                return KetQuaThuTuc.Loi("CO_GIAO_DICH_ONLINE_CHO_XU_LY");
+            return await cong.CoKhoanThuChoAsync(qr, ct) ? KetQuaThuTuc.Loi("CO_GIAO_DICH_QR_CHO_XU_LY") : null;
         }
 
         /// <summary>
@@ -349,7 +361,7 @@ namespace CineMax.Api.Modules.Quay.Services
         public async Task<KetQuaThuTuc> HuyPhieuAsync(int maHoaDon, int maNhanVien, int maCumRap, CancellationToken ct)
         {
             using var khoa = await KhoaHoaDonTrongTienTrinh.GiuAsync(maHoaDon, ct);
-            if (await ChanKhiCoGiaoDichQrChoAsync(maHoaDon, maCumRap, ct) is { } chan) return chan;
+            if (await ChanKhiCoKhoanThuChoAsync(maHoaDon, maCumRap, ct) is { } chan) return chan;
             return await ThuLaiAsync(() => repository.HuyPhieuAsync(maHoaDon, maNhanVien, maCumRap, ct), ct);
         }
 

@@ -28,7 +28,8 @@ CREATE OR ALTER PROCEDURE datve.sp_DonDepGiuChoHetHan
     @SoGheDaTra INT = 0 OUTPUT,
     @TraVeResultSet BIT = 0,
     @HuyChuDong BIT = 0,
-    @MaKetQua VARCHAR(32) = NULL OUTPUT
+    @MaKetQua VARCHAR(32) = NULL OUTPUT,
+    @MoPhongHetHan BIT = 0
 AS
 BEGIN
     SET NOCOUNT ON;
@@ -36,7 +37,7 @@ BEGIN
     SET LOCK_TIMEOUT 5000;
 
     SET @MaKetQua = 'OK';
-    IF @HuyChuDong = 1 AND ISNULL(@MaDatVe, 0) <= 0
+    IF (@HuyChuDong = 1 OR @MoPhongHetHan = 1) AND ISNULL(@MaDatVe, 0) <= 0
         THROW 50001, N'Huy chu dong bat buoc chi dinh mot phieu.', 1;
 
     SET @SoPhieuDaXuLy = 0;
@@ -217,7 +218,7 @@ BEGIN
                 IF @PhieuHopLe = 1
                 BEGIN
                     UPDATE dbo.DAT_VE
-                    SET TrangThai = CASE WHEN @CurHetHan <= @LucNay THEN N'Hết hạn' ELSE N'Đã hủy' END
+                    SET TrangThai = CASE WHEN @MoPhongHetHan = 1 OR @CurHetHan <= @LucNay THEN N'Hết hạn' ELSE N'Đã hủy' END
                     WHERE MaDatVe = @CurMaDatVe
                       AND TrangThai = N'Đang giữ chỗ' AND KenhDat = N'Online';
 
@@ -227,7 +228,7 @@ BEGIN
                         THROW 50002, N'Khong the huy hoa don online.', 1;
 
                     -- Giu token cho phieu huy chu dong de retry idempotent. Phieu het han xoa token.
-                    IF @CurHetHan <= @LucNay
+                    IF @MoPhongHetHan = 1 OR @CurHetHan <= @LucNay
                         DELETE FROM datve.PHIEN_PHIEU_VANG_LAI WHERE MaDatVe = @CurMaDatVe;
 
                     SET @SoPhieuDaXuLy += 1;

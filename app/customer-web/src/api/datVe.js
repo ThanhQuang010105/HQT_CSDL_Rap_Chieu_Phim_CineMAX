@@ -70,11 +70,11 @@ export async function docChiTietPhieuDat(maDatVe, signal, yeuCauDangNhap = false
   return parseOrThrow(response, 'Không thể đọc chi tiết phiếu đặt vé.');
 }
 
-export async function huyPhieuOnline(maDatVe, yeuCauDangNhap = false) {
+export async function huyPhieuOnline(maDatVe, yeuCauDangNhap = false, moPhongHetHan = false) {
   const response = await customerFetch(`/api/datve/phieu/${maDatVe}/huy`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ yeuCauDangNhap }),
+    body: JSON.stringify({ yeuCauDangNhap, moPhongHetHan }),
   });
   return parseOrThrow(response, 'Không thể hủy phiếu đặt vé.');
 }

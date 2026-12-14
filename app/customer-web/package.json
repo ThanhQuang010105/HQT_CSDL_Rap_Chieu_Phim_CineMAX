@@ -6,6 +6,7 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
+    "test:e2e": "playwright test",
     "lint": "eslint . --max-warnings 0",
     "test": "node --test \"tests/unit/*.test.js\"",
     "test:coverage": "node --experimental-test-coverage \"--test-coverage-include=src/**\" --test-reporter=spec --test-reporter=lcov --test-reporter-destination=stdout --test-reporter-destination=coverage.lcov --test \"tests/unit/*.test.js\""
@@ -16,6 +17,7 @@
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",
+    "@playwright/test": "1.65.2",
     "autoprefixer": "^10.4.0",
     "eslint": "10.16.0",
     "eslint-plugin-react-hooks": "7.1.1",

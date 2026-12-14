@@ -27,6 +27,56 @@ public sealed class CongThanhToanGiaLapTests : IDisposable
         string phuongThuc = PhuongThucCong.QR, decimal soTien = 180000m) => new(thamChieu, maHoaDon, phuongThuc, soTien);
 
     [Fact]
+    public async Task DungTruocThuGiuChanQuaKhoiDongLaiDoiSoatKhongTuThu()
+    {
+        var yc = YeuCau("ONLINE-1-42-20261212144500") with { MaYeuCau = "YC1" };
+        var ct = CancellationToken.None;
+        Assert.True(await TaoCong().ChuanBiThuAsync(yc, ct));
+
+        var moi = TaoCong();
+        Assert.True(await moi.CoKhoanThuChoAsync(yc.MaThamChieu, ct));
+        Assert.False(await moi.ChuanBiThuAsync(yc, ct));
+        Assert.Equal(42, Assert.Single(await moi.LayHoaDonDangThuAsync(ct)));
+        Assert.Null(await moi.TimTheoThamChieuAsync(yc.MaThamChieu, ct));
+        await moi.DoiSoatDangThuAsync(42, ct);
+        Assert.False(await moi.CoKhoanThuChoAsync(yc.MaThamChieu, ct));
+        Assert.Empty(await moi.LayGiaoDichChoXuLyAsync(ct));
+        Assert.True(await moi.ChuanBiThuAsync(yc, ct));
+    }
+
+    [Fact]
+    public async Task DungSauThuTruocChotSqlKhongMatKhoanChoKhiDoiSoat()
+    {
+        var yc = YeuCau("ONLINE-1-42-20261212144500") with { MaYeuCau = "YC1" };
+        var ct = CancellationToken.None;
+        var cu = TaoCong();
+        Assert.True(await cu.ChuanBiThuAsync(yc, ct));
+        var gd = await cu.ThuTienAsync(yc, ct);
+
+        var moi = TaoCong();
+        await moi.DoiSoatDangThuAsync(42, ct);
+        Assert.True(await moi.CoKhoanThuChoAsync(yc.MaThamChieu, ct));
+        Assert.Equal(gd, Assert.Single(await moi.LayGiaoDichChoXuLyAsync(ct)));
+        Assert.False(await moi.ChuanBiThuAsync(yc with { MaHoaDon = 43, MaThamChieu = "ONLINE-2-43-20261212144500" }, ct));
+        Assert.Equal(gd.MaGiaoDich, (await moi.ThuTienAsync(yc, ct)).MaGiaoDich);
+        Assert.True(await moi.GhiKetQuaXuLyAsync(gd.MaGiaoDich, true, "DA_GHI_NHAN", ct));
+        Assert.False(await moi.CoKhoanThuChoAsync(yc.MaThamChieu, ct));
+        Assert.Empty(await TaoCong().LayGiaoDichChoXuLyAsync(ct));
+    }
+
+    [Fact]
+    public async Task DuLieuCongLoiKhongCoiNhuChuaThu()
+    {
+        var cong = TaoCong();
+        var ct = CancellationToken.None;
+        Assert.True(await cong.ChuanBiThuAsync(YeuCau(), ct));
+        await File.WriteAllTextAsync(Path.Combine(_thuMuc, CongThanhToanGiaLap.TenTep), "null", ct);
+        await Assert.ThrowsAsync<System.Text.Json.JsonException>(() => cong.CoKhoanThuChoAsync(YeuCau().MaThamChieu, ct));
+        await Assert.ThrowsAsync<System.Text.Json.JsonException>(() => cong.DoiSoatDangThuAsync(42, ct));
+        Assert.Equal(42, Assert.Single(await cong.LayHoaDonDangThuAsync(ct)));
+    }
+
+    [Fact]
     public async Task SinhMaGiaoDichHopLeVaThuDungSoTien()
     {
         var gd = await TaoCong().ThuTienAsync(YeuCau(soTien: 180000.50m), CancellationToken.None);

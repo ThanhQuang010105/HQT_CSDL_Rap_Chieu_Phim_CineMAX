@@ -4,7 +4,7 @@ SET ANSI_NULLS ON;
 SET QUOTED_IDENTIFIER ON;
 GO
 CREATE OR ALTER PROCEDURE datve.sp_HuyPhieuOnline
-    @MaDatVe INT, @MaKhachHang INT = NULL, @MaBiMatPhienHash VARBINARY(32) = NULL
+    @MaDatVe INT, @MaKhachHang INT = NULL, @MaBiMatPhienHash VARBINARY(32) = NULL, @MoPhongHetHan BIT = 0
 AS
 BEGIN
     SET NOCOUNT ON;
@@ -37,7 +37,7 @@ BEGIN
         ELSE IF @TrangThaiPhieu = N'Đang giữ chỗ' AND @TrangThaiHD = N'Chờ thanh toán'
         BEGIN
             DECLARE @SoPhieu INT = 0;
-            EXEC datve.sp_DonDepGiuChoHetHan @MaDatVe = @MaDatVe, @HuyChuDong = 1,
+            EXEC datve.sp_DonDepGiuChoHetHan @MaDatVe = @MaDatVe, @HuyChuDong = 1, @MoPhongHetHan = @MoPhongHetHan,
                 @SoPhieuDaXuLy = @SoPhieu OUTPUT, @MaKetQua = @MaKetQua OUTPUT;
             IF @MaKetQua = 'OK' AND @SoPhieu <> 1 SET @MaKetQua = 'THU_LAI';
         END

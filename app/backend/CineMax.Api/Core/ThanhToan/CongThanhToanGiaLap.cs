@@ -11,7 +11,7 @@ namespace CineMax.Api.Core.ThanhToan
     //   - ghi tệp tạm rồi đổi tên để tệp chính không bao giờ ghi dở.
     // Giới hạn: khóa là SemaphoreSlim trong tiến trình → chỉ an toàn khi MỘT tiến trình backend dùng thư mục dữ liệu.
     // Đăng ký Singleton (Program.cs) để mọi request dùng chung một khóa.
-    public sealed class CongThanhToanGiaLap : ICongThanhToan, IDisposable
+    public sealed partial class CongThanhToanGiaLap : ICongThanhToan, IDisposable
     {
         public const string TrangThaiThanhCong = "Thành công";
         public const string TenTep = "giao-dich.json";
@@ -26,6 +26,7 @@ namespace CineMax.Api.Core.ThanhToan
         {
             ArgumentException.ThrowIfNullOrWhiteSpace(thuMucDuLieu);
             Directory.CreateDirectory(thuMucDuLieu);
+            _tepDangThu = Path.Combine(thuMucDuLieu, "dang-thu.json");
             _tep = Path.Combine(thuMucDuLieu, TenTep);
             _gio = gio ?? TimeProvider.System;
         }
@@ -61,6 +62,7 @@ namespace CineMax.Api.Core.ThanhToan
 
                 var moi = new KetQuaThanhToanCong
                 {
+                    MaYeuCau = yeuCau.MaYeuCau,
                     MaGiaoDich = TaoMaGiaoDich(ds),
                     MaThamChieu = yeuCau.MaThamChieu,
                     MaHoaDon = yeuCau.MaHoaDon,
@@ -151,22 +153,32 @@ namespace CineMax.Api.Core.ThanhToan
             }
         }
 
-        private async Task<List<KetQuaThanhToanCong>> DocAsync(CancellationToken ct)
+        private Task<List<KetQuaThanhToanCong>> DocAsync(CancellationToken ct) =>
+            DocTepAsync<KetQuaThanhToanCong>(_tep, ct);
+
+        private static async Task<List<T>> DocTepAsync<T>(string duongDan, CancellationToken ct)
         {
-            if (!File.Exists(_tep)) return [];
-            await using var tep = new FileStream(_tep, FileMode.Open, FileAccess.Read, FileShare.Read);
-            return await JsonSerializer.DeserializeAsync<List<KetQuaThanhToanCong>>(tep, Json, ct) ?? [];
+            try
+            {
+                await using var tep = new FileStream(duongDan, FileMode.Open, FileAccess.Read, FileShare.Read);
+                return await JsonSerializer.DeserializeAsync<List<T>>(tep, Json, ct)
+                    ?? throw new JsonException("Dữ liệu cổng không hợp lệ.");
+            }
+            catch (FileNotFoundException) { return []; }
         }
 
-        private async Task GhiAsync(List<KetQuaThanhToanCong> ds, CancellationToken ct)
+        private Task GhiAsync(List<KetQuaThanhToanCong> ds, CancellationToken ct) =>
+            GhiTepAsync(_tep, ds, ct);
+
+        private static async Task GhiTepAsync<T>(string duongDan, List<T> ds, CancellationToken ct)
         {
-            var tam = _tep + ".tmp";
+            var tam = duongDan + ".tmp";
             await using (var tep = new FileStream(tam, FileMode.Create, FileAccess.Write, FileShare.None))
             {
                 await JsonSerializer.SerializeAsync(tep, ds, Json, ct);
                 tep.Flush(flushToDisk: true);
             }
-            File.Move(tam, _tep, overwrite: true);   // thay tệp chính một lần, không để lại tệp ghi dở
+            File.Move(tam, duongDan, overwrite: true);   // thay tệp chính một lần, không để lại tệp ghi dở
         }
     }
 }
