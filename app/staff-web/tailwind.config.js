@@ -15,6 +15,7 @@ export default {
         canvas: '#f5f6f8',
         surface: '#f0f2f5',
         navy: { DEFAULT: charcoal, active: charcoalHover, line: '#343847', text: '#b5bac6', accent: gold },
+        sidebar: { active: '#2c303e', icon: '#a9afbc', text: '#b9beca' },
         danger: { DEFAULT: '#b91c1c', soft: '#fef2f2' },
       },
       fontFamily: {

@@ -4,6 +4,6 @@ import GiaoMon from './GiaoMon';
 import './posPremium.css';
 
 export default [
-  { id: 'dich-vu/ban-dich-vu', title: 'Bán tại quầy', icon: 'register', component: BanTaiQuay, hidePageHeading: true, headerTitle: 'Bán dịch vụ tại quầy' },
-  { id: 'dich-vu/giao-mon', title: 'Giao hàng', icon: 'handoff', component: GiaoMon, hidePageHeading: true, headerTitle: 'Giao hàng tại quầy' },
+  { id: 'dich-vu/ban-dich-vu', title: 'Bán tại quầy', component: BanTaiQuay, hidePageHeading: true, headerTitle: 'Bán dịch vụ tại quầy' },
+  { id: 'dich-vu/giao-mon', title: 'Giao hàng', component: GiaoMon, hidePageHeading: true, headerTitle: 'Giao hàng tại quầy' },
 ];

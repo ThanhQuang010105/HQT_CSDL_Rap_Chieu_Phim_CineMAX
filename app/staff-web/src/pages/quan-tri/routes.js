@@ -7,7 +7,7 @@ import ThamSo from './ThamSo';
 
 
 export default [
-  { id: 'quan-tri/tai-khoan', title: 'Tài khoản', icon: 'key', component: TaiKhoanNhanVien, hidePageHeading: true },
-  { id: 'quan-tri/bang-gia-ve', title: 'Bảng giá vé', icon: 'ticket', component: BangGiaVe, hidePageHeading: true },
-  { id: 'quan-tri/tham-so-he-thong', title: 'Tham số', icon: 'sliders', component: ThamSo, hidePageHeading: true },
+  { id: 'quan-tri/tai-khoan', title: 'Tài khoản', component: TaiKhoanNhanVien, hidePageHeading: true },
+  { id: 'quan-tri/bang-gia-ve', title: 'Bảng giá vé', component: BangGiaVe, hidePageHeading: true },
+  { id: 'quan-tri/tham-so-he-thong', title: 'Tham số', component: ThamSo, hidePageHeading: true },
 ];
