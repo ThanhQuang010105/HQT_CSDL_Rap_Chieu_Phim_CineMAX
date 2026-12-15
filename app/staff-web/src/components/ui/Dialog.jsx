@@ -6,7 +6,7 @@ export const dialogSecondary = dialogButton + ' border border-line bg-white text
 export const dialogPrimary = dialogButton + ' bg-brand text-white hover:bg-brand-dark disabled:bg-line disabled:text-muted';
 export const dialogDanger = dialogButton + ' bg-danger text-white hover:bg-danger/90 disabled:bg-line disabled:text-muted';
 
-export default function Dialog({ open, title, description, tone, onDismiss, busy = false, children, footer, className = '' }) {
+export default function Dialog({ open, title, description, tone, onDismiss, busy = false, children, footer, className = '', returnFocusRef }) {
   const modal = useRef(null);
   const titleId = useId();
   const descriptionId = useId();
@@ -14,13 +14,29 @@ export default function Dialog({ open, title, description, tone, onDismiss, busy
   useLayoutEffect(() => {
     if (!open) return;
     const element = modal.current;
+    const returnTarget = returnFocusRef?.current;
     element.showModal();
     element.querySelector('[data-dialog-focus]')?.focus({ preventScroll: true });
-    return () => { if (element.open) element.close(); };
-  }, [open]);
+    return () => {
+      if (element.open) element.close();
+      returnTarget?.focus({ preventScroll: true });
+    };
+  }, [open, returnFocusRef]);
+
+  function trapFocus(event) {
+    if (event.key !== 'Tab') return;
+    const items = [...modal.current.querySelectorAll('button, input, select, textarea, a[href], [tabindex]')]
+      .filter(item => !item.disabled && item.tabIndex >= 0 && item.getClientRects().length);
+    if (!items.length) { event.preventDefault(); modal.current.focus(); return; }
+    const first = items[0];
+    const last = items[items.length - 1];
+    if (event.shiftKey && event.target === first) { event.preventDefault(); last.focus(); }
+    else if (!event.shiftKey && event.target === last) { event.preventDefault(); first.focus(); }
+  }
 
   return createPortal(
     <dialog ref={modal} aria-labelledby={titleId} aria-describedby={description ? descriptionId : undefined}
+      onKeyDown={trapFocus}
       onCancel={event => { event.preventDefault(); if (!busy) onDismiss(); }}
       className={`fixed inset-0 m-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-lg flex-col overflow-auto rounded-2xl border border-line bg-white p-5 text-ink shadow-xl backdrop:bg-ink/40 open:flex sm:p-6 ${className}`}>
       <button type="button" aria-label="Đóng hộp thoại" disabled={busy} onClick={onDismiss}

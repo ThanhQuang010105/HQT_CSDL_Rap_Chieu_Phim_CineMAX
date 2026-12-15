@@ -146,6 +146,10 @@ Giờ trong bảng là giờ Việt Nam. Khi chạy script mẫu, SQL tạo các
 
 API: `POST /api/auth/nhan-vien/login`, `POST /api/auth/logout`, `GET /api/auth/me` (cookie `cinemax.nv`). Sidebar và header của từng vai trò cấu hình ở `app/staff-web/src/layout/roles.js` và `src/pages/*/routes.js`.
 
+Mọi tài khoản nội bộ có mục **Đổi mật khẩu** trong menu tài khoản ở cuối sidebar. API `GET /api/auth/nhan-vien/mat-khau/chinh-sach` trả chính sách hiện tại. Gửi `PUT /api/auth/nhan-vien/mat-khau` với `matKhauHienTai`, `matKhauMoi` và `xacNhanMatKhau`. Backend lấy mã nhân viên và dấu phiên từ cookie, xác minh mật khẩu bằng Identity PasswordHasher và cập nhật có điều kiện theo dấu phiên để xử lý đồng thời với cấp lại mật khẩu hoặc khóa tài khoản.
+
+Mật khẩu mới có 8–100 ký tự, khác mật khẩu hiện tại và trùng với xác nhận. Đổi thành công sẽ đổi dấu phiên tài khoản và yêu cầu đăng nhập lại ở mọi phiên cũ. Endpoint giới hạn 5 yêu cầu mỗi 15 phút cho mỗi tài khoản trên một tiến trình API, trả `429` và `Retry-After` khi vượt hạn mức. Khi triển khai nhiều tiến trình API, cần áp dụng thêm hạn mức tại gateway hoặc bộ đếm dùng chung.
+
 ## API tải ảnh danh mục
 
 Điền năm biến `R2__*` trong `.env` theo [mẫu cấu hình](.env.example). Dùng khóa **Object Read & Write** giới hạn trong bucket ảnh. `R2__PublicUrl` là địa chỉ dùng để hiển thị ảnh, ví dụ URL `r2.dev` khi phát triển hoặc tên miền riêng của bucket. Chạy `docker compose up -d --build api` để dựng lại API với cấu hình mới. Khi chạy bằng `dotnet run`, đặt các biến môi trường cho tiến trình .NET.

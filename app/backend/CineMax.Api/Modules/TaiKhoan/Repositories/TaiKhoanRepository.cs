@@ -21,6 +21,39 @@ public sealed record PhienKhachHang(
 
 public class TaiKhoanRepository
 {
+    public async Task<string?> DocMatKhauCaNhanAsync(int ma, Guid stamp, CancellationToken ct)
+    {
+        await using var connection = DbHelper.CreateConnection();
+        await using var command = new SqlCommand("""
+            SELECT MatKhauMaHoa FROM dbo.NHAN_VIEN
+            WHERE MaNhanVien = @Ma AND DauPhienTaiKhoan = @Stamp
+              AND TrangThai = N'Đang làm' AND TrangThaiTaiKhoan = N'Hoạt động'
+            """, connection);
+        command.Parameters.Add("@Ma", SqlDbType.Int).Value = ma;
+        command.Parameters.Add("@Stamp", SqlDbType.UniqueIdentifier).Value = stamp;
+        await connection.OpenAsync(ct);
+        return await command.ExecuteScalarAsync(ct) as string;
+    }
+
+    public async Task<bool> DoiMatKhauCaNhanAsync(int ma, Guid stamp, string hashCu, string hashMoi, CancellationToken ct)
+    {
+        await using var connection = DbHelper.CreateConnection();
+        // Compare-and-swap cùng dấu phiên mà luồng cấp lại mật khẩu và khóa tài khoản sử dụng.
+        await using var command = new SqlCommand("""
+            UPDATE dbo.NHAN_VIEN SET MatKhauMaHoa = @Moi, DauPhienTaiKhoan = NEWID()
+            WHERE MaNhanVien = @Ma AND DauPhienTaiKhoan = @Stamp
+              AND MatKhauMaHoa = @Cu AND TrangThai = N'Đang làm'
+              AND TrangThaiTaiKhoan = N'Hoạt động';
+            SELECT @@ROWCOUNT;
+            """, connection);
+        command.Parameters.Add("@Ma", SqlDbType.Int).Value = ma;
+        command.Parameters.Add("@Stamp", SqlDbType.UniqueIdentifier).Value = stamp;
+        command.Parameters.Add("@Cu", SqlDbType.VarChar, 255).Value = hashCu;
+        command.Parameters.Add("@Moi", SqlDbType.VarChar, 255).Value = hashMoi;
+        await connection.OpenAsync(ct);
+        return await command.ExecuteScalarAsync(ct) is 1;
+    }
+
     public async Task<string?> LayLoaiNghiepVuTrongPhienAsync(
         int maNhanVien, int? maCumRap, int? maPhanCong, Guid? dauPhienTaiKhoan, CancellationToken cancellationToken)
     {
