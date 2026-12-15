@@ -56,6 +56,12 @@ builder.Services.AddScoped<HuyPhieuOnlineRepository>();
 builder.Services.AddScoped<HuyPhieuOnlineService>();
 builder.Services.AddScoped<ThanhToanOnlineRepository>();
 builder.Services.AddScoped<ThanhToanOnlineService>();
+builder.Services.AddScoped<HuyVeService>();
+builder.Services.AddScoped<IHuyVeService>(sp => sp.GetRequiredService<HuyVeService>());
+builder.Services.AddSingleton<ICongHoanVe>(sp => new CongHoanVeGiaLap(
+    sp.GetRequiredService<ICongThanhToan>(),
+    CongThanhToanGiaLap.ThuMucMacDinh(builder.Configuration, builder.Environment)));
+builder.Services.AddHostedService<DoiSoatHoanVeBackgroundService>();
 builder.Services.AddHostedService<DonDepGiuChoBackgroundService>();
 builder.Services.AddOptions<R2Options>().BindConfiguration("R2");
 builder.Services.AddSingleton<KhoAnhR2>();

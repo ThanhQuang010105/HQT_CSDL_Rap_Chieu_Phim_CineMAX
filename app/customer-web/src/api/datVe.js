@@ -62,6 +62,16 @@ export async function capNhatKhachVangLaiPhieuDat(maDatVe, payload, signal) {
   return parseOrThrow(response, 'Không thể cập nhật thông tin người nhận vé.');
 }
 
+export async function traCuuVeVangLai(id, dienThoai) {
+  const response = await customerFetch(`/api/datve/phieu/${id}/tra-cuu-ve`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ dienThoai }),
+    cache: 'no-store',
+  });
+  return parseOrThrow(response, 'Kiểm tra lại mã phiếu, số điện thoại và trình duyệt đã đặt vé.');
+}
+
 export async function docChiTietPhieuDat(maDatVe, signal, yeuCauDangNhap = false) {
   const response = await customerFetch(`/api/datve/phieu/${maDatVe}?yeuCauDangNhap=${yeuCauDangNhap}`, {
     cache: 'no-store',

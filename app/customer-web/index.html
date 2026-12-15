@@ -201,7 +201,13 @@ footer{padding:20px max(24px,calc((100vw - 1192px)/2));border-top:1px solid var(
 @media(max-width:1020px){.quick-booking-inner{grid-template-columns:minmax(0,1fr) auto auto}.quick-title{grid-column:1/-1;max-width:none}.quick-booking .quick-fields{grid-column:1}}
 @media(max-width:760px){.quick-booking{padding-inline:14px}.quick-booking-inner{grid-template-columns:1fr auto}.quick-title{grid-column:1}.quick-close{grid-column:2;grid-row:1}.quick-booking .quick-fields,.quick-booking.has-movie .quick-fields{grid-column:1/-1;grid-template-columns:repeat(2,minmax(0,1fr))}#quick-submit{grid-column:1/-1}}
 @media(max-width:410px){.quick-booking .quick-fields,.quick-booking.has-movie .quick-fields{grid-template-columns:1fr}}
-@media print{.quick-booking{display:none!important}}
+@media print{.quick-booking,#live-cancellation{display:none!important}}
+#live-cancellation{margin-top:20px}
+#live-cancellation .cancel-item-row{display:flex;justify-content:space-between;align-items:center;gap:12px;cursor:pointer;margin:8px 0}
+#live-cancellation input{width:18px;height:18px;accent-color:var(--primary);margin-right:10px}
+#live-cancellation [role="alert"]{color:var(--danger);font-weight:600}
+#live-cancellation .btn-action{margin-top:12px}
+#live-cancellation .btn-action:disabled{cursor:not-allowed;opacity:.5}
 
 
 .film-carousel{position:relative;margin:0 -16px;padding:16px;background:radial-gradient(ellipse at 50% 37%,#47418b 0%,#28274f 47%,transparent 78%);border-radius:14px}
@@ -612,6 +618,7 @@ footer{padding:20px max(24px,calc((100vw - 1192px)/2));border-top:1px solid var(
     <button type="button" class="btn-action btn-ghost" onclick="goBackFrom('view-mytickets')">← Quay lại</button>
   </div>
   <h1>Vé của tôi</h1>
+  <div id="member-cancellation-policy"></div>
   <div class="mytickets-toolbar">
     <label class="field" for="mytickets-search">Tra cứu vé / hóa đơn
       <input id="mytickets-search" type="search" placeholder="Nhập mã hóa đơn, mã vé, tên phim, rạp..." oninput="renderMemberTickets()">
@@ -644,8 +651,17 @@ footer{padding:20px max(24px,calc((100vw - 1192px)/2));border-top:1px solid var(
     <button type="button" class="btn-action btn-ghost" onclick="goBackFrom('view-guest-lookup')">← Quay lại</button>
   </div>
   <h1>Tra cứu vé</h1>
+  <details class="surface" id="ticket-cancellation-policy">
+    <summary>Chính sách hủy và hoàn tiền</summary>
+    <p>Còn <strong>hơn 2 giờ</strong> trước suất chiếu, bạn được hoàn 80% tiền thực trả sau ưu đãi của từng vé. Phí hủy là 20%.</p>
+    <p>Còn <strong>đúng 2 giờ hoặc ít hơn</strong> và phim chưa bắt đầu, bạn vẫn có thể hủy vé nhưng mất 100% tiền vé. Từ giờ chiếu, vé không thể hủy.</p>
+    <p>Hủy vé không ảnh hưởng đến bắp nước đã mua. Bạn vẫn dùng mã hóa đơn để nhận món tại rạp.</p>
+    <p>Với ví, thẻ hoặc QR, hệ thống tự tra giao dịch và hoàn về nguồn thanh toán ban đầu. Bạn không cần cung cấp tài khoản nhận tiền. Nếu trả bằng tiền mặt, hãy mang hóa đơn đến quầy để nhận khoản hoàn.</p>
+  </details>
   <form id="live-guest-ticket" class="surface" hidden>
+    <p class="muted">Dùng trình duyệt đã đặt vé để tra cứu. Nếu mất phiên đặt vé, hãy mang vé hoặc hóa đơn đến quầy để được hỗ trợ.</p>
     <label class="field">Mã phiếu đặt Online<input name="booking" required placeholder="PD-123"></label>
+    <label class="field">Số điện thoại khi đặt vé<input type="tel" name="phone" required inputmode="numeric" autocomplete="tel-national" pattern="0[0-9]{9}" maxlength="10" placeholder="10 chữ số"></label>
     <button class="btn-action btn-primary">Xem vé của phiên này</button>
     <p role="status"></p>
   </form>
@@ -660,18 +676,14 @@ footer{padding:20px max(24px,calc((100vw - 1192px)/2));border-top:1px solid var(
     </form>
     <details><summary>Đơn mẫu để thử</summary>
       <div class="lookup-samples">
-        <button type="button" class="btn-action btn-ghost" onclick="fillLookupSample('momo_multi')">Online MoMo · Đủ điều kiện</button>
-        <button type="button" class="btn-action btn-ghost" onclick="fillLookupSample('vcb_pos')">Quầy QR · Quá hạn hủy</button>
+        <button type="button" class="btn-action btn-ghost" onclick="fillLookupSample('online_qr')">Online QR · Hủy sớm</button>
+        <button type="button" class="btn-action btn-ghost" onclick="fillLookupSample('momo_multi')">Online MoMo · Hủy muộn</button>
+        <button type="button" class="btn-action btn-ghost" onclick="fillLookupSample('vcb_pos')">Quầy QR · Chưa gắn tài khoản</button>
         <button type="button" class="btn-action btn-ghost" onclick="fillLookupSample('cash_pos')">Quầy Tiền mặt · Chưa gắn TK</button>
         <button type="button" class="btn-action btn-ghost" onclick="fillLookupSample('late_sample')">Giao dịch về trễ (Mục 6)</button>
       </div>
     </details>
-    <details><summary>Chính sách hủy và hoàn tiền</summary>
-      <p>Hủy trước giờ chiếu ít nhất 2 tiếng. Phí hủy 20%, tiền hoàn được tính từ <strong>tiền thực trả sau ưu đãi</strong> của từng vé (mỗi vé ghi nhận 1 yêu cầu hoàn tiền riêng).</p>
-      <p style="margin-top:6px">• <strong>Vé &amp; Bắp nước độc lập:</strong> Có thể hủy từng vé hoặc từng phần bắp nước chưa nhận; khi chỉ hủy vé (kể cả hủy toàn bộ vé), các món bắp nước đã thanh toán vẫn còn hiệu lực nhận tại quầy bằng mã hóa đơn.</p>
-      <p style="margin-top:6px">• <strong>Quyền hủy online &amp; cách hoàn tiền:</strong> Khách thanh toán online có thể tra cứu và hủy online để hoàn về tài khoản/ví thanh toán gốc. Khách đã đăng nhập tài khoản quản lý và hủy vé trực tiếp trong mục <strong>Vé của tôi</strong> (áp dụng cho cả vé online lẫn vé mua tại quầy gắn tài khoản).</p>
-      <p class="muted">Giờ kiểm tra hủy trong demo: 17:30 ngày 21/11/2026.</p>
-    </details>
+    <p class="muted">Dữ liệu minh họa. Đồng hồ bắt đầu lúc 17:30 ngày 21/11/2026.</p>
   </div>
   <div class="surface lookup-result" id="lookup-issued-order" hidden></div>
 </section>
@@ -862,10 +874,12 @@ footer{padding:20px max(24px,calc((100vw - 1192px)/2));border-top:1px solid var(
     </article>
     <aside class="summary-card">
       <h2>Thao tác</h2>
-      <button type="button" class="btn-action btn-primary" onclick="window.print()">In hoặc lưu vé PDF</button>
+      <button type="button" class="btn-action btn-primary" id="print-issued-ticket" onclick="window.print()">In hoặc lưu vé PDF</button>
+      <button type="button" class="btn-action btn-ghost" id="live-cancel-open" aria-controls="live-cancellation" hidden>Hủy vé</button>
       <button type="button" class="btn-action btn-ghost" id="ticket-view-back-side" onclick="returnFromTicketView()">← Quay lại</button>
     </aside>
   </div>
+  <section class="surface" id="live-cancellation" hidden tabindex="-1" aria-label="Hủy vé và theo dõi hoàn tiền"></section>
 </section>
 </main><footer><img class="footer-logo" src="/cinemax-logo.svg" alt="CineMax" width="117" height="22"><span>Hệ thống đặt vé trực tuyến CineMax.</span></footer>
 <div class="dialog-shell" id="system-modal" role="dialog" aria-modal="true" aria-labelledby="modal-title" onkeydown="handleModalKey(event)" style="display:none"><div class="dialog-card"><header><div><p id="modal-eyebrow"></p><h2 id="modal-title"></h2></div><button type="button" aria-label="Đóng hộp thoại" class="icon-button" onclick="closeSystemModal()"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button></header><div id="modal-body"></div><div class="dialog-actions"><button type="button" id="modal-btn-cancel" class="btn-action btn-ghost" onclick="closeSystemModal()">Quay lại</button><button type="button" id="modal-btn-confirm" class="btn-action btn-primary">Xác nhận</button></div></div></div><div class="toast" id="system-toast" role="status" style="display:none"><span id="toast-text"></span></div><script>
@@ -956,6 +970,9 @@ footer{padding:20px max(24px,calc((100vw - 1192px)/2));border-top:1px solid var(
 
     // ==================== ĐỒNG HỒ DEMO THỐNG NHẤT (17:30 NGÀY 21/11/2026) ====================
     const bookingDemo = new URLSearchParams(location.search).get('demo') === '1';
+    const memberPolicy = document.getElementById('ticket-cancellation-policy').cloneNode(true);
+    memberPolicy.removeAttribute('id');
+    document.getElementById('member-cancellation-policy').replaceWith(memberPolicy);
     const holdClock = () => window.__cinemaxBridge?.liveBookingId ? Date.now() : demoNow();
     let liveDeadline = NaN;
     function syncLiveDeadline(phieu) {
@@ -1083,6 +1100,26 @@ footer{padding:20px max(24px,calc((100vw - 1192px)/2));border-top:1px solid var(
         ]
       },
       {
+        invoice: 'HD-211126-1200',
+        type: 'online_qr',
+        orderKind: 'ticket',
+        purchaseChannel: 'Online',
+        paymentChannel: 'qr',
+        payment: 'QR',
+        txId: 'QR-211126-1200',
+        memberId: null,
+        customer: { name: 'Nguyễn Văn Khách', phone: '0987654321' },
+        movie: 'Phi Vụ Động Trời 2',
+        cinema: 'CineMax Hùng Vương Plaza (Q.5)',
+        branch: 'hv',
+        showtime: '20:30 · Ngày 21/11/2026',
+        showDate: '2026-11-21',
+        room: 'Phòng 04 (2D)',
+        startsAt: '2026-11-21T20:30:00+07:00',
+        tickets: [{ code: 'VE-211126-1200', seat: 'G04', price: 95000, actualPaid: 95000 }],
+        snacks: []
+      },
+      {
         invoice: 'HD-POS-211126-1188',
         type: 'vcb_pos',
         orderKind: 'ticket',
@@ -1144,7 +1181,7 @@ footer{padding:20px max(24px,calc((100vw - 1192px)/2));border-top:1px solid var(
         showtime: '19:00 · Ngày 21/11/2026',
         showDate: '2026-11-21',
         room: 'Phòng 02 (2D)',
-        startsAt: '2026-11-21T19:00:00+07:00', // Còn 1h30 (< 2h) -> Quá hạn hủy
+        startsAt: '2026-11-21T19:00:00+07:00', // Hủy muộn, phí 100%.
         privilegeCard: null,
         tickets: [
           { code: 'VE-211126-0199-01', seat: 'B05', price: 75000, actualPaid: 75000 }
@@ -1240,9 +1277,6 @@ footer{padding:20px max(24px,calc((100vw - 1192px)/2));border-top:1px solid var(
     function orderTotal(order) {
       return ticketSubtotal(order) + snackSubtotal(order);
     }
-    function isOnlinePaymentChannel(channel) {
-      return ['momo', 'vnpay', 'card', 'qr'].includes(channel);
-    }
     function memberActiveTicketsOnDate(showDate) {
       if (!isLoggedIn || !showDate) return 0;
       return orders
@@ -1252,10 +1286,9 @@ footer{padding:20px max(24px,calc((100vw - 1192px)/2));border-top:1px solid var(
 
     function snackSummary(order) {
       if (!order.snacks || !order.snacks.length) return 'Không mua bắp nước';
-      return order.snacks.map((item, index) => {
-        const canceled = Array.from({ length: item.quantity }, (_, unit) => refundForItem(order, 'snack-' + index + '-' + unit)).filter(Boolean).length;
-        const detail = [canceled ? canceled + ' đã hủy' : '', item.receivedQuantity ? item.receivedQuantity + ' đã nhận' : ''].filter(Boolean);
-        return item.quantity + ' × ' + item.name + ' (' + money(item.price) + '/phần)' + (detail.length ? ' · ' + detail.join(', ') : '');
+      return order.snacks.map(item => {
+        const detail = item.receivedQuantity ? item.receivedQuantity + ' đã nhận' : '';
+        return item.quantity + ' × ' + item.name + ' (' + money(item.price) + '/phần)' + (detail.length ? ' · ' + detail : '');
       }).join('; ');
     }
 
@@ -1272,44 +1305,45 @@ footer{padding:20px max(24px,calc((100vw - 1192px)/2));border-top:1px solid var(
           cannotCancelReason: 'Hóa đơn bắp nước riêng đã thanh toán. Liên hệ quầy dịch vụ tại rạp để hỗ trợ.'
         };
       }
-      const isCounter = order.purchaseChannel === 'Quầy' || order.purchaseChannel === 'Online (trả tại quầy)';
+      const isCounter = order.purchaseChannel === 'Quầy';
       const categoryKey = isCounter ? 'counter' : 'online';
       const categoryLabel = isCounter
         ? ('Vé tại quầy · ' + (order.paymentChannel === 'cash' ? 'Tiền mặt' : 'QR'))
         : ('Vé online · ' + order.payment);
 
       const items = cancellationItems(order);
-      const cancellable = items.filter(item => !cancellationReason(order, item));
+      const policy = cancellationPolicy(order);
+      const cancellable = items.filter(item => !cancellationReason(order, item, policy));
       const refunds = order.refunds || [];
-      const activeTickets = order.tickets.filter(t => !refundForItem(order, t.code));
       const hasPendingRefund = refunds.some(r => r.state === 'Chờ hoàn tiền');
-      const allCanceled = items.length > 0 && items.every(i => refundForItem(order, i.key));
-      const pastCutoff = Date.parse(order.startsAt) - demoNow() < REFUND_CUTOFF_MS;
+      const refundStatus = hasPendingRefund ? 'Chờ hoàn tiền' :
+        refunds.some(r => r.amount > 0) ? 'Đã hoàn tiền' : 'Không phát sinh tiền hoàn';
 
       let statusKey = 'active';
-      let statusLabel = 'Còn hiệu lực · Có thể hủy';
+      let statusLabel = 'Còn hiệu lực';
       let statusTone = 'ok';
       let cannotCancelReason = '';
 
-      if (allCanceled || !activeTickets.length) {
+      if (items.length && items.every(i => refundForItem(order, i.key))) {
         statusKey = 'canceled_all';
-        statusLabel = hasPendingRefund ? 'Đã hủy vé · Chờ hoàn tiền' : 'Đã hủy vé · Đã hoàn tiền';
+        statusLabel = 'Đã hủy vé · ' + refundStatus;
         statusTone = hasPendingRefund ? 'warn' : 'danger';
         cannotCancelReason = 'Tất cả vé trong đơn đã được hủy.';
       } else if (refunds.length > 0) {
         statusKey = 'partial_refund';
-        statusLabel = hasPendingRefund ? 'Hủy một phần · Chờ hoàn tiền' : 'Hủy một phần · Đã hoàn tiền';
+        statusLabel = 'Hủy một phần · ' + refundStatus;
         statusTone = 'warn';
-      } else if (pastCutoff) {
+      } else if (policy.blocked) {
         statusKey = 'expired_cancel';
-        statusLabel = 'Quá hạn hủy (< 2 tiếng)';
+        statusLabel = policy.blocked;
         statusTone = 'danger';
-        cannotCancelReason = 'Đã quá hạn hủy (chỉ tiếp nhận hủy trước giờ chiếu ít nhất 2 tiếng).';
+      } else if (cancellable.length && policy.late) {
+        statusLabel = 'Hủy muộn · Không hoàn tiền';
+        statusTone = 'warn';
       }
 
       if (!cancellable.length && !cannotCancelReason) {
-        const perm = canCancelOrderOnline(order);
-        cannotCancelReason = !perm.allowed ? perm.summary : 'Đơn hiện không còn mục nào đủ điều kiện hủy.';
+        cannotCancelReason = policy.blocked || canCancelOrderOnline(order).summary || 'Không còn vé đủ điều kiện hủy.';
       }
 
       return {
@@ -1357,17 +1391,20 @@ footer{padding:20px max(24px,calc((100vw - 1192px)/2));border-top:1px solid var(
       set('step4-movie', order.movie);
       set('step4-showtime', order.showtime);
       set('step4-cinema', order.cinema);
-      set('step4-seats', order.room + ' · Ghế ' + order.tickets.map(ticket => ticket.seat).join(', '));
       const activeTickets = order.tickets.filter(ticket => !refundForItem(order, ticket.code));
+      set('step4-seats', order.room + (activeTickets.length ? ' · Ghế ' + activeTickets.map(ticket => ticket.seat).join(', ') : ' · Không còn vé có hiệu lực'));
+      document.getElementById('print-issued-ticket').hidden = !activeTickets.length;
       const canceledCount = (order.refunds || []).length;
-      const status = !activeTickets.length ? 'TẤT CẢ VÉ ĐÃ HỦY' :
+      const status = order.showIncident ? 'SỰ CỐ SUẤT CHIẾU · CHỜ HOÀN TIỀN/ĐỔI SUẤT' :
+        !activeTickets.length ? 'TẤT CẢ VÉ ĐÃ HỦY' :
         canceledCount ? 'ĐƠN ĐÃ HỦY MỘT PHẦN' : 'ĐÃ THANH TOÁN · VÉ ĐÃ XUẤT';
       set('issued-ticket-status', bookingDemo ? 'MINH HỌA · ' + status : status);
       set('issued-title', canceledCount ? 'Chi tiết vé' : 'Vé điện tử');
       set('step4-ticket-codes', order.tickets.map(ticket => {
         const paid = ticket.actualPaid ?? ticket.price;
         const priceTag = paid < ticket.price ? ` (${money(paid)}, gốc ${money(ticket.price)})` : ` (${money(paid)})`;
-        return ticket.code + priceTag + (refundForItem(order, ticket.code) ? ' [Đã hủy]' : '');
+        const refund = refundForItem(order, ticket.code);
+        return ticket.code + priceTag + (refund ? ' [' + (refund.ticketStatus || 'Đã hủy') + ']' : '');
       }).join(', '));
       set('issued-invoice', order.invoice);
       set('step4-total', money(order.paidAmount ?? orderTotal(order)));
@@ -1381,7 +1418,7 @@ footer{padding:20px max(24px,calc((100vw - 1192px)/2));border-top:1px solid var(
       } else {
         cardRow.hidden = true;
       }
-      const hasValidSnack = cancellationItems(order).some(item => item.kind === 'snack' && !item.received && !refundForItem(order, item.key));
+      const hasValidSnack = order.snacks?.some(line => line.quantity > (line.receivedQuantity || 0));
       document.getElementById('ticket-pickup').hidden = !hasValidSnack;
     }
 
@@ -1547,7 +1584,7 @@ footer{padding:20px max(24px,calc((100vw - 1192px)/2));border-top:1px solid var(
           renderCancelViewContent();
         });
       }
-      renderRefundHistory(root, order, () => renderCancelViewContent());
+      renderRefundHistory(root, order);
     }
 
     // ==================== QUẢN LÝ TỒN KHO & BẮP NƯỚC (MỤC 1 & MỤC 3) ====================
@@ -2100,6 +2137,8 @@ footer{padding:20px max(24px,calc((100vw - 1192px)/2));border-top:1px solid var(
     }
 
     function resetNav() {
+      window.__cinemaxBridge?.resetTicketCancellation?.();
+      document.getElementById('print-issued-ticket').hidden = false;
       closeQuickBooking();
       document.getElementById('account-menu').open = false;
       document.querySelectorAll('.nav-link').forEach(link => {
@@ -3030,84 +3069,69 @@ footer{padding:20px max(24px,calc((100vw - 1192px)/2));border-top:1px solid var(
     }
 
     function canCancelOrderOnline(order) {
-      if (isLoggedIn && order.memberId && order.memberId === demoMember.id) {
-        return { allowed: true, viaAccount: true };
+      if (order.memberId) {
+        if (isLoggedIn && order.memberId === demoMember.id) return { allowed: true };
+        return { allowed: false, reason: 'Cần đăng nhập', summary: 'Hãy đăng nhập bằng tài khoản đã mua vé.' };
       }
-      if (order.purchaseChannel === 'Online' && isOnlinePaymentChannel(order.paymentChannel)) {
-        return { allowed: true, viaAccount: false };
+      if (order.purchaseChannel === 'Online' || order.purchaseChannel === 'Online (trả tại quầy)') {
+        return { allowed: true };
       }
-      if (order.memberId && !isLoggedIn) {
-        return { allowed: false, reason: 'Cần đăng nhập tài khoản', summary: 'Đơn này liên kết tài khoản thành viên. Hãy đăng nhập và hủy trong mục Vé của tôi, hoặc mang vé đến quầy bán vé.' };
-      }
-      if (order.paymentChannel === 'cash') {
-        return { allowed: false, reason: 'Đến quầy bán vé', summary: 'Đơn thanh toán tiền mặt tại quầy (chưa gắn tài khoản). Vui lòng mang vé hoặc hóa đơn đến quầy bán vé để yêu cầu hủy.' };
-      }
-      return { allowed: false, reason: 'Đến quầy bán vé', summary: 'Đơn mua tại quầy chưa liên kết tài khoản. Vui lòng mang vé hoặc hóa đơn đến quầy bán vé để yêu cầu hủy.' };
+      return { allowed: false, reason: 'Đến quầy bán vé', summary: 'Vé mua tại quầy chưa gắn tài khoản. Hãy mang vé hoặc hóa đơn đến quầy bán vé.' };
     }
 
     function cancellationItems(order) {
-      const tickets = (order.tickets || []).map(ticket => {
+      return order.tickets.map(ticket => {
         const actualPaid = ticket.actualPaid ?? ticket.price;
         return {
-          kind: 'ticket',
           key: ticket.code,
           name: 'Vé · Ghế ' + ticket.seat,
           detail: ticket.code + (actualPaid < ticket.price ? ` · Thực trả ${money(actualPaid)} (gốc ${money(ticket.price)})` : ''),
-          originalPrice: ticket.price,
           amount: actualPaid
         };
       });
-      const snacks = (order.snacks || []).flatMap((line, index) => Array.from({ length: line.quantity }, (_, unit) => ({
-        kind: 'snack',
-        key: 'snack-' + index + '-' + unit,
-        name: 'Bắp nước · ' + line.name,
-        detail: line.quantity > 1 ? 'Phần ' + (unit + 1) + '/' + line.quantity : 'Món kèm hóa đơn',
-        originalPrice: line.price,
-        amount: line.price,
-        received: unit < (line.receivedQuantity || 0)
-      })));
-      return [...tickets, ...snacks];
     }
 
-    function cancellationReason(order, item) {
+    // Chỉ dùng cho vé minh họa. Mốc và mức phạt mặc định theo quay.fn_TinhPhatHuyVe.
+    function cancellationPolicy(order) {
+      const remaining = Date.parse(order.startsAt) - demoNow();
+      if (!Number.isFinite(remaining)) return { blocked: 'Chưa xác định được giờ chiếu' };
+      if (remaining <= 0) return { blocked: 'Suất chiếu đã bắt đầu' };
+      const late = remaining <= REFUND_CUTOFF_MS;
+      return { late, feePercent: late ? 100 : 20 };
+    }
+
+    function cancellationReason(order, item, policy) {
       if (refundForItem(order, item.key)) return 'Đã hủy';
-      if (item.received) return 'Đã nhận món';
-      if (order.orderKind === 'service_only') return 'Đơn bắp nước riêng · Liên hệ quầy';
-      const showStarts = Date.parse(order.startsAt);
-      if (!Number.isFinite(showStarts)) return 'Chưa xác định được giờ chiếu';
-      if (showStarts - demoNow() < REFUND_CUTOFF_MS) return 'Quá hạn hủy (< 2 tiếng)';
+      return policy.blocked || canCancelOrderOnline(order).reason || '';
+    }
+
+    function refundDestination(order) {
+      return order.paymentChannel === 'cash'
+        ? 'Mang hóa đơn đến quầy bán vé để nhận tiền mặt.'
+        : `Hệ thống tự tra giao dịch và hoàn về nguồn thanh toán ban đầu (${order.payment}). Bạn không cần nhập tài khoản nhận tiền.`;
+    }
+
+    function cancellationSummary(order, items, policy) {
+      if (items.every(item => refundForItem(order, item.key))) return 'Tất cả vé đã được hủy.';
+      if (policy.blocked) return policy.blocked;
       const perm = canCancelOrderOnline(order);
-      if (!perm.allowed) return perm.reason;
-      return '';
+      if (!perm.allowed) return perm.summary;
+      const feeNote = policy.late
+        ? 'Còn tối đa 2 giờ trước suất chiếu. Nếu hủy, bạn mất 100% tiền vé và không được hoàn tiền.'
+        : 'Bạn được hoàn 80% tiền thực trả của từng vé. ' + refundDestination(order);
+      return feeNote + (order.snacks?.length ? ' Bắp nước đã mua vẫn được nhận bằng mã hóa đơn.' : '');
     }
 
-    function cancellationSummary(order, items) {
-      if (order.orderKind === 'service_only') {
-        return 'Hóa đơn bắp nước riêng đã thanh toán. Xuất trình mã hóa đơn ' + order.invoice + ' tại quầy dịch vụ để nhận món.';
-      }
-      if (!items.some(item => !cancellationReason(order, item))) {
-        if (items.every(item => refundForItem(order, item.key))) return 'Tất cả các mục trong hóa đơn đã được hủy.';
-        if (Date.parse(order.startsAt) - demoNow() < REFUND_CUTOFF_MS) return 'Đơn đã quá hạn hủy. Rạp chỉ tiếp nhận hủy trước giờ chiếu ít nhất 2 tiếng.';
-        const perm = canCancelOrderOnline(order);
-        if (!perm.allowed) return perm.summary;
-        return 'Đơn hiện không còn mục nào đủ điều kiện hủy.';
-      }
-      const cashNote = order.paymentChannel === 'cash'
-        ? ' Thanh toán gốc bằng Tiền mặt: sau khi hủy online, bạn mang mã đến quầy bán vé để nhận lại tiền mặt.'
-        : ` Hoàn về giao dịch gốc (${order.payment}) sau khi cổng xác nhận.`;
-      return 'Chọn từng vé hoặc phần bắp nước chưa nhận muốn hủy. Nếu chỉ hủy vé (kể cả hủy toàn bộ vé), các món bắp nước không chọn hủy vẫn giữ nguyên hiệu lực nhận tại quầy.' + cashNote;
-    }
-
-    function refundForSingleItem(item) {
+    function refundForSingleItem(item, policy) {
       const base = item.amount;
-      const fee = Math.round(base * 0.2);
+      const fee = Math.round(base * policy.feePercent / 100);
       return { base, fee, amount: base - fee };
     }
 
-    function refundAmounts(items) {
+    function refundAmounts(items, policy) {
       let base = 0, fee = 0, amount = 0;
       for (const item of items) {
-        const r = refundForSingleItem(item);
+        const r = refundForSingleItem(item, policy);
         base += r.base;
         fee += r.fee;
         amount += r.amount;
@@ -3137,6 +3161,7 @@ footer{padding:20px max(24px,calc((100vw - 1192px)/2));border-top:1px solid var(
     }
 
     function executeGuestLookup() {
+      if (!bookingDemo) return;
       const result = document.getElementById('lookup-issued-order');
       result.hidden = true;
       result.replaceChildren();
@@ -3245,11 +3270,12 @@ footer{padding:20px max(24px,calc((100vw - 1192px)/2));border-top:1px solid var(
     }
 
     function renderCancellationBlock(root, order, onUpdated) {
+      const policy = cancellationPolicy(order);
       const items = cancellationItems(order);
       const section = document.createElement('section');
       section.className = 'lookup-section';
-      section.innerHTML = '<h3>Chọn mục cần hủy (vé / bắp nước độc lập)</h3><p class="payment-note"></p><div class="lookup-items"></div>';
-      section.querySelector('p').textContent = cancellationSummary(order, items);
+      section.innerHTML = '<h3>Chọn vé cần hủy</h3><p class="payment-note"></p><div class="lookup-items"></div>';
+      section.querySelector('p').textContent = cancellationSummary(order, items, policy);
       const list = section.querySelector('.lookup-items');
       const choices = [];
 
@@ -3258,7 +3284,7 @@ footer{padding:20px max(24px,calc((100vw - 1192px)/2));border-top:1px solid var(
         row.className = 'cancel-item-row product-card';
         row.innerHTML = '<span class="quantity"><input class="cancel-cb" type="checkbox"><span><strong></strong><span class="lookup-item-detail"></span></span></span><span class="lookup-item-price"><strong></strong><span class="lookup-item-detail"></span></span>';
         const check = row.querySelector('input');
-        const reason = cancellationReason(order, item);
+        const reason = cancellationReason(order, item, policy);
         const refund = refundForItem(order, item.key);
         check.disabled = Boolean(reason);
         const [name, price] = row.querySelectorAll('strong');
@@ -3266,7 +3292,7 @@ footer{padding:20px max(24px,calc((100vw - 1192px)/2));border-top:1px solid var(
         name.textContent = item.name;
         detail.textContent = item.detail;
         price.textContent = money(item.amount);
-        status.textContent = refund ? ('Đã hủy · ' + refund.state) : (reason || 'Có thể hủy');
+        status.textContent = refund ? 'Đã hủy · ' + refundStatusLabel(refund) : (reason || 'Có thể hủy');
         if (!reason) choices.push({ check, item });
         list.append(row);
       }
@@ -3274,91 +3300,98 @@ footer{padding:20px max(24px,calc((100vw - 1192px)/2));border-top:1px solid var(
       if (choices.length) {
         const totals = document.createElement('div');
         totals.className = 'payment-demo-panel';
-        totals.innerHTML = '<p>Tiền thực trả mục đã chọn <strong></strong></p><p>Phí hủy (20%) <strong></strong></p><p aria-live="polite">Dự kiến hoàn (80%) <strong></strong></p><button type="button" class="btn-action btn-primary" style="background:var(--danger);color:#fff">Hủy</button>';
+        totals.innerHTML = `<p>Tiền thực trả của vé đã chọn <strong></strong></p><p>Phí hủy (${policy.feePercent}%) <strong></strong></p><p aria-live="polite">Dự kiến hoàn (${100 - policy.feePercent}%) <strong></strong></p><button type="button" class="btn-action btn-primary" style="background:var(--danger);color:#fff">Hủy vé đã chọn</button>`;
         const [baseEl, feeEl, amountEl] = totals.querySelectorAll('strong');
         const button = totals.querySelector('button');
         const selectedItems = () => choices.filter(({ check }) => check.checked).map(({ item }) => item);
         const updateTotals = () => {
           const selected = selectedItems();
-          const calc = refundAmounts(selected);
+          const calc = refundAmounts(selected, policy);
           baseEl.textContent = money(calc.base);
           feeEl.textContent = money(calc.fee);
           amountEl.textContent = money(calc.amount);
           button.disabled = !selected.length;
         };
         for (const { check } of choices) check.onchange = updateTotals;
-        button.onclick = () => confirmCancellation(order, selectedItems(), onUpdated);
+        button.onclick = () => confirmCancellation(order, selectedItems(), policy, onUpdated);
         updateTotals();
         section.append(totals);
       }
       root.append(section);
     }
 
-    function confirmCancellation(order, items, onUpdated) {
-      if (!items.length || items.some(item => cancellationReason(order, item))) return;
-      const { base, fee, amount } = refundAmounts(items);
-      const isCash = order.paymentChannel === 'cash';
+    function confirmCancellation(order, items, policy, onUpdated) {
+      if (!bookingDemo || !items.length) return;
+      const stillValid = () => {
+        const now = cancellationPolicy(order);
+        if (now.feePercent === policy.feePercent && !items.some(item => cancellationReason(order, item, now))) return true;
+        onUpdated();
+        showToast(now.blocked || 'Điều kiện hủy đã thay đổi. Vui lòng kiểm tra lại trước khi xác nhận.');
+        return false;
+      };
+      if (!stillValid()) return;
+      const { base, fee, amount } = refundAmounts(items, policy);
       const preview = document.createElement('div');
       const list = document.createElement('ul');
       list.style.paddingLeft = '20px';
       for (const item of items) {
-        const r = refundForSingleItem(item);
+        const r = refundForSingleItem(item, policy);
         const line = document.createElement('li');
         line.textContent = `${item.name} (${item.detail}): thực trả ${money(r.base)} → phí ${money(r.fee)}, hoàn ${money(r.amount)}`;
         list.append(line);
       }
       const totals = document.createElement('p');
       totals.style.marginTop = '8px';
-      totals.innerHTML = `Tổng thực trả <strong>${money(base)}</strong> · Phí 20% <strong>${money(fee)}</strong> · Tổng hoàn <strong>${money(amount)}</strong>`;
+      totals.innerHTML = `Tổng thực trả <strong>${money(base)}</strong> · Phí ${policy.feePercent}% <strong>${money(fee)}</strong> · Tổng hoàn <strong>${money(amount)}</strong>`;
       const methodNote = document.createElement('p');
       methodNote.className = 'muted';
-      methodNote.textContent = isCash
-        ? 'Phương thức hoàn: Tiền mặt tại quầy bán vé (sau khi hủy sẽ ở trạng thái Chờ hoàn tiền, mang mã đến quầy để nhận tiền).'
-        : `Phương thức hoàn: Hoàn về giao dịch gốc (${order.payment}) sau khi cổng xác nhận. Mỗi mục hủy được ghi 1 bản ghi HOAN_TIEN riêng.`;
+      methodNote.textContent = amount > 0 ? refundDestination(order) :
+        'Bạn sẽ mất quyền sử dụng vé đã chọn và không được hoàn tiền.';
       preview.append(list, totals, methodNote);
 
       showSystemModal({
-        eyebrow: 'XÁC NHẬN HỦY (HOAN_TIEN THEO TỪNG MỤC)',
-        title: 'Hủy ' + items.length + ' mục trong hóa đơn ' + order.invoice + '?',
+        eyebrow: 'HỦY VÉ MINH HỌA',
+        title: 'Hủy ' + items.length + ' vé trong hóa đơn ' + order.invoice + '?',
         htmlContent: preview.outerHTML,
-        confirmText: 'Xác nhận hủy',
+        confirmText: amount > 0 ? 'Xác nhận hủy' : 'Hủy vé, không nhận tiền hoàn',
         cancelText: 'Quay lại',
         confirmColor: 'var(--danger)',
         onConfirm: () => {
           closeSystemModal();
-          if (items.some(item => cancellationReason(order, item))) return;
+          if (!stillValid()) return;
           order.refunds ??= [];
           for (const item of items) {
-            const r = refundForSingleItem(item);
+            const r = refundForSingleItem(item, policy);
             const id = 'HT-' + bookingSessionId + '-' + String(++refundSequence).padStart(3, '0');
             order.refunds.push({
               id,
               key: item.key,
-              kind: item.kind,
+              feePercent: policy.feePercent,
               itemName: item.name,
               itemDetail: item.detail,
               base: r.base,
               fee: r.fee,
               amount: r.amount,
-              state: 'Chờ hoàn tiền',
-              canceledAt: formatDemoDateTime(demoNow()),
-              refundedAt: null,
-              cashier: null
+              state: r.amount > 0 ? 'Chờ hoàn tiền' : 'Đã hoàn tiền',
+              canceledAt: formatDemoDateTime(demoNow())
             });
           }
           refreshSeatAvailability();
           if (onUpdated) onUpdated();
-          showToast(`Đã tạo ${items.length} yêu cầu hoàn tiền (Chờ hoàn tiền).`);
+          showToast(amount > 0 ? 'Đã hủy vé mẫu. Khoản hoàn đang chờ xử lý.' : 'Đã hủy vé mẫu. Không phát sinh tiền hoàn.');
         }
       });
     }
 
-    function renderRefundHistory(root, order, onUpdated) {
+    function refundStatusLabel(refund) {
+      return refund.amount > 0 ? refund.state : 'Không phát sinh tiền hoàn';
+    }
+
+    function renderRefundHistory(root, order) {
       if (!order.refunds?.length) return;
       const section = document.createElement('section');
       section.className = 'lookup-section';
-      section.innerHTML = '<h3>Chi tiết hoàn tiền theo từng mục (HOAN_TIEN)</h3>';
-      const isCash = order.paymentChannel === 'cash';
+      section.innerHTML = '<h3>Chi tiết hoàn tiền từng vé</h3>';
 
       for (const refund of order.refunds) {
         const card = document.createElement('article');
@@ -3367,32 +3400,13 @@ footer{padding:20px max(24px,calc((100vw - 1192px)/2));border-top:1px solid var(
         card.innerHTML = `
           <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
             <strong>${escapeHtml(refund.id)} · ${escapeHtml(refund.itemName)} · Hoàn ${money(refund.amount)}</strong>
-            <span class="status-pill" data-tone="${tone}">${escapeHtml(refund.state)}</span>
+            <span class="status-pill" data-tone="${tone}">${escapeHtml(refundStatusLabel(refund))}</span>
           </div>
           <p class="payment-note" style="margin-top:6px">
-            ${escapeHtml(refund.itemDetail)} · Thực trả: ${money(refund.base)} · Phí 20%: ${money(refund.fee)}<br>
-            Hình thức hoàn: <strong>${isCash ? 'Nhận tiền mặt tại quầy bán vé' : ('Hoàn về giao dịch gốc · ' + escapeHtml(order.payment))}</strong>
-            ${refund.cashier ? '<br>Người trả tại quầy: <strong>' + escapeHtml(refund.cashier) + '</strong>' : ''}
-            ${refund.refundedAt ? '<br>Thời gian hoàn: <strong>' + escapeHtml(refund.refundedAt) + '</strong>' : ''}
+            ${escapeHtml(refund.itemDetail)} · Thực trả ${money(refund.base)} · Phí hủy ${refund.feePercent}% (${money(refund.fee)})
+            ${refund.amount > 0 ? '<br>' + escapeHtml(refundDestination(order)) : ''}
           </p>
         `;
-        if (refund.state === 'Chờ hoàn tiền') {
-          const button = document.createElement('button');
-          button.type = 'button';
-          button.className = 'btn-action btn-ghost';
-          button.textContent = isCash
-            ? 'Mô phỏng thu ngân tại quầy đã giao tiền mặt'
-            : 'Mô phỏng cổng xác nhận hoàn tiền thành công';
-          button.onclick = () => {
-            if (refund.state !== 'Chờ hoàn tiền') return;
-            refund.state = 'Đã hoàn tiền';
-            refund.refundedAt = formatDemoDateTime(demoNow());
-            if (isCash) refund.cashier = 'NV-TN01 (Thu ngân quầy)';
-            if (onUpdated) onUpdated();
-            showToast('Đã chuyển ' + refund.id + ' sang Đã hoàn tiền (' + money(refund.amount) + ').');
-          };
-          card.append(button);
-        }
         section.append(card);
       }
       root.append(section);
@@ -3817,6 +3831,9 @@ footer{padding:20px max(24px,calc((100vw - 1192px)/2));border-top:1px solid var(
           payment: phieuDat.thanhToan.phuongThuc,
           txId: phieuDat.thanhToan.maGiaoDich,
           paidAmount: Number(phieuDat.thanhToan.soTien),
+          showIncident: phieuDat.trangThaiPhieu === 'Chờ hoàn tiền/Đổi suất',
+          refunds: phieuDat.danhSachVe.filter(ve => ve.trangThai !== 'Đã xuất')
+            .map(ve => ({ key: 'VE-' + ve.maVe, ticketStatus: ve.trangThai })),
           tickets: phieuDat.danhSachVe.map(ve => ({
             code: 'VE-' + ve.maVe,
             seat: ve.maGheHienThi,
@@ -3829,6 +3846,7 @@ footer{padding:20px max(24px,calc((100vw - 1192px)/2));border-top:1px solid var(
           })),
         };
         openIssuedTicket(order, origin);
+        this.showTicketCancellation?.(phieuDat, origin);
         document.getElementById('issued-title').focus();
       },
       clearBooking,

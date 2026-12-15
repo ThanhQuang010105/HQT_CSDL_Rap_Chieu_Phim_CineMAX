@@ -172,6 +172,23 @@ public sealed class DatVeController(DatVeService service, ThanhToanOnlineReposit
         };
     }
 
+    // Tra cứu trên web cần cả phiên gốc và số đã lưu ở bước 3. Không đưa SĐT vào URL.
+    [HttpPost("phieu/{maDatVe:int}/tra-cuu-ve")]
+    [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+    public async Task<IActionResult> TraCuuVeVangLai(int maDatVe, [FromBody] TraCuuVeVangLaiRequest request, CancellationToken ct)
+    {
+        var (khach, token, coPhien) = await GuestBookingTokenHelper.DocPhienHienTaiAsync(HttpContext, maDatVe);
+        if (!coPhien) return Unauthorized();
+        if (khach != null || token == null) return Forbid();
+        if (request.DienThoai is not { Length: 10 } sdt || sdt[0] != '0' || !sdt.All(char.IsAsciiDigit))
+            return BadRequest(new { message = "Số điện thoại cần có 10 chữ số và bắt đầu bằng 0." });
+
+        var kq = await service.DocChiTietPhieuDatAsync(maDatVe, null, token, ct);
+        if (kq.MaKetQua != "OK" || kq.PhieuDat?.DienThoai != sdt)
+            return Forbid();
+        return Ok(kq.PhieuDat);
+    }
+
     [HttpGet("phieu/{maDatVe:int}")]
     [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
     public async Task<IActionResult> DocChiTietPhieuDat(int maDatVe, CancellationToken cancellationToken, [FromQuery] bool yeuCauDangNhap = false)
