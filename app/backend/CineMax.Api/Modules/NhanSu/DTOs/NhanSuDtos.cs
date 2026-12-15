@@ -13,7 +13,9 @@ public sealed record LuuHoSoNhanVienRequest(
     [StringLength(200)] string? DiaChi,
     [StringLength(50)] string? ChucVu,
     [Required, StringLength(20)] string TrangThai = "Đang làm",
-    string[]? ViTri = null);
+    string[]? ViTri = null,
+    [RegularExpression("Full-time|Part-time")] string? LoaiHinhLamViec = null,
+    [RegularExpression("Theo tháng|Theo giờ")] string? HinhThucLuong = null);
 
 public sealed record LuuPhanCongCaRequest(
     [Required] int[] DanhSachDaTai,
@@ -25,11 +27,13 @@ public sealed record ViTriPhanCaNhap([Range(1, int.MaxValue)] int MaNhanVien,
 
 public sealed record XuLyDonNghiPhepRequest([Required] bool? ChapNhan);
 
-public sealed record MucNhanVien(int MaNhanVien, string HoTen, string LoaiNV, string? ChucVu, string TrangThai);
+public sealed record MucNhanVien(int MaNhanVien, string HoTen, string LoaiNV, string? ChucVu, string TrangThai,
+    string? LoaiHinhLamViec, string? HinhThucLuong);
 
 public sealed record HoSoNhanVien(
     int MaNhanVien, int MaCumRapQuanLy, string HoTen, DateOnly NgaySinh, string GioiTinh, string CmndCccd,
-    string? DiaChi, string DienThoai, string LoaiNV, string? ChucVu, decimal LuongCoBan, string TrangThai);
+    string? DiaChi, string DienThoai, string LoaiNV, string? ChucVu, decimal LuongCoBan, string TrangThai,
+    string? LoaiHinhLamViec, string? HinhThucLuong);
 
 public sealed record CaLam(int MaCa, string TenCa, string LoaiCa, TimeOnly GioBatDau, TimeOnly GioKetThuc,
     short NghiTuPhut, short SoPhutNghi);

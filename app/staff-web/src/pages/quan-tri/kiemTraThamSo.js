@@ -9,6 +9,7 @@ export const THAM_SO = {
   TyLePhatHuySom: { ten: 'Tỷ lệ phạt khi hủy sớm', donVi: 'tỷ lệ', min: 0, max: 1, soLe: 4 },
   TyLePhatHuyMuon: { ten: 'Tỷ lệ phạt khi hủy muộn', donVi: 'tỷ lệ', min: 0, max: 1, soLe: 4 },
   TyLeHoaHong: { ten: 'Tỷ lệ hoa hồng dịch vụ', donVi: 'tỷ lệ', min: 0, max: 1, soLe: 4 },
+  HeSoTangCa: { ten: 'Hệ số tăng ca', donVi: 'lần', min: 1, max: 5, soLe: 4 },
   GioMoCua: { ten: 'Giờ mở cửa (số phút từ 0:00)', donVi: 'phút', min: 0, max: 1439 },
   GioDongCua: { ten: 'Giờ đóng cửa (số phút từ 0:00)', donVi: 'phút', min: 1, max: 1440 },
   GioBatDauSuatToi: { ten: 'Bắt đầu suất tối (số phút từ 0:00)', donVi: 'phút', min: 0, max: 1439 },

@@ -64,13 +64,13 @@ BEGIN
     IF @MaNhanVien IS NOT NULL
     BEGIN
         SELECT MaNhanVien, MaCumRapQuanLy, HoTen, NgaySinh, GioiTinh, CMND_CCCD,
-               DiaChi, DienThoai, LoaiNV, ChucVu, LuongCoBan, TrangThai
+               DiaChi, DienThoai, LoaiNV, ChucVu, LuongCoBan, TrangThai, LoaiHinhLamViec, HinhThucLuong
         FROM dbo.NHAN_VIEN
         WHERE MaNhanVien = @MaNhanVien AND MaCumRapQuanLy = @MaCumRap AND LoaiNV <> N'Quản trị hệ thống';
         RETURN;
     END;
 
-    SELECT MaNhanVien, HoTen, LoaiNV, ChucVu, TrangThai
+    SELECT MaNhanVien, HoTen, LoaiNV, ChucVu, TrangThai, LoaiHinhLamViec, HinhThucLuong
     FROM dbo.NHAN_VIEN
     WHERE MaCumRapQuanLy = @MaCumRap AND LoaiNV <> N'Quản trị hệ thống'
       AND (@LoaiNV IS NULL OR LoaiNV = @LoaiNV)
@@ -96,7 +96,9 @@ CREATE OR ALTER PROCEDURE dv.sp_LuuHoSoNhanVien
     @ChucVu NVARCHAR(100) = NULL,
     @TrangThai NVARCHAR(20) = N'Đang làm',
     @ViTri dv.DanhSachViTri READONLY,
-    @TuChonViTri BIT = 0
+    @TuChonViTri BIT = 0,
+    @LoaiHinhLamViec VARCHAR(20) = NULL,
+    @HinhThucLuong NVARCHAR(30) = NULL
 AS
 BEGIN
     SET NOCOUNT ON;
@@ -120,6 +122,8 @@ BEGIN
        OR @DienThoai IS NULL OR @DienThoai NOT LIKE '0[0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9]'
        OR @LoaiNV IS NULL OR @LoaiNV NOT IN (N'Quản lý', N'Bán vé', N'Dịch vụ', N'Soát vé', N'Kỹ thuật')
        OR @LuongCoBan IS NULL OR @LuongCoBan <= 0 OR LEN(@DiaChi) > 200 OR LEN(@ChucVu) > 50
+       OR @LoaiHinhLamViec NOT IN ('Full-time', 'Part-time')
+       OR @HinhThucLuong NOT IN (N'Theo tháng', N'Theo giờ')
        OR @TrangThai IS NULL OR @TrangThai NOT IN (N'Đang làm', N'Nghỉ việc')
        OR (@TuChonViTri = 1 AND (@MaNhanVien IS NOT NULL
            OR EXISTS (SELECT MaViTri FROM @ViTri EXCEPT SELECT MaViTri FROM dv.fn_ViTriTheoLoaiNhanVien(@LoaiNV))
@@ -175,9 +179,9 @@ BEGIN
         IF @MaKetQua = 'OK' AND @MaNhanVien IS NULL
         BEGIN
             INSERT dbo.NHAN_VIEN (MaCumRapQuanLy, HoTen, NgaySinh, GioiTinh, CMND_CCCD,
-                                  DienThoai, DiaChi, LoaiNV, ChucVu, LuongCoBan, TrangThai)
+                                  DienThoai, DiaChi, LoaiNV, ChucVu, LuongCoBan, TrangThai, LoaiHinhLamViec, HinhThucLuong)
             VALUES (@MaCumRap, @HoTen, @NgaySinh, @GioiTinh, @CMND_CCCD,
-                    @DienThoai, @DiaChi, @LoaiNV, @ChucVu, @LuongCoBan, @TrangThai);
+                    @DienThoai, @DiaChi, @LoaiNV, @ChucVu, @LuongCoBan, @TrangThai, @LoaiHinhLamViec, @HinhThucLuong);
             SET @MaNhanVien = CONVERT(INT, SCOPE_IDENTITY());
             IF @TuChonViTri = 1
                 INSERT dbo.NHAN_VIEN_VI_TRI (MaNhanVien, MaViTri)
@@ -191,7 +195,9 @@ BEGIN
             UPDATE dbo.NHAN_VIEN
             SET HoTen = @HoTen, NgaySinh = @NgaySinh, GioiTinh = @GioiTinh,
                 CMND_CCCD = @CMND_CCCD, DienThoai = @DienThoai, DiaChi = @DiaChi,
-                LoaiNV = @LoaiNV, ChucVu = @ChucVu, LuongCoBan = @LuongCoBan, TrangThai = @TrangThai
+                LoaiNV = @LoaiNV, ChucVu = @ChucVu, LuongCoBan = @LuongCoBan, TrangThai = @TrangThai,
+                LoaiHinhLamViec = COALESCE(@LoaiHinhLamViec, LoaiHinhLamViec),
+                HinhThucLuong = COALESCE(@HinhThucLuong, HinhThucLuong)
             WHERE MaNhanVien = @MaNhanVien;
 
             IF @DoiNhomViTri = 1
@@ -223,16 +229,4 @@ BEGIN
 
     SELECT @MaKetQua AS MaKetQua, CASE WHEN @MaKetQua = 'OK' THEN @MaNhanVien END AS MaNhanVien;
 END;
-GO
-
--- Dọn các ca còn hiệu lực của hồ sơ đã nghỉ trước khi có quy tắc này.
-DECLARE @LucNay DATETIME2(7) = CONVERT(DATETIME2(7), SYSDATETIMEOFFSET() AT TIME ZONE 'SE Asia Standard Time');
-UPDATE p SET TrangThai = N'Hủy'
-FROM dbo.PHAN_CONG_CA p
-JOIN dbo.NHAN_VIEN nv ON nv.MaNhanVien = p.MaNhanVien
-JOIN dbo.CA_LAM ca ON ca.MaCa = p.MaCa
-CROSS APPLY dv.fn_KhungGioPhanCa(p.NgayLam, ca.GioBatDau, ca.GioKetThuc) gio
-WHERE nv.TrangThai = N'Nghỉ việc' AND p.TrangThai = N'Đã phân công'
-  AND p.NgayLam >= DATEADD(DAY, -1, CONVERT(DATE, @LucNay))
-  AND gio.KetThuc > @LucNay;
 GO

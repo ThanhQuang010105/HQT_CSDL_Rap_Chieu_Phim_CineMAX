@@ -11,7 +11,10 @@ import { loaiNhanVien, maNhanVien, oNhap } from './GiaoDienNhanSu';
 import { ChonViTriNhanVien } from './CauHinhPhanCa';
 import useDuLieuNhanSu from './useDuLieuNhanSu';
 
-const rong = { hoTen: '', ngaySinh: '', gioiTinh: '', cmndCccd: '', dienThoai: '', diaChi: '', loaiNV: '', chucVu: '', luongCoBan: '', trangThai: 'Đang làm' };
+const rong = { hoTen: '', ngaySinh: '', gioiTinh: '', cmndCccd: '', dienThoai: '', diaChi: '', loaiNV: '', chucVu: '',
+  loaiHinhLamViec: '', hinhThucLuong: '', luongCoBan: '', trangThai: 'Đang làm' };
+const truongLuong = new Set(['loaiHinhLamViec', 'hinhThucLuong']);
+const nhanLuong = { 'Theo tháng': 'Lương cơ bản (đ/tháng)', 'Theo giờ': 'Đơn giá (đ/giờ)' };
 const fields = [
   ['hoTen', 'Họ và tên', { required: true, maxLength: 100 }, true],
   ['ngaySinh', 'Ngày sinh', { required: true, type: 'date' }],
@@ -21,8 +24,10 @@ const fields = [
   ['diaChi', 'Địa chỉ', { maxLength: 200 }, true],
   ['loaiNV', 'Loại nhân viên', { options: loaiNhanVien, required: true }],
   ['chucVu', 'Chức vụ', { maxLength: 50 }],
-  ['luongCoBan', 'Lương cơ bản (đ)', { required: true, type: 'number', min: 0.01, step: 0.01 }],
+  ['loaiHinhLamViec', 'Loại hình làm việc', { options: ['Full-time', 'Part-time'] }],
   ['trangThai', 'Trạng thái làm việc', { options: ['Đang làm', 'Nghỉ việc'], required: true }],
+  ['hinhThucLuong', 'Hình thức lương', { options: ['Theo tháng', 'Theo giờ'] }],
+  ['luongCoBan', 'Lương cơ bản (đ)', { required: true, type: 'number', min: 0.01, step: 0.01 }],
 ];
 
 export default function HoSoDrawer({ id, docBanNhap, close, saved }) {
@@ -54,7 +59,8 @@ export default function HoSoDrawer({ id, docBanNhap, close, saved }) {
     setBusy(true);
     setError(null);
     try {
-      const body = { ...values, hoTen: values.hoTen.trim(), luongCoBan: Number(values.luongCoBan) };
+      const body = { ...values, hoTen: values.hoTen.trim(), luongCoBan: Number(values.luongCoBan),
+        loaiHinhLamViec: values.loaiHinhLamViec || null, hinhThucLuong: values.hinhThucLuong || null };
       if (!id) body.viTri = viTriDaChon;
       await goiNhanSu(url, { method: id ? 'PUT' : 'POST', body });
       saved();
@@ -78,16 +84,27 @@ export default function HoSoDrawer({ id, docBanNhap, close, saved }) {
             const fieldId = 'ho-so-' + name;
             const fieldError = name === 'cmndCccd' && error?.maKetQua === 'CCCD_DA_TON_TAI' ? error.message : undefined;
             const hienCanhBao = name === 'trangThai' && sapNghiViec;
+            const laTruongLuong = truongLuong.has(name);
+            const nhan = name === 'luongCoBan' ? nhanLuong[values.hinhThucLuong] ?? label : label;
             const binding = { id: fieldId, className: oNhap, value: values[name] ?? '',
               onChange: e => {
                 const value = e.target.value;
-                setDraft(current => ({ ...current, [name]: value, ...(!id && name === 'loaiNV' && { viTri: undefined }) }));
+                setDraft(current => {
+                  const next = { ...current, [name]: value };
+                  if (!id && name === 'loaiNV') next.viTri = undefined;
+                  if (name === 'hinhThucLuong')
+                    next.luongCoBan = value === baseline.hinhThucLuong ? baseline.luongCoBan : '';
+                  return next;
+                });
                 setError(null);
               } };
             return <div key={name} className={wide ? 'sm:col-span-2' : ''}>
-              <TruongNhap name={fieldId} label={label} error={fieldError}>
-                {options ? <select {...binding} required={props.required} aria-describedby={hienCanhBao ? fieldId + '-mo-ta' : undefined}>
-                  <option value="">Chọn {label.toLocaleLowerCase('vi-VN')}</option>
+              <TruongNhap name={fieldId} label={nhan} error={fieldError}>
+                {options ? <select {...binding} required={props.required || (laTruongLuong && !id)}
+                  aria-describedby={hienCanhBao ? fieldId + '-mo-ta' : undefined}>
+                  <option value="" disabled={laTruongLuong && (!id || Boolean(baseline[name]))}>
+                    {laTruongLuong && id ? 'Chưa thiết lập' : 'Chọn ' + label.toLocaleLowerCase('vi-VN')}
+                  </option>
                   {options.map(option => <option key={option}>{option}</option>)}
                 </select> : <input {...props} {...binding} aria-invalid={Boolean(fieldError)} aria-describedby={fieldError ? fieldId + '-loi' : undefined} />}
               </TruongNhap>

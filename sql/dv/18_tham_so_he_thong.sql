@@ -2,7 +2,7 @@
    CineMaxDB - Tham so he thong (bang THAM_SO_HE_THONG thuoc TV4).
      dv.sp_DocThamSo     : danh sach tham so va nguoi cap nhat gan nhat.
      dv.sp_CapNhatThamSo : doi gia tri mot tham so, chi Quan tri he thong.
-   Khong them hay xoa tham so: ten tham so duoc code cac phan doc truc tiep.
+   Các tham số do hệ thống định nghĩa. Quản trị chỉ cập nhật giá trị.
    Chay sau rap/09 (dung rap.fn_LaQuanTri).
    ===================================================================== */
 USE CineMaxDB;
@@ -10,6 +10,19 @@ GO
 
 SET ANSI_NULLS ON;
 SET QUOTED_IDENTIFIER ON;
+GO
+
+INSERT dbo.THAM_SO_HE_THONG (TenThamSo, MaNhanVien, GiaTri, MoTa)
+SELECT 'HeSoTangCa', admin.MaNhanVien, 1.5, N'Hệ số tính tiền tăng ca cho giờ thực làm vượt định mức lương tháng.'
+FROM (
+    SELECT TOP (1) MaNhanVien
+    FROM dbo.NHAN_VIEN
+    WHERE LoaiNV = N'Quản trị hệ thống'
+    ORDER BY CASE WHEN TenDangNhap = 'admin' THEN 0 ELSE 1 END, MaNhanVien
+) AS admin
+WHERE NOT EXISTS (
+    SELECT 1 FROM dbo.THAM_SO_HE_THONG WITH (UPDLOCK, HOLDLOCK) WHERE TenThamSo = 'HeSoTangCa'
+);
 GO
 
 CREATE OR ALTER PROCEDURE dv.sp_DocThamSo
@@ -65,7 +78,8 @@ BEGIN
         ('GioDongCua',          1,    1440, 0),
         ('GioBatDauSuatToi',    0,    1439, 0),
         ('PhuThuGheVIP',        0, 1000000, 0),
-        ('HeSoGheDoi',          1,       5, 4)
+        ('HeSoGheDoi',          1,       5, 4),
+        ('HeSoTangCa',          1,       5, 4)
     ) AS k (Ten, NhoNhat, LonNhat, SoLe)
     WHERE k.Ten = @TenThamSo;
 
