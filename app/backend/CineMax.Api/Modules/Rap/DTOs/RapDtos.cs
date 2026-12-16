@@ -3,7 +3,8 @@
 // =============================================================
 namespace CineMax.Api.Modules.Rap.DTOs;
 
-public sealed record PhimLapLich(int MaPhim, string TenPhim, int ThoiLuong, int GioiHanTuoi);
+public sealed record PhimLapLich(int MaPhim, string TenPhim, int ThoiLuong, int GioiHanTuoi,
+    DateOnly? BatDau = null, DateOnly? KetThuc = null, string? ObjectKey = null);
 
 public sealed record PhongLapLich(int MaPhong, string TenPhong, string LoaiPhong, string TrangThai);
 
@@ -22,7 +23,8 @@ public sealed record KetQuaDocDuLieuLapLich(string MaKetQua, DuLieuLapLich? DuLi
 public sealed record SuatChieuTrongNgay(
     int MaSuatChieu, int MaPhong, string TenPhong, string TenPhim,
     DateTime ThoiGianBatDau, DateTime ThoiGianKetThuc,
-    string LoaiPhong, string KhungGio, string TrangThai);
+    string LoaiPhong, string KhungGio, string TrangThai,
+    int MaPhim = 0, string? ObjectKey = null, DateTime? HanDangKy = null, decimal? GiaVe = null);
 
 public sealed record KetQuaDocLichChieu(string MaKetQua, IReadOnlyList<SuatChieuTrongNgay> CacSuat);
 

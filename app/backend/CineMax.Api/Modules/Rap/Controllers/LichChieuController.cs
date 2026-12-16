@@ -62,6 +62,7 @@ public sealed class LichChieuController(RapService service) : ControllerBase
         {
             "OK" => Ok(ketQua),
             "KHONG_CO_QUYEN" => Forbid(),
+            "PHIM_KHONG_KHAI_THAC" => Conflict(new { maKetQua, message = "Phim chưa được phép khai thác tại cụm rạp vào ngày chiếu đã chọn." }),
             "TRUNG_LICH" => Conflict(new { maKetQua, message = $"Phòng đã có suất từ {ketQua.TrungBatDau:HH:mm} đến {ketQua.TrungKetThuc:HH:mm}." }),
             "TRUNG_SUAT_DA_HUY" => Conflict(new { maKetQua, message = "Phòng có một suất đã hủy đúng giờ này. Hãy chọn giờ bắt đầu khác." }),
             "PHONG_BAO_TRI" => Conflict(new { maKetQua, message = "Phòng chiếu đang bảo trì." }),

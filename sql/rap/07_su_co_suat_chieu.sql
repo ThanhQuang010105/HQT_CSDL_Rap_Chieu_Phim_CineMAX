@@ -1,4 +1,4 @@
-﻿/* =====================================================================
+/* =====================================================================
    CineMaxDB - Xu ly su co suat chieu (schema rap - TV1). Nghiep vu QL13, QL14.
      rap.sp_HuySuat          : huy suat.
      rap.sp_ChuyenPhong      : chuyen suat sang phong khac cung gio.
@@ -195,7 +195,7 @@ BEGIN
                 SET @MaKetQua = 'PHONG_CHUA_CO_GHE';
             ELSE IF EXISTS (
                 SELECT 1 FROM dbo.SUAT_CHIEU
-                WHERE MaPhong = @MaPhongMoi AND TrangThai = N'Mở bán'
+                WHERE MaPhong = @MaPhongMoi AND TrangThai <> N'Đã hủy'
                   AND ThoiGianBatDau < @KetThuc AND ThoiGianKetThuc > @BatDau
             )
                 SET @MaKetQua = 'TRUNG_LICH';
@@ -307,7 +307,7 @@ BEGIN
           SELECT 1 FROM dbo.SUAT_CHIEU x
           WHERE x.MaPhong = pc.MaPhong
             AND (x.ThoiGianBatDau = s.BatDau
-                 OR (x.TrangThai = N'Mở bán' AND x.ThoiGianBatDau < s.KetThuc AND x.ThoiGianKetThuc > s.BatDau))
+                 OR (x.TrangThai <> N'Đã hủy' AND x.ThoiGianBatDau < s.KetThuc AND x.ThoiGianKetThuc > s.BatDau))
       )
     ORDER BY s.MaSuatChieu, pc.TenPhong;
 

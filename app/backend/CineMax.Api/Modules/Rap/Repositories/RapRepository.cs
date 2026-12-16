@@ -24,7 +24,9 @@ public sealed class RapRepository
         await SangTapKeTiepAsync(reader, cancellationToken);
         var phim = new List<PhimLapLich>();
         while (await reader.ReadAsync(cancellationToken))
-            phim.Add(new(reader.GetInt32(0), reader.GetString(1), reader.GetInt32(2), reader.GetInt32(3)));
+            phim.Add(new(reader.GetInt32(0), reader.GetString(1), reader.GetInt32(2), reader.GetInt32(3),
+                DateOnly.FromDateTime(reader.GetDateTime(4)), reader.IsDBNull(5) ? null : DateOnly.FromDateTime(reader.GetDateTime(5)),
+                reader.IsDBNull(6) ? null : reader.GetString(6)));
 
         await SangTapKeTiepAsync(reader, cancellationToken);
         var phong = new List<PhongLapLich>();
@@ -64,7 +66,8 @@ public sealed class RapRepository
             cacSuat.Add(new(
                 reader.GetInt32(0), reader.GetInt32(1), reader.GetString(2), reader.GetString(3),
                 reader.GetDateTime(4), reader.GetDateTime(5),
-                reader.GetString(6), reader.GetString(7), reader.GetString(8)));
+                reader.GetString(6), reader.GetString(7), reader.GetString(8), reader.GetInt32(9),
+                reader.IsDBNull(10) ? null : reader.GetString(10), reader.GetDateTime(11), reader.GetDecimal(12)));
         return new(maKetQua, cacSuat);
     }
 
