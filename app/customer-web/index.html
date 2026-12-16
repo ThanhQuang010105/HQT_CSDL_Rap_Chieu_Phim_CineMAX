@@ -421,8 +421,17 @@ footer{padding:20px max(24px,calc((100vw - 1192px)/2));border-top:1px solid var(
   </div>
 </div></header>
 <nav id="booking-stepper" class="stepper-bar" aria-label="Tiến độ đặt vé"><div class="step-item" id="step-nav-1"><span class="step-num" aria-hidden="true">1</span><span>Chọn ghế</span></div><span class="step-divider" id="step-line-1"></span><div class="step-item" id="step-nav-2"><span class="step-num" aria-hidden="true">2</span><span>Bắp nước</span></div><span class="step-divider" id="step-line-2"></span><div class="step-item" id="step-nav-3"><span class="step-num" aria-hidden="true">3</span><span>Thanh toán</span></div><span class="step-divider" id="step-line-3"></span><div class="step-item" id="step-nav-4"><span class="step-num" aria-hidden="true">4</span><span>Nhận vé</span></div></nav><main id="main-content" tabindex="-1"><section id="view-home" class="view-panel active">
+  <section id="home-banners" class="home-banners" role="region" aria-label="Thông tin nổi bật" aria-roledescription="băng chuyền" aria-busy="true" hidden></section>
+  <div class="home-filter-bar quick-booking" id="home-filter-bar" role="region" aria-label="Đặt vé nhanh">
+    <strong class="quick-booking-title">Đặt vé nhanh</strong>
+    <select data-quick="cinema" aria-label="Chọn rạp" disabled><option value="">1. Chọn Rạp</option></select>
+    <select data-quick="movie" aria-label="Chọn phim" disabled><option value="">2. Chọn Phim</option></select>
+    <select data-quick="date" aria-label="Chọn ngày" disabled><option value="">3. Chọn Ngày</option></select>
+    <select data-quick="showtime" aria-label="Chọn suất" disabled><option value="">4. Chọn Suất</option></select>
+    <button class="quick-booking-submit" data-quick-book type="button" disabled>Đặt ngay</button>
+  </div>
   <h1>Phim đang chiếu</h1>
-  <div class="home-filter-bar" id="home-filter-bar" role="region" aria-label="Bộ lọc phim và suất chiếu">
+  <div hidden>
     <label class="field" for="home-filter-city">Khu vực
       <select id="home-filter-city"><option value="">Tất cả khu vực</option></select>
     </label>
