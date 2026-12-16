@@ -105,7 +105,8 @@ BEGIN
         FROM dbo.PHONG_CHIEU WITH (UPDLOCK, HOLDLOCK)
         WHERE MaPhong = @MaPhong AND MaCumRap = @MaCumRap;
 
-        SELECT @ThoiLuong = ThoiLuong FROM dbo.PHIM WHERE MaPhim = @MaPhim;
+        SELECT @ThoiLuong = ThoiLuong FROM dbo.PHIM WITH (HOLDLOCK)
+        WHERE MaPhim = @MaPhim AND DangSuDung = 1;
 
         IF @MaKetQua = 'OK' AND (@LoaiPhong IS NULL OR @ThoiLuong IS NULL OR @ThoiGianBatDau IS NULL)
             SET @MaKetQua = 'DU_LIEU_KHONG_HOP_LE';
@@ -212,7 +213,7 @@ BEGIN
 
     SELECT 'OK' AS MaKetQua;
 
-    SELECT MaPhim, TenPhim, ThoiLuong, GioiHanTuoi FROM dbo.PHIM ORDER BY TenPhim;
+    SELECT MaPhim, TenPhim, ThoiLuong, GioiHanTuoi FROM dbo.PHIM WHERE DangSuDung = 1 ORDER BY TenPhim;
 
     SELECT MaPhong, TenPhong, LoaiPhong, TrangThai
     FROM dbo.PHONG_CHIEU WHERE MaCumRap = @MaCumRap ORDER BY TenPhong;

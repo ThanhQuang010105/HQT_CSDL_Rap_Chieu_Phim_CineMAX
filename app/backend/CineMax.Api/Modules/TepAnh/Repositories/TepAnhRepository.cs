@@ -20,7 +20,8 @@ public sealed class TepAnhRepository
     }
 
     public async Task<int?> GhiVaGanAnhAsync(
-        LoaiDoiTuongAnh loai, int ma, MetadataTepAnh anh, CancellationToken cancellationToken, BannerRequest? banner = null)
+        LoaiDoiTuongAnh loai, int ma, MetadataTepAnh anh, CancellationToken cancellationToken,
+        BannerRequest? banner = null, byte[]? phienBanPhim = null)
     {
         await using var connection = DbHelper.CreateConnection();
         await connection.OpenAsync(cancellationToken);
@@ -39,6 +40,7 @@ public sealed class TepAnhRepository
         command.Parameters.Add("@TenTepGoc", SqlDbType.NVarChar, 255).Value = (object?)anh.TenTepGoc ?? DBNull.Value;
 
         if (banner is not null) banner.AddParameters(command);
+        if (phienBanPhim is not null) command.Parameters.Add("@PhienBanPhim", SqlDbType.Binary, 8).Value = phienBanPhim;
 
         var ketQua = await command.ExecuteScalarAsync(cancellationToken);
         if (ketQua is DBNull)

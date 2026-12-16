@@ -28,7 +28,9 @@ public enum MaKetQuaTaiAnh
     ChuaCauHinhR2,
     LoiTaiLenR2,
     LoiLuuMetadata,
-    ChuaXacNhanLuu
+    ChuaXacNhanLuu,
+    TyLePosterKhongHopLe,
+    XungDotPhienBan
 }
 
 public sealed record KetQuaTaiAnh(MaKetQuaTaiAnh MaKetQua, AnhDaTaiDto? Anh = null);

@@ -42,7 +42,6 @@ test('banner toàn hệ thống: quản trị thao tác được, quản lý r�
     ['/api/tep-anh/san-pham/1', 'POST'],
     ['/api/tep-anh/combo/1', 'POST'],
     ['/api/tep-anh/combo/1', 'PUT'],
-    ['/api/tep-anh/phim/1/poster', 'POST'],
   ]) {
     const options = { method, body: new FormData() };
     const loi = await readJson(await request(url, { ...options, cookie: quanLy.cookie }), 400);
