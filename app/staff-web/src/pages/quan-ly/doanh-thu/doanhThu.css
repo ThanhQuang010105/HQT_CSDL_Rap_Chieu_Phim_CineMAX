@@ -14,6 +14,42 @@
   color: var(--ql9-ink);
 }
 
+:root[data-theme='dark'] .ql9 {
+  --ql9-ink: rgb(var(--cm-ink));
+  --ql9-muted: rgb(var(--cm-muted));
+  --ql9-line: rgb(var(--cm-line));
+  --ql9-canvas: rgb(var(--cm-canvas));
+  --ql9-dark-gold: rgb(var(--cm-gold));
+  --ql9-deep-gold: #d6a437;
+  --ql9-pale-gold: rgb(var(--cm-warning-soft));
+}
+:root[data-theme='dark'] .ql9 :is(.ql9-nut, .ql9-ky-nhanh, .ql9-ngay-truong, .ql9-card,
+  .ql9-khoang-ngay, .ql9-donut-tip) { border-color: var(--ql9-line); }
+:root[data-theme='dark'] .ql9 :is(.ql9-nut, .ql9-ky-nhanh, .ql9-khoang-ngay,
+  .ql9-ngay-truong input, .ql9-card, .ql9-donut-tip) {
+  background: rgb(var(--cm-surface)); color: var(--ql9-ink);
+}
+:root[data-theme='dark'] .ql9 .ql9-kpi[data-mau='tong'] {
+  background: #181b25;
+  color: #fff;
+  border-color: #343847;
+}
+:root[data-theme='dark'] .ql9 :is(.ql9-header p, .ql9-pham-vi, .ql9-trang-thai, .ql9-ghi-chu, .ql9-ky-so-sanh) { color: var(--ql9-muted); }
+:root[data-theme='dark'] .ql9 :is(.ql9-nut:hover:not(:disabled), .ql9-ky-nhanh > button:hover,
+  .ql9-bang tbody tr:hover) { background: rgb(var(--cm-surface-2)); }
+:root[data-theme='dark'] .ql9 .ql9-nut-chinh { background: rgb(var(--cm-gold)); color: #181b25; }
+:root[data-theme='dark'] .ql9 .ql9-nut-chinh:hover:not(:disabled) { background: rgb(var(--cm-gold-hover)); }
+:root[data-theme='dark'] .ql9 .ql9-ky-nhanh > button[aria-pressed='true'] { color: rgb(var(--cm-warning)); }
+:root[data-theme='dark'] .ql9 :is(.ql9-kpi header span, .ql9-donut-chu-giai button:hover,
+  .ql9-donut-chu-giai button[aria-pressed='true']) { background: rgb(var(--cm-warning-soft)); }
+:root[data-theme='dark'] .ql9 .ql9-skeleton .ql9-card::before,
+:root[data-theme='dark'] .ql9 .ql9-skeleton .ql9-card::after { background: rgb(var(--cm-surface-2)); }
+:root[data-theme='dark'] .ql9 :is(.ql9-bang thead, .ql9-bang tfoot) { background: rgb(var(--cm-surface-2)); }
+:root[data-theme='dark'] .ql9 :is(.ql9-gridlines span, .ql9-bang tbody tr, .ql9-bang tfoot) { border-color: var(--ql9-line); }
+:root[data-theme='dark'] .ql9 .ql9-thay-doi[data-huong='1'] { color: rgb(var(--cm-success)); }
+:root[data-theme='dark'] .ql9 .ql9-thay-doi[data-huong='-1'],
+:root[data-theme='dark'] .ql9 .ql9-khoang-ngay p { color: rgb(var(--cm-danger)); }
+
 .ql9 [data-mau="ve"] { --ql9-mau: var(--ql9-dark-gold); }
 .ql9 [data-mau="dich-vu"] { --ql9-mau: var(--ql9-gold); }
 .ql9 [data-mau="tong"] { --ql9-mau: var(--ql9-gold); }

@@ -3,6 +3,7 @@ import { Menu } from 'lucide-react';
 import Sidebar from './Sidebar';
 import { HeaderActionsContext } from './HeaderActions';
 import { homeOf } from './roles';
+import ThemeSwitcher from '../theme/ThemeSwitcher';
 
 /* ---------- Tiện ích hiển thị ---------- */
 const THU = ['Chủ Nhật', 'Thứ Hai', 'Thứ Ba', 'Thứ Tư', 'Thứ Năm', 'Thứ Sáu', 'Thứ Bảy'];
@@ -95,6 +96,7 @@ export default function AppShell({ user, role, route, title, hidePageHeading, he
         </div>
         <div className="flex shrink-0 items-center gap-4">
           <time dateTime={now.toISOString()} className="shrink-0 text-[13px] text-muted">{formatNgay(now)}</time>
+          <ThemeSwitcher />
           <div ref={setHeaderActions} className="staff-header-actions empty:hidden" />
         </div>
       </header>

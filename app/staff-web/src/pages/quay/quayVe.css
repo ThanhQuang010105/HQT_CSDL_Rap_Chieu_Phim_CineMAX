@@ -1,6 +1,15 @@
 /* Giao diện quầy bán vé: cùng bảng màu than + vàng với quầy dịch vụ (posPremium.css).
    Chỉ đổi màu, chữ, bo góc, đổ bóng; không đổi bố cục hay luồng thao tác. */
 
+:root[data-theme='dark'] .quay-vung :is(input, select):not([type='radio']):not([type='checkbox']) {
+  background-color: rgb(var(--cm-surface));
+  color: rgb(var(--cm-ink));
+}
+:root[data-theme='dark'] .quay-tab > button[aria-selected='true'] { color: #181b25; box-shadow: none; }
+:root[data-theme='dark'] .quay-tab > button[aria-selected='false']:hover,
+:root[data-theme='dark'] .quay-buoc > button:hover:not(:disabled) { background: rgb(var(--cm-line)); }
+:root[data-theme='dark'] .quay-bao-gia-chan [role='alert'] { background: rgb(var(--cm-danger-soft)); }
+
 /* Tab chọn ngày / lọc món: dạng viên thuốc, mục đang chọn màu than */
 .quay-tab {
   display: flex;

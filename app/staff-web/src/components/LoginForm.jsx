@@ -82,7 +82,7 @@ export default function LoginForm({ onSuccess }) {
             </div>}
 
             <button type="submit" disabled={busy}
-              className="mt-6 flex min-h-12 w-full items-center justify-center gap-2 rounded-[10px] bg-gold px-4 text-sm font-semibold text-brand enabled:hover:bg-gold-hover enabled:active:shadow-[inset_0_1px_2px_#181b2540] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand disabled:cursor-wait disabled:bg-surface motion-safe:transition-[background-color,box-shadow,transform] motion-safe:duration-150 motion-safe:enabled:active:translate-y-px">
+              className="mt-6 flex min-h-12 w-full items-center justify-center gap-2 rounded-[10px] bg-gold px-4 text-sm font-semibold text-navy enabled:hover:bg-gold-hover enabled:active:shadow-[inset_0_1px_2px_#181b2540] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand disabled:cursor-wait disabled:bg-surface motion-safe:transition-[background-color,box-shadow,transform] motion-safe:enabled:active:translate-y-px motion-safe:duration-150">
               <Icon name={busy ? 'refresh' : 'login'} className={busy ? 'h-4 w-4 motion-safe:animate-spin' : 'h-4 w-4'} />
               {busy ? 'Đang đăng nhập…' : 'Đăng nhập'}
             </button>
