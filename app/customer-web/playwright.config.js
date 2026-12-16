@@ -6,5 +6,6 @@ export default defineConfig({
   webServer: {
     command: 'npm run dev -- --host 127.0.0.1 --port 5182 --strictPort',
     url: 'http://127.0.0.1:5182',
+    env: { R2__PublicUrl: 'https://assets.cinemax.test' },
   },
 });
