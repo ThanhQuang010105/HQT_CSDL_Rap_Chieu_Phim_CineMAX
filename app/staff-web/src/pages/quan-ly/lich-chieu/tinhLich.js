@@ -15,7 +15,7 @@ export const sangGio = phut => {
 export const gioCua = thoiGian => thoiGian.slice(11, 16);
 
 // Số phút tính từ 0 giờ của ngày chiếu; suất qua nửa đêm cho giá trị lớn hơn 1440.
-const phutTuNgay = (thoiGian, ngay) =>
+export const phutTuNgay = (thoiGian, ngay) =>
   sangPhut(gioCua(thoiGian)) + Math.round((Date.parse(thoiGian.slice(0, 10)) - Date.parse(ngay)) / 86400000) * 1440;
 
 export function tinhKhoangSuat(gioBatDau, thoiLuong, thamSo) {
@@ -29,7 +29,7 @@ export function tinhKhoangSuat(gioBatDau, thoiLuong, thamSo) {
 }
 
 export const timSuatTrung = (cacSuat, maPhong, khoang, ngay) => khoang && cacSuat.find(suat =>
-  suat.maPhong === maPhong && suat.trangThai === 'Mở bán' &&
+  suat.maPhong === maPhong && suat.trangThai !== 'Đã hủy' &&
   phutTuNgay(suat.thoiGianBatDau, ngay) < khoang.ketThuc &&
   phutTuNgay(suat.thoiGianKetThuc, ngay) > khoang.batDau);
 
@@ -100,7 +100,7 @@ export function gioTrongKeTiep(cacSuat, maPhong, ngay, thamSo, bayGio, thoiLuong
   if (ngay === bayGio.slice(0, 10)) tu = Math.max(tu, sangPhut(bayGio.slice(11, 16)) + thamSo.phutDongBanTruocGio + 1);
   const doDai = thoiLuong ? thoiLuong + thamSo.phutDonDep : 1;
   const cacKhoang = cacSuat
-    .filter(suat => suat.maPhong === maPhong && suat.trangThai === 'Mở bán')
+    .filter(suat => suat.maPhong === maPhong && suat.trangThai !== 'Đã hủy')
     .map(suat => [phutTuNgay(suat.thoiGianBatDau, ngay), phutTuNgay(suat.thoiGianKetThuc, ngay)]);
   const ungVien = [tu, ...cacKhoang.map(([, ketThuc]) => ketThuc)]
     .map(lenNamPhut).filter(phut => phut >= tu).sort((a, b) => a - b);

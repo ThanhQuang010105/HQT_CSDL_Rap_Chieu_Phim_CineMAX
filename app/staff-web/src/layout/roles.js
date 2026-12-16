@@ -16,7 +16,7 @@ const voiNghiPhep = pages => [...pages, xinNghiPhep];
 //   showCumRap : false thì header chỉ hiện "CineMax" (quản trị hệ thống không gắn cụm rạp)
 export const ROLES = {
   DichVu: { section: 'Quầy dịch vụ', breadcrumb: 'Dịch vụ', headerSub: 'Quầy dịch vụ', showCumRap: true, pages: voiNghiPhep(dichVu) },
-  QuanLy: { section: 'Quản lý rạp', breadcrumb: 'Quản lý', headerSub: 'Vận hành cụm rạp', showCumRap: true, pages: quanLy },
+  QuanLy: { home: 'quan-ly/lich-chieu', section: 'Quản lý rạp', breadcrumb: 'Quản lý', headerSub: 'Vận hành cụm rạp', showCumRap: true, pages: quanLy },
   BanVe: { section: 'Quầy bán vé', breadcrumb: 'Bán vé', headerSub: 'Quầy bán vé', showCumRap: true, pages: voiNghiPhep(quay) },
   QuanTri: { section: 'Quản trị hệ thống', breadcrumb: 'Quản trị', headerSub: 'Quản trị hệ thống', showCumRap: false, pages: quanTri },
   KyThuat: { section: 'Kỹ thuật rạp', breadcrumb: 'Kỹ thuật', headerSub: 'Kỹ thuật rạp', showCumRap: true, pages: voiNghiPhep(kyThuat) },
@@ -27,4 +27,4 @@ export const ROLES = {
 ROLES.ThuNgan = ROLES.BanVe;
 
 export const menuOf = role => role.pages.filter(page => page.menu !== false);
-export const homeOf = role => menuOf(role)[0].id;
+export const homeOf = role => role.home ?? menuOf(role)[0].id;

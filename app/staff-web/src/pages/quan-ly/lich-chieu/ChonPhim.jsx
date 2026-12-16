@@ -1,4 +1,5 @@
 import React, { useId, useState } from 'react';
+import { Poster } from '../../quan-tri/phim/PhimMedia';
 import { goiYPhim, nhanTuoi } from './tinhLich';
 
 const moTaPhim = phim => `${phim.tenPhim} · ${phim.thoiLuong} phút · ${nhanTuoi(phim.gioiHanTuoi)}`;
@@ -61,7 +62,8 @@ export default function ChonPhim({ cacPhim, cacSuat, maPhim, onChon, kieuNhan, k
               onMouseDown={event => { event.preventDefault(); chon(item); }}
               onMouseEnter={() => setViTri(i)}
               className={'flex cursor-pointer items-center justify-between gap-3 px-3 py-2 ' + (i === viTriHopLe ? 'bg-blue-50' : '')}>
-              <span className="font-medium">{item.tenPhim}</span>
+              <Poster objectKey={item.objectKey} className="movie-table-poster shrink-0" />
+              <span className="min-w-0 flex-1 font-medium">{item.tenPhim}{item.batDau && <span className="block text-xs text-muted">Khai thác từ {item.batDau.split('-').reverse().join('/')}{item.ketThuc && ' đến ' + item.ketThuc.split('-').reverse().join('/')}</span>}</span>
               <span className="shrink-0 text-xs text-muted">{item.thoiLuong} phút · {nhanTuoi(item.gioiHanTuoi)}</span>
             </li>
           ))}

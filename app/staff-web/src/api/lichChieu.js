@@ -21,6 +21,7 @@ async function goiLichChieu(duongDan, { body, signal } = {}) {
 export const docDuLieuLapLich = signal => goiLichChieu('/du-lieu', { signal });
 export const docLichChieuNgay = (ngay, signal) => goiLichChieu(`?ngay=${encodeURIComponent(ngay)}`, { signal });
 export const taoSuatChieu = body => goiLichChieu('', { body });
+export const doiTrangThaiSuatNhap = (ma, moBan) => goiLichChieu(`/${ma}/trang-thai-nhap?moBan=${moBan}`, { body: {} });
 export const docDuLieuSuCo = signal => goiLichChieu('/su-co', { signal });
 export const huySuat = (maSuatChieu, body) => goiLichChieu(`/${maSuatChieu}/huy`, { body });
 export const chuyenPhong = (maSuatChieu, body) => goiLichChieu(`/${maSuatChieu}/chuyen-phong`, { body });
