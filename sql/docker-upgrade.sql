@@ -26,6 +26,7 @@ GO
 :r /sql/00_contracts/02_tep_anh.sql
 :r /sql/00_contracts/09_banner.sql
 :r /sql/00_contracts/10_thong_tin_banner.sql
+:r /sql/00_contracts/15_danh_muc_phim.sql
 :r /sql/00_contracts/03_thu_tuc_tep_anh.sql
 :r /sql/dv/20_chot_mon_kem_ve_online.sql
 :r /sql/00_contracts/11_quan_ly_banner.sql
@@ -37,6 +38,7 @@ GO
 :r /sql/dv/22_hoa_hong.sql
 :r /sql/dv/18_tham_so_he_thong.sql
 :r /sql/dv/23_tinh_luong.sql
+:r /sql/rap/05_lich_chieu.sql
 
 COMMIT TRANSACTION;
 GO

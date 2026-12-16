@@ -1,22 +1,22 @@
-const charcoal = '#181b25';
-const charcoalHover = '#2b303d';
-const gold = '#f5bc42';
+const semantic = name => `rgb(var(--cm-${name}) / <alpha-value>)`;
 
 export default {
   content: ['./index.html', './src/**/*.{js,jsx}'],
   theme: {
     extend: {
       colors: {
-        brand: { DEFAULT: charcoal, dark: charcoalHover },
-        gold: { DEFAULT: gold, hover: '#e9ad32' },
-        ink: '#18181b',
-        muted: '#64748b',
-        line: '#e5e7eb',
-        canvas: '#f5f6f8',
-        surface: '#f0f2f5',
-        navy: { DEFAULT: charcoal, active: charcoalHover, line: '#343847', text: '#b5bac6', accent: gold },
+        brand: { DEFAULT: semantic('brand'), dark: semantic('brand-hover') },
+        gold: { DEFAULT: semantic('gold'), hover: semantic('gold-hover') },
+        ink: semantic('ink'),
+        muted: semantic('muted'),
+        line: semantic('line'),
+        canvas: semantic('canvas'),
+        surface: semantic('surface-2'),
+        navy: { DEFAULT: '#181b25', active: '#2b303d', line: '#343847', text: '#b5bac6', accent: '#f5bc42' },
         sidebar: { active: '#2c303e', icon: '#a9afbc', text: '#b9beca' },
-        danger: { DEFAULT: '#b91c1c', soft: '#fef2f2' },
+        danger: { DEFAULT: semantic('danger'), soft: semantic('danger-soft') },
+        success: { DEFAULT: semantic('success'), soft: semantic('success-soft') },
+        warning: { DEFAULT: semantic('warning'), soft: semantic('warning-soft') },
       },
       fontFamily: {
         sans: ['"Be Vietnam Pro"', '"Segoe UI"', 'system-ui', '-apple-system', '"Helvetica Neue"', 'Arial', 'sans-serif'],

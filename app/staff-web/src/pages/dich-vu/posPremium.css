@@ -20,6 +20,32 @@
   --pos-shadow: theme('boxShadow.panel');
 }
 
+:root[data-theme='dark'] :is(.pos-premium, .pos-premium-dialog) {
+  --pos-paper: rgb(var(--cm-surface));
+  --pos-media: rgb(var(--cm-surface-2));
+  --pos-placeholder: rgb(var(--cm-muted));
+  --pos-muted: rgb(var(--cm-muted));
+  --pos-danger: rgb(var(--cm-danger));
+  --pos-success: rgb(var(--cm-success));
+  --pos-warning: rgb(var(--cm-warning));
+  --pos-primary: #181b25;
+  --pos-primary-hover: #2b303d;
+  --pos-shadow: none;
+}
+:root[data-theme='dark'] .pos-premium .pos-filters button:hover,
+:root[data-theme='dark'] .pos-premium .pos-stepper button:hover:not(:disabled),
+:root[data-theme='dark'] .pos-premium .pos-stepper button:active:not(:disabled) { background: rgb(var(--cm-line)); }
+:root[data-theme='dark'] .pos-premium .pos-filters button[aria-pressed='true'],
+:root[data-theme='dark'] .pos-premium .pos-add:not(:disabled) { background: rgb(var(--cm-gold)); color: #181b25; }
+:root[data-theme='dark'] .pos-premium .pos-add:is(:hover, :active):not(:disabled) { background: rgb(var(--cm-gold-hover)); }
+:root[data-theme='dark'] .pos-premium .pos-add:disabled,
+:root[data-theme='dark'] .pos-catalog-lock { background: rgb(var(--cm-surface-2)); color: rgb(var(--cm-muted)); }
+:root[data-theme='dark'] .pos-premium .pos-order-status[data-status='pending'] { background: rgb(var(--cm-warning-soft)); }
+:root[data-theme='dark'] .pos-premium .pos-order-status[data-status='paid'] { background: rgb(var(--cm-success-soft)); }
+:root[data-theme='dark'] .pos-premium .pos-order-status[data-status='cancelled'] { background: rgb(var(--cm-danger-soft)); }
+:root[data-theme='dark'] .pos-delivery-search .pos-lookup-action { background: rgb(var(--cm-gold)); color: #181b25; }
+:root[data-theme='dark'] .pos-delivery-search .pos-lookup-action:hover:not(:disabled) { background: rgb(var(--cm-gold-hover)); }
+
 .pos-workspace.pos-premium { padding-top: 1rem; gap: 1rem; color: var(--pos-ink); }
 .pos-premium :is(.pos-product, .pos-checkout, .pos-combo-info) { background: var(--pos-paper); }
 .pos-premium .text-muted, .pos-premium-dialog .text-muted { color: var(--pos-text-secondary); }
