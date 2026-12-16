@@ -6,7 +6,7 @@
    Gom 2 thu tuc noi bo dung chung (tranh lap logic):
      - datve.sp_XacDinhHoacTaoKhachVangLai: khoa sp_getapplock theo SDT va Email,
        chan muon email thanh vien hoac ghi de SDT khach vang lai khac.
-     - datve.sp_DemVeHopLeTrongNgay: dem ve hop le trong ngay de chong Phantom Read.
+     - datve.sp_DemVeHopLeTrongNgay: dem ve Online hop le theo ngay chieu, sau khi khoa khach.
    Va 1 thu tuc cong khai:
      - datve.sp_CapNhatKhachVangLaiPhieuDat: xac minh token phien (MaBiMatHash) truoc khi
        bo sung/cap nhat thong tin khach vang lai o Buoc 3.
@@ -137,10 +137,11 @@ BEGIN
 END;
 GO
 
-/* ---------- 2. Helper noi bo: Dem so ve hop le trong ngay cua khach hang ---------- */
+/* ---------- 2. Hạn mức Online theo ngày chiếu. Giữ tên OUTPUT cho API hiện tại. ---------- */
 CREATE OR ALTER PROCEDURE datve.sp_DemVeHopLeTrongNgay
     @MaKhachHang INT,
-    @LucNay DATETIME2(0),
+    @NgayChieu DATE,
+    @LucNay DATETIME2(7),
     @BoQuaMaDatVe INT = NULL,
     @SoVeDaDatHomNay INT OUTPUT
 AS
@@ -149,17 +150,18 @@ BEGIN
     SET XACT_ABORT ON;
     SET LOCK_TIMEOUT 5000;
 
-    DECLARE @DauNgay DATETIME2(0) = CAST(CAST(@LucNay AS DATE) AS DATETIME2(0));
-    DECLARE @CuoiNgay DATETIME2(0) = DATEADD(DAY, 1, @DauNgay);
+    IF @NgayChieu IS NULL OR @LucNay IS NULL
+        THROW 51060, N'Thiếu ngày chiếu hoặc thời điểm kiểm tra hạn giữ ghế.', 1;
 
-    -- 1 ghe Doi = 1 dong VE = 1 ve; tinh ca phieu da thanh toan va phieu dang giu con han.
+    -- Một dòng VE tính một vé, kể cả ghế đôi. Phiếu Online thu tiền tại quầy vẫn tính.
     SELECT @SoVeDaDatHomNay = COUNT(*)
     FROM dbo.DAT_VE dv
     JOIN dbo.VE v ON v.MaDatVe = dv.MaDatVe
+    JOIN dbo.SUAT_CHIEU sc ON sc.MaSuatChieu = v.MaSuatChieu
     WHERE dv.MaKhachHang = @MaKhachHang
+      AND dv.KenhDat = N'Online'
       AND (@BoQuaMaDatVe IS NULL OR dv.MaDatVe <> @BoQuaMaDatVe)
-      AND dv.ThoiGianDat >= @DauNgay
-      AND dv.ThoiGianDat < @CuoiNgay
+      AND CONVERT(DATE, sc.ThoiGianBatDau) = @NgayChieu
       AND v.TrangThai IN (N'Chưa xuất', N'Đã xuất')
       AND (
             dv.TrangThai = N'Đã thanh toán'
@@ -289,13 +291,28 @@ BEGIN
 
         IF @MaKetQua = 'OK'
         BEGIN
-            DECLARE @SoVePhieuNay INT = (
-                SELECT COUNT(*) FROM dbo.VE
-                WHERE MaDatVe = @MaDatVe AND TrangThai IN (N'Chưa xuất', N'Đã xuất')
-            );
+            -- Bước 3 lấy ngày từ vé của chính phiếu đã xác thực. Một phiếu chỉ có một suất.
+            DECLARE @SoVePhieuNay INT, @NgayChieu DATE;
+            SELECT @SoVePhieuNay = COUNT(*),
+                   @NgayChieu = CASE WHEN MIN(v.MaSuatChieu) = MAX(v.MaSuatChieu)
+                                    THEN CONVERT(DATE, MIN(sc.ThoiGianBatDau)) END
+            FROM dbo.VE v
+            JOIN dbo.SUAT_CHIEU sc ON sc.MaSuatChieu = v.MaSuatChieu
+            WHERE v.MaDatVe = @MaDatVe AND v.TrangThai IN (N'Chưa xuất', N'Đã xuất');
 
+            -- Có thể vừa chờ phiên khác lưu cùng số điện thoại.
+            SET @LucNay = CONVERT(DATETIME2(7), SYSUTCDATETIME() AT TIME ZONE 'UTC' AT TIME ZONE 'SE Asia Standard Time');
+            IF @ThoiGianHetHan <= @LucNay
+                SET @MaKetQua = 'PHIEU_HET_HAN';
+            ELSE IF @NgayChieu IS NULL
+                SET @MaKetQua = 'KHONG_TIM_THAY_PHIEU';
+        END;
+
+        IF @MaKetQua = 'OK'
+        BEGIN
             EXEC datve.sp_DemVeHopLeTrongNgay
                 @MaKhachHang = @MaKhachHang,
+                @NgayChieu = @NgayChieu,
                 @LucNay = @LucNay,
                 @BoQuaMaDatVe = @MaDatVe,
                 @SoVeDaDatHomNay = @SoVeDaDatHomNay OUTPUT;

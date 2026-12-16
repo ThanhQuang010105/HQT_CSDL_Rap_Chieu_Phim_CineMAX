@@ -47,8 +47,7 @@ BEGIN
     SET XACT_ABORT ON;
     SET LOCK_TIMEOUT 5000;
 
-    DECLARE @LucNay DATETIME2(0) = CONVERT(DATETIME2(0), SYSUTCDATETIME() AT TIME ZONE 'UTC' AT TIME ZONE 'SE Asia Standard Time');
-    DECLARE @HomNay DATE = CAST(@LucNay AS DATE);
+    DECLARE @LucNay DATETIME2(0), @HomNay DATE;
     DECLARE @SoGheChon INT = (SELECT COUNT(*) FROM @DanhSachGhe);
 
     -- 1. Kiem tra dau vao nhanh truoc khi mo giao tac
@@ -178,6 +177,10 @@ BEGIN
             JOIN dbo.BANG_GIA bg WITH (HOLDLOCK) ON bg.MaGia = sc.MaGia
             WHERE sc.MaSuatChieu = @MaSuatChieu;
 
+            -- Lấy giờ sau khi chờ khóa khách và suất. Ngày hiện tại chỉ dùng cho thẻ ưu đãi.
+            SET @LucNay = CONVERT(DATETIME2(0), SYSUTCDATETIME() AT TIME ZONE 'UTC' AT TIME ZONE 'SE Asia Standard Time');
+            SET @HomNay = CONVERT(DATE, @LucNay);
+
             IF @TrangThaiSuat IS NULL
                 SET @MaKetQua = 'KHONG_TIM_THAY_SUAT';
             ELSE IF @TrangThaiSuat <> N'Mở bán'
@@ -202,11 +205,13 @@ BEGIN
             END;
         END;
 
-        -- 4. Kiem tra han muc 6 ve/ngay cho kenh Online (1 ghe Doi = 1 dong VE = 1 ve)
+        -- 4. Cộng vé Online của mọi suất cùng ngày chiếu, kể cả khi đặt vào ngày khác.
         IF @MaKetQua = 'OK' AND @KenhDat = N'Online' AND @MaKhachHang IS NOT NULL
         BEGIN
+            DECLARE @NgayChieu DATE = CONVERT(DATE, @ThoiGianBatDau);
             EXEC datve.sp_DemVeHopLeTrongNgay
                 @MaKhachHang = @MaKhachHang,
+                @NgayChieu = @NgayChieu,
                 @LucNay = @LucNay,
                 @BoQuaMaDatVe = NULL,
                 @SoVeDaDatHomNay = @SoVeDaDatHomNay OUTPUT;
