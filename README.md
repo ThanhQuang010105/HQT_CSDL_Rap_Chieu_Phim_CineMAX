@@ -128,6 +128,8 @@ npm --prefix app/staff-web run dev
 
 Mở http://localhost:5173 cho khách hàng hoặc http://localhost:5174 cho nhân viên. Vite chuyển các yêu cầu /api và /hubs về backend. Kiểm tra kết nối tại /api/dichvu/ping trên một trong hai địa chỉ web.
 
+Banner trang chủ khách hàng đọc từ `GET /api/banner`. API chỉ trả banner đang hiển thị, đã đến giờ bắt đầu và chưa hết hạn theo giờ Việt Nam. Cấu hình `R2__PublicUrl` trong `app/customer-web/.env` theo mẫu `app/customer-web/.env.example` để hiển thị ảnh. Sau khi cập nhật cấu hình, khởi động lại Vite. Với database cũ, nạp lại `sql/00_contracts/11_quan_ly_banner.sql` để cài thủ tục đọc banner công khai.
+
 ## Đăng nhập nhân viên (dữ liệu mẫu)
 
 Database đang dùng cần chạy [script nâng cấp Nhân sự](#nhân-sự-ql1ql3) trước khi chạy backend mới. Script `sql/dv/01_nhan_vien_mau_va_dang_nhap.sql` tạo tài khoản và lịch mẫu, còn `sql/dv/16_quyen_theo_ca.sql` cài các thủ tục xác thực theo vị trí trực. Mật khẩu dev của mọi tài khoản là `CineMax@123`.

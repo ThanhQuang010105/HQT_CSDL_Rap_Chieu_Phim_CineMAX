@@ -1,4 +1,6 @@
 import { getCurrentCustomer, login, logout } from './api/auth.js';
+import { ganBannerTrangChu } from './pages/homeBanners.js';
+import { ganDatVeNhanh } from './pages/quickBooking.js';
 import { customerSessionExpiredEvent } from './api/customerFetch.js';
 import {
   docDanhSachSuatMoBan,
@@ -20,6 +22,7 @@ import { dongHoPhieu, taoDieuPhoiThanhToan } from './pages/thanhToanController.j
 let dangGuiPhieu = false;
 let gioiHanVeHienTai = 6;
 let suatChieuThat = [];
+let capNhatDatVeNhanh;
 
 const THU_VN = ['Chủ Nhật', 'Thứ Hai', 'Thứ Ba', 'Thứ Tư', 'Thứ Năm', 'Thứ Sáu', 'Thứ Bảy'];
 
@@ -583,6 +586,7 @@ async function taiDanhSachSuatThat() {
   if (!bridge) return;
   try {
     suatChieuThat = await docDanhSachSuatMoBan();
+    capNhatDatVeNhanh?.(suatChieuThat);
     if (!suatChieuThat.length) return;
 
     const ngaySet = Array.from(new Set(suatChieuThat.map((s) => layNgayIso(s.thoiGianBatDau)))).sort();
@@ -650,6 +654,8 @@ async function xuLyGiuGheGiaoTac1() {
 }
 
 function khoiTaoKetNoiBackend() {
+  ganBannerTrangChu();
+  capNhatDatVeNhanh = ganDatVeNhanh(moSuatChieuThat, dinhDangNhanNgay);
   const bridge = getBridge();
   if (!bridge) return;
 
