@@ -54,7 +54,8 @@ test('theme lưu lựa chọn, áp dụng trước React và mở menu bằng b�
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
   await expect(page.locator('html')).toHaveAttribute('data-theme-mode', 'dark');
   const firstPaint = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
-  expect(firstPaint).toBe('rgb(16, 18, 25)');
+  // Chromium may serialize an opaque computed color as either rgb() or rgba(..., 1).
+  expect(firstPaint).toMatch(/^rgba?\(16, 18, 25(?:, 1)?\)$/);
 
   const switcher = page.getByRole('button', { name: /Chọn giao diện/ });
   await switcher.focus();
