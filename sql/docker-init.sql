@@ -25,6 +25,7 @@ GO
 :r /sql/dv/15_de_xuat_nhan_su.sql
 :r /sql/dv/17_tu_phan_ca.sql
 :r /sql/dv/19_quan_tri_tai_khoan_nhan_vien.sql
+:r /sql/datve/01_huy_ve_theo_suat_online.sql
 :r /sql/datve/01_huy_ve_theo_suat_tam.sql
 :r /sql/rap/01_giu_ghe.sql
 :r /sql/rap/02_tra_ghe.sql
@@ -65,6 +66,8 @@ GO
 :r /sql/quay/06_thanh_vien_tai_quay.sql
 :r /sql/quay/07_xin_nghi_phep.sql
 :r /sql/quay/09_ghi_nhan_thanh_toan_cong.sql
+:r /sql/datve/12_huy_ve_online.sql
+:r /sql/datve/13_doi_soat_hoan_ve.sql
 :r /sql/quay/mau/02_du_lieu_mau_ban_ve.sql
 
 COMMIT TRANSACTION;

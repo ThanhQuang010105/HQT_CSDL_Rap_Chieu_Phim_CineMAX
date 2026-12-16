@@ -94,7 +94,9 @@ public sealed record VeTrongPhieuDto(
     string LoaiGhe,
     decimal GiaVeApDung,
     decimal TienThucTra,
-    string TrangThai);
+    string TrangThai,
+    HoanTienVeDto? HoanTien = null,
+    bool CoTheHuy = false);
 
 public sealed record ThanhToanTrongPhieuDto(
     int MaThanhToan,

@@ -151,7 +151,9 @@ BEGIN
     JOIN dbo.VE v ON v.MaDatVe = dv.MaDatVe
     JOIN dbo.SUAT_CHIEU sc ON sc.MaSuatChieu = v.MaSuatChieu
     JOIN dbo.PHIM p ON p.MaPhim = sc.MaPhim
-    JOIN dbo.PHONG_CHIEU pc ON pc.MaPhong = sc.MaPhong
+    -- Khi chuyển phòng, vé đã mua vẫn thuộc phòng của ghế gốc.
+    JOIN dbo.GHE gheGoc ON gheGoc.MaGhe = v.MaGhe
+    JOIN dbo.PHONG_CHIEU pc ON pc.MaPhong = gheGoc.MaPhong
     JOIN dbo.CUM_RAP cr ON cr.MaCumRap = pc.MaCumRap
     WHERE dv.MaDatVe = @MaDatVe
     ORDER BY v.MaVe ASC;
@@ -165,9 +167,15 @@ BEGIN
            g.LoaiGhe,
            v.GiaVeApDung,
            v.TienThucTra,
-           v.TrangThai
+           v.TrangThai,
+           ht.MaHoanTien, ht.LoaiHuy, ht.TienPhat, ht.TienHoan, ht.TrangThai AS TrangThaiHoan,
+           ht.ThoiGianHuy, ht.ThoiGianHoan,
+           CONVERT(BIT, CASE WHEN v.TrangThai=N'Đã xuất' AND ht.MaHoanTien IS NULL
+              AND sc.TrangThai=N'Mở bán' AND @LucNay<sc.ThoiGianBatDau THEN 1 ELSE 0 END) AS CoTheHuy
     FROM dbo.VE v
     JOIN dbo.GHE g ON g.MaGhe = v.MaGhe
+    JOIN dbo.SUAT_CHIEU sc ON sc.MaSuatChieu=v.MaSuatChieu
+    LEFT JOIN dbo.HOAN_TIEN ht ON ht.MaVe = v.MaVe
     WHERE v.MaDatVe = @MaDatVe
     ORDER BY g.Hang ASC, g.Cot ASC;
 

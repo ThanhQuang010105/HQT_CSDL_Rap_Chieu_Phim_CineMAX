@@ -346,7 +346,13 @@ public sealed class DatVeRepository
                     reader.GetString(5),
                     reader.GetDecimal(6),
                     reader.GetDecimal(7),
-                    reader.GetString(8)));
+                    reader.GetString(8),
+                    reader.FieldCount > 15 && !reader.IsDBNull(9)
+                        ? new HoanTienVeDto(reader.GetInt32(9), reader.GetString(10), reader.GetDecimal(11),
+                            reader.GetDecimal(12), reader.GetString(13), reader.GetDateTime(14),
+                            reader.IsDBNull(15) ? null : reader.GetDateTime(15))
+                        : null,
+                    reader.FieldCount > 16 && reader.GetBoolean(16)));
             }
         }
 
