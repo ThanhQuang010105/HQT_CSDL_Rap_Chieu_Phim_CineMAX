@@ -10,6 +10,21 @@ BEGIN
     ORDER BY b.ThoiGianBatDau DESC, b.MaBanner DESC;
 END;
 GO
+-- Banner trang chủ dùng chung toàn hệ thống. Lịch quản trị lưu theo giờ Việt Nam.
+CREATE OR ALTER PROCEDURE dbo.sp_DocBannerCongKhai
+AS
+BEGIN
+    SET NOCOUNT ON;
+    DECLARE @LucNay DATETIME2(7) =
+        CONVERT(DATETIME2(7), SYSUTCDATETIME() AT TIME ZONE 'UTC' AT TIME ZONE 'SE Asia Standard Time');
+    SELECT b.MaBanner, a.ObjectKey, b.TieuDe, b.MoTa, b.LinkLienKet
+    FROM dbo.BANNER b
+    JOIN dbo.TEP_ANH a ON a.MaAnh = b.MaAnh
+    WHERE b.TrangThai = N'Hiển thị' AND b.ThoiGianBatDau <= @LucNay
+      AND (b.ThoiGianKetThuc IS NULL OR b.ThoiGianKetThuc > @LucNay)
+    ORDER BY b.ThoiGianBatDau DESC, b.MaBanner DESC;
+END;
+GO
 CREATE OR ALTER PROCEDURE dbo.sp_CapNhatBanner
     @MaBanner INT,
     @TieuDe NVARCHAR(200),
