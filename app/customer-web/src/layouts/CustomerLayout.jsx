@@ -80,6 +80,3 @@ export default function CustomerLayout() {
     {loginOpen && <LoginDialog onClose={() => setLoginOpen(false)} />}
   </>;
 }
-
-
-

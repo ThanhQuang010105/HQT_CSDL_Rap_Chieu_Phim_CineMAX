@@ -135,6 +135,3 @@ export function useRemaining(deadline) {
   }, [deadline]);
   return Math.max(0, Math.ceil((deadline - Math.max(now, Date.now())) / 1000) || 0);
 }
-
-
-

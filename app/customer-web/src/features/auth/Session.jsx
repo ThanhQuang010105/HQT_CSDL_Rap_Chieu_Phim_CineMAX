@@ -69,4 +69,3 @@ export function LoginDialog({ onClose }) {
     </form>
   </Dialog>;
 }
-

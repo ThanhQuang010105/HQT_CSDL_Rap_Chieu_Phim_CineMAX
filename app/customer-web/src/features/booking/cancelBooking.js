@@ -9,4 +9,3 @@ export async function cancelCurrentBooking({ id, member, isCurrent, onCancelled,
   onCancelled();
   return true;
 }
-

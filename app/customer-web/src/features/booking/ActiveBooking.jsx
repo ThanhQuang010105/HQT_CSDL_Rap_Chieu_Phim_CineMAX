@@ -34,4 +34,3 @@ export default function ActiveBooking({ page: Page }) {
   </div></section>;
   return <Page key={id} booking={booking} />;
 }
-

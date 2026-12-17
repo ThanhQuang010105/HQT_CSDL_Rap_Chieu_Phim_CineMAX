@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { coTheXemLichSu } from '../../src/pages/huyVe.js';
-import { veDaSanSang } from '../../src/pages/thanhToanController.js';
+import { coTheXemLichSu } from '../../src/features/refunds/huyVe.js';
+import { veDaSanSang } from '../../src/features/payment/thanhToanController.js';
 import { guiHuyVe } from '../../src/api/huyVe.js';
 
 const issued = { maVe: 11, trangThai: 'Đã xuất' };

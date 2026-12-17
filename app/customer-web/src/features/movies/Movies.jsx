@@ -109,5 +109,3 @@ export function MovieDetail() {
     {requestedShow && <SelectSeats key={requestedShow.maSuatChieu} requestedShowId={requestedShow.maSuatChieu} embedded />}
   </section>;
 }
-
-

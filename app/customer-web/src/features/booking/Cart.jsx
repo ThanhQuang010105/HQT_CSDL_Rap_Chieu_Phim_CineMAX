@@ -33,4 +33,3 @@ export default function Cart() {
     </Dialog>}
   </section>;
 }
-

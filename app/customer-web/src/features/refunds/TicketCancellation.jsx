@@ -109,5 +109,3 @@ export default function TicketCancellation({ phieu, member, open, reload, onAwai
     <button className="btn-action btn-ghost" disabled={busy} onClick={refresh}>Cập nhật trạng thái</button>
   </section>;
 }
-
-

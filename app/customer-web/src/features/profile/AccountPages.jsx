@@ -34,4 +34,3 @@ export function StandaloneConcessions() {
     <Link className="btn-action btn-primary" to="/">Chọn suất chiếu</Link>
   </div></section>;
 }
-

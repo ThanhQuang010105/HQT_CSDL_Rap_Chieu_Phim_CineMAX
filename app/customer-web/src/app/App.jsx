@@ -40,5 +40,3 @@ function AppRoutes() {
 export default function App() {
   return <SessionProvider><CatalogProvider><BookingProvider><AppRoutes /></BookingProvider></CatalogProvider></SessionProvider>;
 }
-
-

@@ -30,9 +30,9 @@ test('đặt nhanh chỉ chọn suất thuộc rạp, phim và ngày đã chọn
   await showtime.selectOption('71');
   await page.route('**/api/datve/suat-chieu/71/so-do-ghe', route => route.fulfill({ status: 503 }));
   const request = page.waitForRequest('**/api/datve/suat-chieu/71/so-do-ghe');
-  await book.click();
-  await request;
   const barBox = await bar.boundingBox();
   const headingBox = await page.getByRole('heading', { name: /^phim đang chiếu$/i }).boundingBox();
   expect(barBox.y + barBox.height).toBeLessThan(headingBox.y);
+  await book.click();
+  await request;
 });

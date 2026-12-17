@@ -41,4 +41,3 @@ export function options(rows, key, label) {
   return [...new Map(rows.map(row => [String(key(row)), label(row)]))].filter(([id]) => id && id !== 'undefined');
 }
 export function movieKey(movie) { return movie.maPhim || movie.tenPhim; }
-

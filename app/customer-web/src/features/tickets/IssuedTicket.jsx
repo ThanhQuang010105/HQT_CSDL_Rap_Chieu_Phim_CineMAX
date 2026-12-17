@@ -69,4 +69,3 @@ export default function IssuedTicket() {
     <TicketCancellation key={version} phieu={phieu} member={isMember} open={open} reload={() => load()} onAwaitingRefresh={setBlocked} />
   </section>;
 }
-
