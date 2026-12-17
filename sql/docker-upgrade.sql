@@ -45,5 +45,7 @@ GO
 :r /sql/rap/07_su_co_suat_chieu.sql
 :r /sql/rap/08_phong_chieu.sql
 
+:r /sql/datve/14_cap_nhat_ghe_giu_online.sql
+
 COMMIT TRANSACTION;
 GO

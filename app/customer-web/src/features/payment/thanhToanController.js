@@ -1,5 +1,5 @@
-import { thanhToanOnline } from '../api/thanhToan.js';
-import { docChiTietPhieuDat } from '../api/datVe.js';
+import { thanhToanOnline } from '../../api/thanhToan.js';
+import { docChiTietPhieuDat } from '../../api/datVe.js';
 
 const phuongThucTheoKenh = { momo: 'Ví điện tử', vnpay: 'QR', qr: 'QR', card: 'Thẻ' };
 
@@ -20,51 +20,51 @@ export function veDaSanSang(phieu, maDatVe) {
     && phieu.danhSachVe?.length > 0 && phieu.danhSachVe.every(ve => ve.maVe > 0 && ve.trangThai === 'Đã xuất');
 }
 
-export function taoDieuPhoiThanhToan(getBridge) {
+export function taoDieuPhoiThanhToan(getOrder) {
   let phien = 0;
   let dangGui = false;
 
   async function xacNhan(kenh, maYeuCau) {
-    const bridge = getBridge();
-    const maDatVe = bridge?.liveBookingId;
+    const order = getOrder();
+    const maDatVe = order?.liveBookingId;
     const phuongThuc = phuongThucTheoKenh[kenh];
     if (!maDatVe || !phuongThuc || !maYeuCau || dangGui) return;
 
     const phienGui = phien;
-    const conHieuLuc = () => phienGui === phien && getBridge()?.liveBookingId === maDatVe;
+    const conHieuLuc = () => phienGui === phien && getOrder()?.liveBookingId === maDatVe;
     const xuLyThanhCong = (phieu) => {
       if (!conHieuLuc() || !veDaSanSang(phieu, maDatVe)) return false;
-      bridge.completeLivePaymentSuccess?.(phieu);
-      bridge.refreshLiveShowtimes?.();
+      order.completeLivePaymentSuccess?.(phieu);
+      order.refreshLiveShowtimes?.();
       return true;
     };
 
     dangGui = true;
-    bridge.setLivePaymentBusy?.(true);
+    order.setLivePaymentBusy?.(true);
     try {
       const ketQua = await thanhToanOnline(maDatVe, {
-        phuongThuc, maYeuCau, yeuCauDangNhap: Boolean(bridge.isLoggedIn),
+        phuongThuc, maYeuCau, yeuCauDangNhap: Boolean(order.isLoggedIn),
       });
       if (!conHieuLuc()) return;
       if (!['OK', 'DA_GHI_NHAN'].includes(ketQua?.maKetQua) || !xuLyThanhCong(ketQua.phieuDat)) {
-        bridge.showLivePaymentError?.('Chưa nhận được xác nhận thanh toán và vé hợp lệ. Vui lòng kiểm tra lại.');
+        order.showLivePaymentError?.('Chưa nhận được xác nhận thanh toán và vé hợp lệ. Vui lòng kiểm tra lại.');
       }
     } catch (err) {
       if (!conHieuLuc()) return;
       // Mất phản hồi sau commit: đọc lại phiếu trước khi báo lỗi và giữ nguyên mã khi thử lại.
       if (!err.status || err.status >= 500) {
         try {
-          const phieu = await docChiTietPhieuDat(maDatVe, undefined, Boolean(bridge.isLoggedIn));
+          const phieu = await docChiTietPhieuDat(maDatVe, undefined, Boolean(order.isLoggedIn));
           if (!conHieuLuc() || xuLyThanhCong(phieu)) return;
         } catch {
           // Không suy diễn trạng thái thanh toán khi không đọc được phiếu.
         }
       }
-      if (conHieuLuc()) bridge.showLivePaymentError?.(err.message || 'Chưa thể xác nhận thanh toán. Vui lòng thử lại.');
+      if (conHieuLuc()) order.showLivePaymentError?.(err.message || 'Chưa thể xác nhận thanh toán. Vui lòng thử lại.');
     } finally {
       if (conHieuLuc()) {
         dangGui = false;
-        bridge.setLivePaymentBusy?.(false);
+        order.setLivePaymentBusy?.(false);
       }
     }
   }

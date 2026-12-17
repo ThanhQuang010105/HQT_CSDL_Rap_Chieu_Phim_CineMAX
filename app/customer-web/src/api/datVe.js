@@ -62,6 +62,14 @@ export async function capNhatKhachVangLaiPhieuDat(maDatVe, payload, signal) {
   return parseOrThrow(response, 'Không thể cập nhật thông tin người nhận vé.');
 }
 
+export async function capNhatGheGiu(maDatVe, maGhe, giu, yeuCauDangNhap) {
+  const response = await customerFetch(`/api/datve/phieu/${maDatVe}/ghe/${maGhe}`, {
+    method: 'PUT', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ giu, yeuCauDangNhap }),
+  });
+  return parseOrThrow(response, 'Không thể thay đổi ghế đang giữ.');
+}
+
 export async function traCuuVeVangLai(id, dienThoai) {
   const response = await customerFetch(`/api/datve/phieu/${id}/tra-cuu-ve`, {
     method: 'POST',

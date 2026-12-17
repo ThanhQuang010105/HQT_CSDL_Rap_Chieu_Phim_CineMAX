@@ -12,7 +12,7 @@
 .quick-booking-title {
   margin-right: 16px;
   color: #35363e;
-  font-family: Anton, sans-serif;
+  font-family: var(--font-heading);
   font-size: clamp(22px, 1.7vw, 28px);
   font-weight: 400;
   text-transform: uppercase;
@@ -24,7 +24,7 @@
   min-width: 0;
   height: 46px;
   border-radius: 6px;
-  font-family: Anton, sans-serif;
+  font-family: var(--font-heading);
   font-weight: 400;
   font-size: clamp(16px, 1.3vw, 20px);
 }
@@ -37,7 +37,7 @@
   text-overflow: ellipsis;
 }
 #home-filter-bar.quick-booking select option {
-  font-family: Arial, sans-serif;
+  font-family: var(--font-body);
   font-size: 16px;
   text-align: left;
 }
@@ -65,3 +65,5 @@
   #home-filter-bar.quick-booking { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-bottom: 32px; padding: 16px; }
   .quick-booking-submit { grid-column: 1 / -1; }
 }
+
+#home-filter-bar.quick-booking{scroll-margin-top:24px}
