@@ -9,6 +9,8 @@
 :root[data-theme='dark'] .quay-tab > button[aria-selected='false']:hover,
 :root[data-theme='dark'] .quay-buoc > button:hover:not(:disabled) { background: rgb(var(--cm-line)); }
 :root[data-theme='dark'] .quay-bao-gia-chan [role='alert'] { background: rgb(var(--cm-danger-soft)); }
+:root[data-theme='dark'] .quay-bao-gia-chan .quay-tong output,
+:root[data-theme='dark'] .quay-phai-thu .quay-so-tien { color: theme('colors.gold.DEFAULT'); }
 
 /* Tab chọn ngày / lọc món: dạng viên thuốc, mục đang chọn màu than */
 .quay-tab {
@@ -50,7 +52,7 @@
 .quay-bao-gia-than { padding: 1rem 1.25rem; }
 .quay-bao-gia-chan {
   padding: 1.25rem;
-  background: theme('colors.brand.DEFAULT');
+  background: theme('colors.navy.DEFAULT');
   color: #fff;
 }
 .quay-bao-gia-chan .quay-dong-dem {
@@ -103,10 +105,10 @@
 .quay-buoc > button:hover:not(:disabled) { background: #e1e4ea; }
 .quay-buoc > button:disabled { color: #a1a1aa; }
 
-/* Thanh toán: ô tổng phải thu nền than, số tiền trắng */
+/* Thanh toán: ô tổng phải thu dùng nền than ở cả hai theme */
 .quay-phai-thu {
   border-radius: 12px;
-  background: theme('colors.brand.DEFAULT');
+  background: theme('colors.navy.DEFAULT');
   color: #fff;
 }
 .quay-phai-thu .text-muted { color: #c7cbd5; }
