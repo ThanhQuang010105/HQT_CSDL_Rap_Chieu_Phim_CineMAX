@@ -110,8 +110,8 @@ public sealed class DatVeController(DatVeService service, ThanhToanOnlineReposit
                 soVeDaDatHomNay = ketQua.SoVeDaDatHomNay,
                 veToiDaMoiNgay = ketQua.VeToiDaMoiNgay,
                 message = ketQua.SoVeDaDatHomNay is int daDat && ketQua.VeToiDaMoiNgay is int toiDa
-                    ? $"Bạn đã đặt {daDat}/{toiDa} vé trong ngày hôm nay. Không thể vượt quá {toiDa} vé/ngày."
-                    : "Số lượng vé vượt quá hạn mức tối đa trong ngày."
+                    ? $"Bạn đã đặt {daDat}/{toiDa} vé cho ngày chiếu đã chọn. Mỗi khách được đặt tối đa {toiDa} vé Online cho ngày chiếu này."
+                    : "Số vé Online vượt quá hạn mức cho ngày chiếu đã chọn."
             }),
             "SUAT_DA_DONG_BAN" => Conflict(new { maKetQua, message = "Suất chiếu đã đóng bán (phải đặt trước giờ chiếu ít nhất 15 phút)." }),
             "SUAT_DA_HUY" => Conflict(new { maKetQua, message = "Suất chiếu đã bị hủy." }),
@@ -158,8 +158,8 @@ public sealed class DatVeController(DatVeService service, ThanhToanOnlineReposit
                 soVeDaDatHomNay = ketQua.SoVeDaDatHomNay,
                 veToiDaMoiNgay = ketQua.VeToiDaMoiNgay,
                 message = ketQua.SoVeDaDatHomNay is int daDat && ketQua.VeToiDaMoiNgay is int toiDa
-                    ? $"Số điện thoại này đã đặt {daDat}/{toiDa} vé trong ngày hôm nay. Không thể vượt quá {toiDa} vé/ngày."
-                    : "Số lượng vé vượt quá hạn mức tối đa trong ngày."
+                    ? $"Số điện thoại này đã đặt {daDat}/{toiDa} vé cho ngày chiếu đã chọn. Mỗi khách được đặt tối đa {toiDa} vé Online cho ngày chiếu này."
+                    : "Số vé Online vượt quá hạn mức cho ngày chiếu đã chọn."
             }),
             "EMAIL_DA_CO_TAI_KHOAN" => Conflict(new { maKetQua, message = "Email này đã thuộc về một tài khoản CineMax. Vui lòng đăng nhập để đặt vé." }),
             "EMAIL_DA_DUOC_SU_DUNG" => Conflict(new { maKetQua, message = "Email này đã được dùng với số điện thoại khác. Vui lòng kiểm tra lại." }),
