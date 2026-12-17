@@ -11,6 +11,7 @@ async function openStaff(page, mode, items = []) {
     vaiTro: 'QuanTri', tenVaiTro: 'Quản trị', maNhanVien: 900, hoTen: 'Quản trị kiểm thử',
   } }));
   await page.route('**/api/quan-tri/phim?*', route => route.fulfill({ json: { tong: items.length, items } }));
+  await page.route('**/api/quan-tri/phim/de-xuat-luu-tru?*', route => route.fulfill({ json: { tong: 0, items: [] } }));
   await page.goto('/#quan-tri/phim');
   await expect(page.getByRole('button', { name: /Chọn giao diện/ })).toBeVisible();
 }
@@ -38,14 +39,14 @@ test('đổi qua lại Light và Dark giữ đồng bộ nền, chữ và thẻ 
   await checkColors('light', 'rgb(245, 246, 248)', 'rgb(255, 255, 255)', 'rgb(24, 24, 27)');
 });
 
-test('lọc nhanh đang chọn có chữ charcoal trên nền gold ở Dark Mode', async ({ page }) => {
+test('lọc nhanh đang chọn có chữ sáng trên nền gold nhạt ở Dark Mode', async ({ page }) => {
   await openStaff(page, 'dark');
   for (const name of ['Tất cả', 'Đã công bố', 'Chưa công bố', 'Lên lịch công bố', 'Ngừng sử dụng']) {
     const button = page.getByRole('group', { name: 'Lọc nhanh phim' }).getByRole('button', { name });
     await button.click();
     await expect(button).toHaveAttribute('aria-pressed', 'true');
-    await expect(button).toHaveCSS('background-color', 'rgb(245, 188, 66)');
-    await expect(button).toHaveCSS('color', 'rgb(24, 27, 37)');
+    await expect(button).toHaveCSS('background-color', 'rgba(245, 188, 66, 0.18)');
+    await expect(button).toHaveCSS('color', 'rgb(243, 244, 246)');
   }
 });
 

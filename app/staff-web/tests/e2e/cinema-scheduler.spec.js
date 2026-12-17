@@ -27,7 +27,7 @@ async function mockApi(page) {
   await page.route('**/api/rap/lich-chieu?*', route => route.fulfill({
     json: new URL(route.request().url()).searchParams.get('ngay') === ngay ? lich : [],
   }));
-  await page.route('**/api/rap/lich-chieu/du-lieu', route => route.fulfill({ json: {
+  await page.route('**/api/rap/lich-chieu/du-lieu?*', route => route.fulfill({ json: {
     phim: [phim], phong, bangGia: [], thamSo: { gioMoCua: 480, gioDongCua: 1440, gioBatDauSuatToi: 1020,
       phutDonDep: 15, phutDongBanTruocGio: 15 },
   } }));
