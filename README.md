@@ -134,7 +134,17 @@ Banner trang chủ khách hàng đọc từ `GET /api/banner`. API chỉ trả b
 
 Vào **Quản trị hệ thống → Danh mục phim** để quản lý hồ sơ phim, poster và lịch công bố dùng chung. Lịch công bố tính theo giờ Việt Nam. Phim cũ mặc định đang sử dụng và chưa công bố. Luồng khách hàng vẫn đọc dữ liệu qua API hiện tại. Lập lịch chỉ nhận phim đang sử dụng và phim có suất chưa kết thúc không thể bị ngừng sử dụng.
 
-Docker cài thay đổi SQL qua `sql/docker-upgrade.sql`. Nếu chạy SQL thủ công trên database hiện có, chạy lần lượt `sql/00_contracts/15_danh_muc_phim.sql`, `sql/00_contracts/03_thu_tuc_tep_anh.sql` và `sql/rap/05_lich_chieu.sql`. Kiểm tra câu `USE CineMaxDB` trỏ đúng database môi trường trước khi chạy.
+Docker cài thay đổi SQL qua `sql/docker-upgrade.sql`. Nếu chạy SQL thủ công trên database hiện có, chạy lần lượt `sql/00_contracts/15_danh_muc_phim.sql`, `sql/00_contracts/03_thu_tuc_tep_anh.sql` và các script Rạp bên dưới theo thứ tự. Kiểm tra câu `USE CineMaxDB` trỏ đúng database môi trường trước khi chạy.
+
+### Phim tại rạp và Lịch chiếu
+
+Docker dùng `sql/docker-upgrade.sql` để tạo `PHIM_CUM_RAP` và cập nhật lịch chiếu khi dùng lại volume. Khi nạp thủ công sau khi đã cài danh mục phim và lịch chiếu, chạy `sql/rap/12_phim_cum_rap.sql`, `sql/rap/05_lich_chieu.sql`, `sql/rap/07_su_co_suat_chieu.sql` và `sql/rap/08_phong_chieu.sql` theo thứ tự trong cùng giao tác.
+
+Migration ghi nhận cặp phim–rạp từ các suất cũ. Cặp còn suất chưa kết thúc được đánh dấu đang khai thác. Cặp chỉ có lịch sử được đánh dấu ngừng khai thác. Ngày khai thác cũ để trống vì lịch chiếu không xác nhận được thời hạn nghiệp vụ. Quản lý cần thiết lập ngày trước khi tạo suất mới. Mỗi cặp có một hồ sơ hiện hành. Khi khai thác lại, hồ sơ lưu cấu hình mới nhất và các giao dịch cũ vẫn nằm trong dữ liệu lịch sử.
+
+Suất vừa tạo ở trạng thái **Chưa mở bán** và giữ chỗ trên lịch phòng. Quản lý có thể mở bán hoặc hủy suất chưa mở bán trong drawer chi tiết. Suất đã mở bán tiếp tục dùng quy trình Sự cố suất chiếu.
+
+Phase 3 có thể dùng liên kết phim–rạp và ngày khai thác cùng với trạng thái công bố của danh mục gốc. Phía khách hàng cần xác định điều kiện hiển thị theo rạp và phân biệt phim đã công bố với suất được mở bán.
 
 Poster dùng cấu hình R2 hiện có. Sau khi lưu thông tin phim, hệ thống tải và gắn poster bằng phiên bản vừa lưu. Nếu bước tải ảnh thất bại, có thể thử lại từ trình chỉnh sửa. Ảnh cũ được giữ trên R2 để tránh xóa nhầm ảnh còn được tham chiếu.
 

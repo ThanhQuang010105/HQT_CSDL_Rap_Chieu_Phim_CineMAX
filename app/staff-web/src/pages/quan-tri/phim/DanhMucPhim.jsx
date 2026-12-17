@@ -1,9 +1,12 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { ArrowLeft, CalendarDays, Clock3, Filter, Globe2, Grid2X2, List, MoreHorizontal, Plus, RefreshCw, Search } from 'lucide-react';
+import { Archive, ArchiveRestore, LibraryBig, ArrowLeft, CalendarDays, CircleStop, Clock3, Eye, EyeOff, Filter, Globe2, Grid2X2, List, MoreHorizontal, Pencil, Plus, RefreshCw, RotateCcw, Search } from 'lucide-react';
 import ConfirmDialog from '../../../components/ui/ConfirmDialog';
-import Dialog, { dialogPrimary, dialogSecondary } from '../../../components/ui/Dialog';
+import { dialogPrimary, dialogSecondary } from '../../../components/ui/Dialog';
 import InlineError from '../../../components/ui/InlineError';
+import MoviePopover from '../../../components/ui/MoviePopover';
+import MovieStatusBadge from '../../../components/ui/MovieStatusBadge';
 import Toast from '../../../components/ui/Toast';
+import { DeXuatLuuTru, XacNhanLuuTru } from './LuuTruPhim';
 import PhimEditor from './PhimEditor';
 import { Poster, TrailerPreview } from './PhimMedia';
 import { gioViet, goiPhim, ngayViet, nhanCongBo, nhanTuoi } from './phimApi';
@@ -17,12 +20,40 @@ const quickFilters = [
 ];
 
 function TrangThai({ item, kind }) {
-  const state = kind === 'use' ? (item.dangSuDung ? 2 : 0) : item.trangThaiCongBo;
-  const label = kind === 'use' ? (item.dangSuDung ? 'Đang sử dụng' : 'Ngừng sử dụng') : nhanCongBo[state];
-  return <span className={'movie-status movie-status-' + (kind === 'use' && !item.dangSuDung ? 'disabled' : state)}>{label}</span>;
+  const label = kind === 'use' ? (item.dangSuDung ? 'Đang sử dụng' : 'Ngừng sử dụng') : nhanCongBo[item.trangThaiCongBo];
+  return <MovieStatusBadge>{label}</MovieStatusBadge>;
 }
 
-function ChiTiet({ item, onBack, onEdit, onActions }) {
+function MenuQuanTriPhim({ item, onOpen, onArchive, onAction }) {
+  const publicationEnabled = item.choPhepCongBo ?? (item.trangThaiCongBo > 0);
+  const available = !item.daLuuTru;
+  const canChange = Boolean(item.phienBan);
+  return <MoviePopover label={'Thao tác ' + item.tenPhim} menu triggerClass="movie-ui-ghost"
+    trigger={<MoreHorizontal size={18} aria-hidden="true" />}>
+    {close => {
+      const action = (label, Icon, run, danger = false) => <button type="button" role="menuitem" tabIndex={-1}
+        className={'movie-ui-menu-item' + (danger ? ' text-danger' : '')} onClick={() => { close(); run(); }}>
+        <Icon size={16} aria-hidden="true" />{label}
+      </button>;
+      return <>
+        {action('Xem chi tiết', Eye, () => onOpen('detail', item.maPhim))}
+        {available && action('Chỉnh sửa phim', Pencil, () => onOpen('editor', item.maPhim))}
+        {!available && canChange && action('Khôi phục phim', ArchiveRestore, () => onArchive([item], true))}
+        {available && canChange && <>
+          {publicationEnabled
+            ? action('Ngừng công bố', EyeOff, () => onAction('unpublish', item))
+            : item.dangSuDung && action('Thiết lập công bố', Globe2, () => onOpen('editor', item.maPhim))}
+          {!item.dangSuDung && action('Kích hoạt lại', RotateCcw, () => onAction('enable', item))}
+          <div role="separator" className="movie-ui-menu-divider" />
+          {action('Lưu trữ phim', Archive, () => onArchive([item]))}
+          {item.dangSuDung && action('Ngừng sử dụng', CircleStop, () => onAction('disable', item), true)}
+        </>}
+      </>;
+    }}
+  </MoviePopover>;
+}
+
+function ChiTiet({ item, onBack, onEdit, menu, onChangeUse, onRestore }) {
   const production = [
     ['Đạo diễn', item.daoDien], ['Diễn viên', item.dienVien], ['Quốc gia', item.quocGia],
     ['Ngôn ngữ gốc', item.ngonNgu], ['Thể loại', item.theLoai],
@@ -46,9 +77,9 @@ function ChiTiet({ item, onBack, onEdit, onActions }) {
           {item.ngayKhoiChieu && <span><CalendarDays size={15} /> {ngayViet(item.ngayKhoiChieu)}</span>}
         </div>
         <div className="movie-detail-actions">
-          <button type="button" className={dialogPrimary} onClick={onEdit}>Chỉnh sửa phim</button>
+          {!item.daLuuTru && <button type="button" className={dialogPrimary} onClick={onEdit}>Chỉnh sửa phim</button>}
           {item.linkTrailer && <TrailerPreview link={item.linkTrailer} />}
-          <button type="button" className="movie-icon movie-icon-ghost" aria-label="Thao tác phim" title="Thao tác phim" onClick={onActions}><MoreHorizontal size={18} /></button>
+          {menu}
         </div>
       </div>
         </header>
@@ -66,20 +97,33 @@ function ChiTiet({ item, onBack, onEdit, onActions }) {
           <div><dt>Ngày khởi chiếu</dt><dd className={item.ngayKhoiChieu ? '' : 'movie-missing'}>{item.ngayKhoiChieu ? ngayViet(item.ngayKhoiChieu) : 'Chưa thiết lập'}</dd></div>
           <div><dt>Thời điểm công bố</dt><dd className={item.ngayCongBo ? '' : 'movie-missing'}>{item.ngayCongBo ? gioViet(item.ngayCongBo) : 'Chưa thiết lập'}</dd></div>
         </dl>
-        <button type="button" className="movie-gold-button" onClick={onEdit}>{item.choPhepCongBo ? 'Điều chỉnh công bố' : 'Thiết lập công bố'}</button>
+        {!item.daLuuTru && <button type="button" className="movie-gold-button" onClick={onEdit}>{item.choPhepCongBo ? 'Điều chỉnh công bố' : 'Thiết lập công bố'}</button>}
         </section>
         <section className="movie-panel movie-admin-card">
           <h2>Trạng thái sử dụng</h2><TrangThai item={item} kind="use" />
-          <p className="movie-side-help">{item.dangSuDung ? 'Phim có thể được dùng trong hệ thống.' : 'Phim đã ngừng sử dụng trong hệ thống.'}</p>
-          <button type="button" className={'movie-side-button' + (item.dangSuDung ? ' movie-side-button-danger' : '')} onClick={onActions}>{item.dangSuDung ? 'Ngừng sử dụng' : 'Kích hoạt lại'}</button>
+          <p className="movie-side-help">{!item.dangSuDung ? 'Phim đã ngừng sử dụng trong hệ thống.'
+            : item.daLuuTru ? 'Cần khôi phục phim trước khi khai thác mới.' : 'Phim có thể được dùng trong hệ thống.'}</p>
+          {!item.daLuuTru && <button type="button" className={'movie-side-button' + (item.dangSuDung ? ' movie-side-button-danger' : '')} onClick={onChangeUse}>{item.dangSuDung ? 'Ngừng sử dụng' : 'Kích hoạt lại'}</button>}
           {item.ngayCapNhat && <p className="movie-updated">Cập nhật gần nhất: {gioViet(item.ngayCapNhat)}</p>}
         </section>
+        {item.daLuuTru && <section className="movie-panel movie-admin-card">
+          <h2><MovieStatusBadge>Đã lưu trữ</MovieStatusBadge></h2><p>{gioViet(item.ngayLuuTru)}{item.tenNguoiLuuTru && ' · ' + item.tenNguoiLuuTru}</p>
+          {item.lyDoLuuTru && <p className="break-words text-sm text-muted">{item.lyDoLuuTru}</p>}
+          <button className={dialogSecondary} onClick={onRestore}><ArchiveRestore size={16} /> Khôi phục phim</button>
+        </section>}
       </aside>
     </div>
   </div>;
 }
 
 export default function DanhMucPhim({ docBanNhap }) {
+  const [archived, setArchived] = useState(false);
+  const [tabCounts, setTabCounts] = useState(null);
+  const [selected, setSelected] = useState({});
+  const [proposalCount, setProposalCount] = useState(0);
+  const [proposals, setProposals] = useState(false);
+  const [archiveAction, setArchiveAction] = useState(null);
+  const savedTabs = useRef({});
   const [view, setView] = useState(() => localStorage.getItem('cinemax.movieView') === 'table' ? 'table' : 'grid');
   const [size, setSize] = useState(() => localStorage.getItem('cinemax.movieView') === 'table' ? 20 : 24);
   const [filter, setFilter] = useState(initialFilter);
@@ -89,35 +133,16 @@ export default function DanhMucPhim({ docBanNhap }) {
   const [list, setList] = useState(null);
   const [error, setError] = useState('');
   const [screen, setScreen] = useState({ type: 'list' });
-  const [menu, setMenu] = useState(null);
   const [action, setAction] = useState(null);
   const [actionError, setActionError] = useState('');
   const [busy, setBusy] = useState(false);
   const [toast, setToast] = useState('');
-  const filterPopover = useRef(null);
-
-  useEffect(() => {
-    function closeOnOutside(event) {
-      if (filterPopover.current && !filterPopover.current.contains(event.target)) filterPopover.current.open = false;
-    }
-    function closeOnEscape(event) {
-      if (event.key === 'Escape' && filterPopover.current?.open) {
-        filterPopover.current.open = false;
-        filterPopover.current.querySelector('summary')?.focus();
-      }
-    }
-    document.addEventListener('pointerdown', closeOnOutside);
-    document.addEventListener('keydown', closeOnEscape);
-    return () => {
-      document.removeEventListener('pointerdown', closeOnOutside);
-      document.removeEventListener('keydown', closeOnEscape);
-    };
-  }, []);
 
   useEffect(() => {
     if (screen.type !== 'list') return;
     const abort = new AbortController();
     const params = new URLSearchParams({ trang: page, coTrang: size });
+    if (archived) params.set('luuTru', 'true');
     for (const [key, value] of Object.entries(filter)) if (value) params.set(key, value);
     if (quick === 'disabled') params.set('suDung', 'false');
     if (quick === 'published') params.set('congBo', '2');
@@ -130,10 +155,44 @@ export default function DanhMucPhim({ docBanNhap }) {
         const last = Math.max(1, Math.ceil(result.tong / size));
         if (page > last) { setPage(last); return; }
         setList(result);
+        if (result.tongHienHanh != null) setTabCounts({ active: result.tongHienHanh, archived: result.tongLuuTru });
       } catch (failure) { if (!abort.signal.aborted) setError(failure.message); }
     }, 180);
     return () => { clearTimeout(timer); abort.abort(); };
-  }, [filter, quick, page, size, revision, screen.type]);
+  }, [filter, quick, page, size, revision, screen.type, archived]);
+
+  useEffect(() => {
+    if (archived || screen.type !== 'list') return;
+    const abort = new AbortController();
+    goiPhim('/de-xuat-luu-tru?coTrang=1', { signal: abort.signal })
+      .then(result => { if (!abort.signal.aborted) setProposalCount(result.tong); })
+      .catch(() => { if (!abort.signal.aborted) setProposalCount(0); });
+    return () => abort.abort();
+  }, [archived, revision, screen.type]);
+
+  function changeTab(next) {
+    if (archived === next) return;
+    savedTabs.current[archived] = { view, size, page, quick, filter };
+    const archiveView = localStorage.getItem('cinemax.movieArchiveView') === 'grid' ? 'grid' : 'table';
+    const state = savedTabs.current[next] ?? { view: archiveView, size: sizes[archiveView][0], page: 1, quick: 'all', filter: { ...initialFilter, sapXep: 'luu-tru' } };
+    setArchived(next); setView(state.view); setSize(state.size); setPage(state.page); setQuick(state.quick); setFilter(state.filter);
+    setSelected({}); refresh();
+  }
+
+  function mark(items, checked) {
+    setSelected(current => {
+      const next = { ...current };
+      for (const item of items) {
+        if (!checked) delete next[item.maPhim];
+        else if (item.phienBan && Object.keys(next).length < 100) next[item.maPhim] = item;
+      }
+      return next;
+    });
+  }
+
+  function openArchive(items, restore = false) {
+    setProposals(false); setArchiveAction({ items, restore });
+  }
 
   function refresh() {
     setError(''); setList(null); setRevision(value => value + 1);
@@ -148,7 +207,7 @@ export default function DanhMucPhim({ docBanNhap }) {
   }
   function switchView(next) {
     if (next === view) return;
-    localStorage.setItem('cinemax.movieView', next);
+    localStorage.setItem(archived ? 'cinemax.movieArchiveView' : 'cinemax.movieView', next);
     setView(next); setSize(next === 'grid' ? 24 : 20); setPage(1); refresh();
   }
   function goList() {
@@ -156,7 +215,6 @@ export default function DanhMucPhim({ docBanNhap }) {
   }
 
   async function openFilm(type, maPhim) {
-    setMenu(null);
     setScreen({ type: 'loading', target: type, maPhim });
     try {
       const item = await goiPhim('/' + maPhim);
@@ -164,20 +222,8 @@ export default function DanhMucPhim({ docBanNhap }) {
     } catch (failure) { setScreen({ type: 'error', target: type, maPhim, message: failure.message }); }
   }
 
-  async function openActions(item) {
+  async function askAction(kind, item) {
     setActionError('');
-    setMenu(item);
-    setBusy(true);
-    try {
-      const full = await goiPhim('/' + item.maPhim);
-      setMenu(full);
-    } catch (failure) { setActionError(failure.message); }
-    finally { setBusy(false); }
-  }
-
-  async function askAction(kind) {
-    const item = menu;
-    setMenu(null);
     setAction({ kind, item, count: null });
     if (kind !== 'disable') return;
     setBusy(true);
@@ -209,19 +255,27 @@ export default function DanhMucPhim({ docBanNhap }) {
   }
 
   const currentRows = list?.items ?? [];
+  const selection = Object.values(selected);
+  const allOnPage = currentRows.length > 0 && currentRows.every(item => selected[item.maPhim]);
   const lastPage = Math.max(1, Math.ceil((list?.tong ?? 0) / size));
   const titleAction = { publish: 'Công bố phim ngay', unpublish: 'Ngừng công bố phim', disable: 'Ngừng sử dụng phim', enable: 'Kích hoạt lại phim' };
-  const ellipsis = item => <button type="button" className="movie-icon" onClick={() => openActions(item)}
-    aria-label={'Thao tác ' + item.tenPhim}><MoreHorizontal size={19} /></button>;
+  const ellipsis = item => <MenuQuanTriPhim item={item} onOpen={openFilm} onArchive={openArchive} onAction={askAction} />;
   const filmName = item => <button className="movie-film-name"
     title={item.tenPhim} onClick={() => openFilm('detail', item.maPhim)}>{item.tenPhim}</button>;
   const number = item => <span className="text-xs text-muted">Mã {item.maPhim}</span>;
-  const select = (name, label, choices) => <select aria-label={label} value={filter[name]}
+  const select = (name, label, choices) => <select className="movie-ui-control" aria-label={label} value={filter[name]}
     onChange={event => changeFilter(name, event.target.value)}>
     {choices.map(([value, text]) => <option value={value} key={value}>{text}</option>)}
   </select>;
 
-  return <div className="movie-workspace">
+  const extraFilters = archived ? ['tuNgay', 'denNgay'] : ['tuoi', 'suDung'];
+  const filterCount = extraFilters.filter(name => Boolean(filter[name])).length;
+  function clearFilters() {
+    setFilter(archived ? { ...initialFilter, sapXep: 'luu-tru' } : initialFilter);
+    setQuick('all'); setPage(1); refresh();
+  }
+
+  return <div className="movie-workspace movie-ui">
     <Toast message={toast} onDismiss={() => setToast('')} />
     {screen.type !== 'list' && screen.type !== 'editor' && screen.type !== 'detail' && <button className="movie-back" onClick={goList}><ArrowLeft size={16} /> Danh mục phim</button>}
     {screen.type === 'loading' && <p role="status">Đang tải thông tin phim…</p>}
@@ -232,56 +286,85 @@ export default function DanhMucPhim({ docBanNhap }) {
       onCancel={goList} onSaved={id => { setToast('Đã lưu phim.'); openFilm('detail', id); }}
       onReload={id => openFilm('editor', id)} />}
     {screen.type === 'detail' && <ChiTiet item={screen.item} onBack={goList} onEdit={() => setScreen({ type: 'editor', item: screen.item })}
-      onActions={() => openActions(screen.item)} />}
+      menu={ellipsis(screen.item)} onChangeUse={() => askAction(screen.item.dangSuDung ? 'disable' : 'enable', screen.item)}
+      onRestore={() => openArchive([screen.item], true)} />}
     {screen.type === 'list' && <>
-      <header className="flex flex-wrap items-center justify-between gap-3">
+      <header className="mb-2 flex flex-wrap items-center justify-between gap-3">
         <div><h1 className="text-xl font-semibold">Danh mục phim</h1>
           <p className="text-sm text-muted">Quản lý dữ liệu phim dùng chung trên toàn hệ thống CineMax.</p></div>
-        <div className="flex gap-2">
-          <button className="movie-icon" aria-label="Làm mới danh mục" title="Làm mới danh mục" onClick={refresh}><RefreshCw size={17} /></button>
-          <button className={dialogPrimary + ' gap-2'} onClick={() => setScreen({ type: 'editor' })}><Plus size={17} /> Thêm phim</button>
-        </div>
+        {!archived && <button className={dialogPrimary + ' movie-ui-control'} onClick={() => setScreen({ type: 'editor' })}><Plus size={17} /> Thêm phim</button>}
       </header>
-      <div className="movie-tools">
-        <div className="movie-tool-top">
-          <label className="movie-search"><Search size={17} aria-hidden="true" />
-            <input placeholder="Tìm mã, tên phim hoặc tên gốc" aria-label="Tìm phim" value={filter.tim} maxLength={200}
-              onChange={event => changeFilter('tim', event.target.value)} /></label>
-          <div className="movie-tool-selects">
-            {select('sapXep', 'Sắp xếp phim', [['ten', 'Tên phim A–Z'], ['khoi-chieu', 'Khởi chiếu mới nhất'], ['cap-nhat', 'Cập nhật mới nhất']])}
-            <details ref={filterPopover} className="movie-filter-popover"><summary><Filter size={16} /> Lọc thêm{filter.tuoi || filter.suDung ? <span className="movie-filter-dot" /> : null}</summary>
-              <div className="movie-filter-content"><label>Phân loại độ tuổi
-                {select('tuoi', 'Phân loại độ tuổi', [['', 'Mọi độ tuổi'], ...[0, 13, 16, 18].map(age => [String(age), nhanTuoi(age)])])}</label>
-                <label>Trạng thái sử dụng
-                  {select('suDung', 'Trạng thái sử dụng', [['', 'Mọi trạng thái'], ['true', 'Đang sử dụng'], ['false', 'Ngừng sử dụng']])}</label>
-              </div></details>
-            <div className="movie-view-switch" role="group" aria-label="Chế độ hiển thị">
-              <button className="movie-icon" aria-label="Dạng lưới" title="Dạng lưới" aria-pressed={view === 'grid'} onClick={() => switchView('grid')}><Grid2X2 size={17} /></button>
-              <button className="movie-icon" aria-label="Dạng bảng" title="Dạng bảng" aria-pressed={view === 'table'} onClick={() => switchView('table')}><List size={18} /></button>
-            </div>
-          </div>
-        </div>
-        <div className="movie-quick-row" role="group" aria-label="Lọc nhanh phim">
-          <div className="movie-quick-filters">{quickFilters.map(([value, label]) =>
-            <button type="button" key={value} className="movie-quick-filter" aria-pressed={quick === value}
-              onClick={() => changeQuick(value)}>{label}</button>)}</div>
-          {list && <span className="movie-result-count">{list.tong} phim</span>}
-        </div>
+      <div className="movie-ui-tabs mb-3" role="group" aria-label="Khu vực danh mục phim">
+        <button aria-pressed={!archived} onClick={() => changeTab(false)}>
+          <LibraryBig size={16} aria-hidden="true" /> Thư viện hiện hành{tabCounts && <span className="movie-ui-count">{tabCounts.active}</span>}
+        </button>
+        <button aria-pressed={archived} onClick={() => changeTab(true)}>
+          <Archive size={16} aria-hidden="true" /> Kho lưu trữ{tabCounts && <span className="movie-ui-count">{tabCounts.archived}</span>}
+        </button>
       </div>
+      {archived ? <p className="text-sm text-muted">Phim đã lưu trữ không xuất hiện trong danh sách lựa chọn khai thác mới. Dữ liệu lịch sử vẫn được bảo toàn.</p>
+        : proposalCount > 0 && <section className="movie-panel flex flex-wrap items-center justify-between gap-2 text-sm">
+          <p>Phát hiện <strong>{proposalCount}</strong> phim lâu ngày không còn được khai thác.</p>
+          <button className={dialogSecondary} onClick={() => setProposals(true)}>Xem đề xuất lưu trữ</button>
+        </section>}
+      <div className="movie-panel movie-ui-toolbar my-3">
+        <label className="movie-ui-search"><Search size={17} aria-hidden="true" />
+          <input className="movie-ui-control" placeholder="Tìm mã, tên phim hoặc tên gốc" aria-label="Tìm phim"
+            value={filter.tim} maxLength={200} onChange={e => changeFilter('tim', e.target.value)} />
+        </label>
+        {select('sapXep', 'Sắp xếp phim', [...(archived ? [['luu-tru', 'Lưu trữ mới nhất']] : []), ['ten', 'Tên phim A–Z'], ['khoi-chieu', 'Khởi chiếu mới nhất'], ['cap-nhat', 'Cập nhật mới nhất']])}
+        <MoviePopover label="Bộ lọc" triggerClass={dialogSecondary + ' movie-ui-control'} trigger={<>
+          <Filter size={16} aria-hidden="true" /> Bộ lọc
+          {filterCount > 0 && <span className="movie-ui-count" aria-label={`${filterCount} bộ lọc đang áp dụng`}>{filterCount}</span>}
+        </>}>
+          {close => <div className="movie-ui-filter">
+            {archived ? <>
+              <label>Từ ngày lưu trữ<input className="movie-ui-control" type="date" value={filter.tuNgay ?? ''} max={filter.denNgay || undefined} onChange={e => changeFilter('tuNgay', e.target.value)} /></label>
+              <label>Đến ngày lưu trữ<input className="movie-ui-control" type="date" value={filter.denNgay ?? ''} min={filter.tuNgay || undefined} onChange={e => changeFilter('denNgay', e.target.value)} /></label>
+            </> : <>
+              <label>Phân loại độ tuổi
+                {select('tuoi', 'Phân loại độ tuổi', [['', 'Mọi độ tuổi'], ...[0, 13, 16, 18].map(age => [String(age), nhanTuoi(age)])])}</label>
+              <label>Trạng thái sử dụng
+                {select('suDung', 'Trạng thái sử dụng', [['', 'Mọi trạng thái'], ['true', 'Đang sử dụng'], ['false', 'Ngừng sử dụng']])}</label>
+            </>}
+            <button type="button" className={dialogSecondary + ' movie-ui-control'} disabled={!filterCount}
+              onClick={() => {
+                setFilter(current => ({ ...current, ...Object.fromEntries(extraFilters.map(name => [name, ''])) }));
+                setPage(1); refresh(); close();
+              }}>Xóa bộ lọc thêm</button>
+          </div>}
+        </MoviePopover>
+        <div className="movie-ui-view" role="group" aria-label="Chế độ hiển thị">
+          <button aria-label="Dạng lưới" title="Dạng lưới" aria-pressed={view === 'grid'} onClick={() => switchView('grid')}><Grid2X2 size={17} /></button>
+          <button aria-label="Dạng bảng" title="Dạng bảng" aria-pressed={view === 'table'} onClick={() => switchView('table')}><List size={18} /></button>
+        </div>
+        <button className={dialogSecondary + ' movie-ui-control movie-ui-refresh'} aria-label="Làm mới danh mục phim" title="Làm mới danh mục phim" onClick={refresh}><RefreshCw size={16} /></button>
+        {!archived && <div className="movie-ui-chips" role="group" aria-label="Lọc nhanh phim">
+          {quickFilters.map(([value, label]) =>
+            <button type="button" key={value} aria-pressed={quick === value} onClick={() => changeQuick(value)}>{label}</button>)}
+          {list && <span className="ml-auto self-center text-xs text-muted">{list.tong} phim</span>}
+        </div>}
+      </div>
+      {!archived && view === 'table' && selection.length > 0 && <div role="group" aria-label="Phim đã chọn" className="movie-panel flex flex-wrap items-center justify-between gap-2 text-sm">
+        <span>{selection.length} phim đã chọn</span><div className="flex gap-2">
+          <button className={dialogSecondary} onClick={() => setSelected({})}>Bỏ chọn tất cả</button>
+          <button className={dialogPrimary} onClick={() => openArchive(selection)}><Archive size={16} /> Lưu trữ đã chọn</button>
+        </div>
+      </div>}
       {error ? <InlineError>{error} <button className={dialogSecondary} onClick={refresh}>Thử lại</button></InlineError>
         : !list ? <div className={view === 'grid' ? 'movie-grid' : 'space-y-2'} aria-label="Đang tải phim" role="status">
           {Array.from({ length: 6 }, (_, i) => <div key={i} className={'rounded-lg bg-line motion-safe:animate-pulse ' +
             (view === 'grid' ? 'aspect-[2/3]' : 'h-16')} />)}
         </div>
         : !currentRows.length ? <div className="movie-panel text-center text-muted">
-          {filter.tim || filter.suDung || filter.congBo || filter.tuoi || quick !== 'all'
-            ? <>Không tìm thấy phim phù hợp với bộ lọc hiện tại. <button className="underline" onClick={() => { setFilter(initialFilter); setQuick('all'); setPage(1); refresh(); }}>Xóa bộ lọc</button></>
-            : 'Chưa có phim trong danh mục. Thêm phim đầu tiên để bắt đầu.'}
+          {filter.tim || filter.suDung || filter.congBo || filter.tuoi || filter.tuNgay || filter.denNgay || quick !== 'all'
+            ? <>Không tìm thấy phim phù hợp với bộ lọc hiện tại. <button className="underline" onClick={clearFilters}>Xóa bộ lọc</button></>
+            : archived ? 'Kho lưu trữ chưa có phim.' : 'Chưa có phim trong danh mục. Thêm phim đầu tiên để bắt đầu.'}
         </div>
         : view === 'grid' ? <div className="movie-grid">{currentRows.map(item => <article className="movie-card" key={item.maPhim}>
           <button className="movie-poster-link" aria-label={'Xem ' + item.tenPhim} onClick={() => openFilm('detail', item.maPhim)}>
             <Poster objectKey={item.objectKey} />
-            {!item.dangSuDung && <span className="movie-poster-badge">Ngừng sử dụng</span>}
+            {!item.dangSuDung && <MovieStatusBadge className="movie-poster-badge">Ngừng sử dụng</MovieStatusBadge>}
           </button>
           <div className="movie-card-body">
             <div className="movie-card-title-row">{filmName(item)}</div>
@@ -290,16 +373,33 @@ export default function DanhMucPhim({ docBanNhap }) {
               nhanTuoi(item.gioiHanTuoi),
               item.ngayKhoiChieu ? ngayViet(item.ngayKhoiChieu) : null,
             ].filter(Boolean).join(' · ')}</p>
-            <div className="movie-card-footer"><TrangThai item={item} />{ellipsis(item)}</div>
+            <div>{archived ? <div className="movie-ui-status">
+              <MovieStatusBadge>Đã lưu trữ</MovieStatusBadge>
+              <span>{ngayViet(item.ngayLuuTru)}</span>
+            </div> : <TrangThai item={item} />}</div>
+            <div className="movie-card-footer movie-ui-card-footer">
+              {archived ? item.phienBan && <button className="movie-ui-quick-action" onClick={() => openArchive([item], true)}>
+                <ArchiveRestore aria-hidden="true" size={16} /> Khôi phục phim
+              </button> : <button className="movie-ui-quick-action" onClick={() => openFilm('editor', item.maPhim)}>
+                <Pencil aria-hidden="true" size={16} /> Chỉnh sửa phim
+              </button>}
+              {ellipsis(item)}
+            </div>
           </div>
         </article>)}</div>
-        : <div className="movie-table"><table><thead><tr>{['Phim', 'Thời lượng', 'Phân loại', 'Ngày khởi chiếu', 'Trạng thái sử dụng', 'Công bố', 'Thao tác'].map(label =>
+        : <div className="movie-table movie-ui-admin-table"><table><thead><tr>
+          {!archived && <th><input type="checkbox" aria-label="Chọn phim trên trang" checked={allOnPage} onChange={e => mark(currentRows, e.target.checked)} /></th>}
+          {(archived ? ['Phim', 'Ngày khởi chiếu', 'Ngày lưu trữ', 'Người lưu trữ', 'Lý do', 'Thao tác'] : ['Phim', 'Thời lượng', 'Phân loại', 'Ngày khởi chiếu', 'Trạng thái sử dụng', 'Công bố', 'Thao tác']).map(label =>
           <th key={label} scope="col">{label}</th>)}</tr></thead>
           <tbody>{currentRows.map(item => <tr key={item.maPhim}>
+            {!archived && <td><input type="checkbox" aria-label={'Chọn ' + item.tenPhim} checked={Boolean(selected[item.maPhim])} disabled={!item.phienBan || (selection.length >= 100 && !selected[item.maPhim])} onChange={e => mark([item], e.target.checked)} /></td>}
             <td><div className="movie-table-film"><Poster objectKey={item.objectKey} className="movie-table-poster" />
               <div className="movie-table-title">{filmName(item)}{number(item)}</div></div></td>
+            {archived ? <><td>{ngayViet(item.ngayKhoiChieu)}</td><td><div className="movie-ui-status">
+              <MovieStatusBadge>Đã lưu trữ</MovieStatusBadge><span>{gioViet(item.ngayLuuTru)}</span>
+            </div></td><td>{item.tenNguoiLuuTru || 'Chưa ghi nhận'}</td><td className="max-w-48 break-words">{item.lyDoLuuTru || 'Không có ghi chú'}</td><td>{ellipsis(item)}</td></> : <>
             <td>{item.thoiLuong ? item.thoiLuong + ' phút' : <span className="movie-missing">Chưa cập nhật</span>}</td><td>{nhanTuoi(item.gioiHanTuoi)}</td><td>{item.ngayKhoiChieu ? ngayViet(item.ngayKhoiChieu) : <span className="movie-missing">Chưa thiết lập</span>}</td>
-            <td><TrangThai item={item} kind="use" /></td><td><TrangThai item={item} /></td><td>{ellipsis(item)}</td>
+            <td><TrangThai item={item} kind="use" /></td><td><TrangThai item={item} /></td><td>{ellipsis(item)}</td></>}
           </tr>)}</tbody></table></div>}
       {list && <footer className="movie-pagination">
         <span>{list.tong} phim · Trang {page}/{lastPage}</span>
@@ -309,20 +409,13 @@ export default function DanhMucPhim({ docBanNhap }) {
         <button className={dialogSecondary} disabled={page >= lastPage} onClick={() => { setPage(page + 1); refresh(); }}>Trang sau</button>
       </footer>}
     </>}
-    <Dialog open={!!menu} title="Thao tác phim" description={menu?.tenPhim} busy={busy} onDismiss={() => setMenu(null)}>
-      {actionError && <InlineError>{actionError}</InlineError>}
-      {menu && <div className="grid gap-2">
-        <button className={dialogSecondary} disabled={busy} onClick={() => openFilm('detail', menu.maPhim)}>Xem chi tiết</button>
-        <button className={dialogSecondary} disabled={busy} onClick={() => openFilm('editor', menu.maPhim)}>Chỉnh sửa</button>
-        {menu.phienBan && <>
-          {menu.choPhepCongBo ? <button disabled={busy} className={dialogSecondary} onClick={() => askAction('unpublish')}>Ngừng công bố</button>
-            : menu.dangSuDung && <button disabled={busy} className={dialogSecondary} onClick={() => openFilm('editor', menu.maPhim)}>
-              Thiết lập công bố</button>}
-          <button disabled={busy} className={dialogSecondary} onClick={() => askAction(menu.dangSuDung ? 'disable' : 'enable')}>
-            {menu.dangSuDung ? 'Ngừng sử dụng' : 'Kích hoạt lại'}</button>
-        </>}
-      </div>}
-    </Dialog>
+    {proposals && <DeXuatLuuTru onDismiss={() => setProposals(false)} onDetail={item => { setProposals(false); openFilm('detail', item.maPhim); }} onArchive={openArchive} />}
+    {archiveAction && <XacNhanLuuTru {...archiveAction} onDismiss={() => setArchiveAction(null)} onDone={result => {
+      setSelected({});
+      setToast(`${result.thanhCong} phim đã ${archiveAction.restore ? 'khôi phục' : 'lưu trữ'}${result.thatBai ? ` · ${result.thatBai} thất bại` : ''}.`);
+      if (screen.type === 'detail') openFilm('detail', archiveAction.items[0].maPhim);
+      else refresh();
+    }} />}
     <ConfirmDialog open={!!action} title={titleAction[action?.kind]} description={action?.item.tenPhim} busy={busy}
       tone={action?.kind === 'disable' ? 'danger' : undefined}
       confirmLabel="Xác nhận" confirmDisabled={action?.kind === 'disable' && action.count !== 0}
