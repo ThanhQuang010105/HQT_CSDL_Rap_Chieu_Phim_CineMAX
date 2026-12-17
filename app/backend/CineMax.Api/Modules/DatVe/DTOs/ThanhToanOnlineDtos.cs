@@ -8,6 +8,7 @@ public sealed record ThanhToanOnlineRequest(
 public sealed record KetQuaThanhToanOnline(
     string MaKetQua,
     int? MaThanhToan = null,
-    ChiTietPhieuDatDto? PhieuDat = null);
+    ChiTietPhieuDatDto? PhieuDat = null,
+    bool ChoDoiSoat = false);
 
 public sealed record VeDaXuatTomTat(int MaDatVe, int MaHoaDon, string TenPhim, DateTime ThoiGianBatDau);

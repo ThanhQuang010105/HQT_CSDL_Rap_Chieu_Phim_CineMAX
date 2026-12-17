@@ -8,14 +8,22 @@ namespace CineMax.Api.Modules.DatVe.Repositories;
 public sealed class DichVuKemVeRepository
 {
     public async Task<DanhMucDichVuOnlineResponse> DocDanhMucMonTheoSuatAsync(
-        int maSuatChieu, CancellationToken cancellationToken)
+        int maSuatChieu, CancellationToken cancellationToken) =>
+        await DocDanhMucAsync(maSuatChieu, false, cancellationToken);
+
+    public static Task<DanhMucDichVuOnlineResponse> DocTheoRapAsync(int maCumRap, CancellationToken ct) =>
+        DocDanhMucAsync(maCumRap, true, ct);
+
+    private static async Task<DanhMucDichVuOnlineResponse> DocDanhMucAsync(
+        int id, bool theoRap, CancellationToken cancellationToken)
     {
         await using var connection = DbHelper.CreateConnection();
-        await using var command = new SqlCommand("datve.sp_DocDanhMucMonTheoSuat", connection)
+        var sp = theoRap ? "datve.sp_DanhMucMonTheoRap" : "datve.sp_DocDanhMucMonTheoSuat";
+        await using var command = new SqlCommand(sp, connection)
         {
             CommandType = CommandType.StoredProcedure
         };
-        command.Parameters.Add("@MaSuatChieu", SqlDbType.Int).Value = maSuatChieu;
+        command.Parameters.Add(theoRap ? "@MaCumRap" : "@MaSuatChieu", SqlDbType.Int).Value = id;
 
         await connection.OpenAsync(cancellationToken);
         await using var reader = await command.ExecuteReaderAsync(cancellationToken);

@@ -1,5 +1,8 @@
 export const customerSessionExpiredEvent = 'cinemax:customer-session-expired';
 
+let sessionVersion = 0;
+export function changeCustomerSession() { sessionVersion++; }
+
 export class ApiError extends Error {
   constructor(message, {
     status = 0,
@@ -29,8 +32,9 @@ export async function docJsonAnToan(response) {
 }
 
 export default async function customerFetch(url, options) {
+  const version = sessionVersion;
   const response = await fetch(url, { credentials: 'same-origin', ...options });
-  if (response.status === 401) {
+  if (response.status === 401 && version === sessionVersion) {
     window.dispatchEvent(new Event(customerSessionExpiredEvent));
   }
   return response;

@@ -1,7 +1,13 @@
+import './pages/khach.css';
+import { ganGioPhieu, doiSoat } from './pages/phieuDangGiu.js';
+import { taiPhim } from './pages/phimCongKhai.js';
+import { ganMonRieng } from './pages/monRieng.js';
+import { ganHoSo, moHoSo } from './pages/hoSo.js';
+import { ganHoanTre } from './pages/hoanTre.js';
 import { getCurrentCustomer, login, logout } from './api/auth.js';
 import { ganBannerTrangChu } from './pages/homeBanners.js';
 import { ganDatVeNhanh } from './pages/quickBooking.js';
-import { customerSessionExpiredEvent } from './api/customerFetch.js';
+import { changeCustomerSession, customerSessionExpiredEvent } from './api/customerFetch.js';
 import {
   docDanhSachSuatMoBan,
   docSuatVaSoDoGhe,
@@ -22,6 +28,8 @@ import { dongHoPhieu, taoDieuPhoiThanhToan } from './pages/thanhToanController.j
 let dangGuiPhieu = false;
 let gioiHanVeHienTai = 6;
 let suatChieuThat = [];
+let loiLichChieu = false;
+let lanTaiSuat = 0;
 let capNhatDatVeNhanh;
 
 const THU_VN = ['Chủ Nhật', 'Thứ Hai', 'Thứ Ba', 'Thứ Tư', 'Thứ Năm', 'Thứ Sáu', 'Thứ Bảy'];
@@ -97,6 +105,10 @@ function moHopThoaiDangNhap() {
         <button type="button" class="btn-action btn-ghost" style="min-height:34px;padding:4px 8px;font-size:12px" data-fill-user="kh.binh02">kh.binh02 (TV 5%)</button>
         <button type="button" class="btn-action btn-ghost" style="min-height:34px;padding:4px 8px;font-size:12px" data-fill-user="kh.khoa03">kh.khoa03 (Bị khóa)</button>
       </div>
+      <div>
+        <button type="button" class="btn-action btn-ghost" data-mode="dang-ky">Đăng ký</button>
+        <button type="button" class="btn-action btn-ghost" data-mode="quen-mat-khau">Quên mật khẩu</button>
+      </div>
       <p id="api-login-error" class="field-error" role="alert" style="margin:0"></p>
     </div>
   `;
@@ -129,6 +141,7 @@ function moHopThoaiDangNhap() {
         bridge.closeSystemModal();
         bridge.applyLogin(true);
         await dongBoTheUuDai(kh);
+        if (!bridge.isLoggedIn) return;
         bridge.openHome?.();
         bridge.showToast(`Xin chào ${kh.hoTen}! Đã đồng bộ thẻ ưu đãi từ hệ thống.`);
       } catch (err) {
@@ -139,6 +152,9 @@ function moHopThoaiDangNhap() {
     },
   });
 
+  document.querySelectorAll('[data-mode]').forEach(btn => {
+    btn.onclick = () => moHoSo(bridge, btn.dataset.mode);
+  });
   document.querySelectorAll('[data-fill-user]').forEach((btn) => {
     btn.addEventListener('click', () => {
       const userEl = document.getElementById('api-login-username');
@@ -224,7 +240,7 @@ function veSoDoGheThat(soDo, cacGheTrung = []) {
         btn.addEventListener('click', () => {
           btn.classList.remove('conflict');
           if (!btn.classList.contains('selected') && bridge.getSelectedSeats().length >= gioiHanVeHienTai) {
-            bridge.showToast(`Tối đa ${gioiHanVeHienTai} vé/ngày cho mỗi tài khoản (1 ghế Đôi tính 1 vé).`);
+            bridge.showToast(`Mỗi khách được đặt tối đa ${gioiHanVeHienTai} vé Online cho mỗi ngày chiếu (1 ghế Đôi tính 1 vé).`);
             return;
           }
           btn.classList.toggle('selected');
@@ -245,6 +261,10 @@ function veSoDoGheThat(soDo, cacGheTrung = []) {
 async function moSuatChieuThat(maSuatChieu, daXacNhan = false) {
   const bridge = getBridge();
   if (!bridge) return;
+  if (bridge.reconciling) {
+    bridge.showToast(bridge.reconciliationNotice);
+    return;
+  }
   if (bridge.liveBookingId && !daXacNhan) {
     bridge.showSystemModal({
       title: 'Đổi suất chiếu?',
@@ -304,7 +324,7 @@ function capNhatSelectRapTheoKhuVuc(selectEl, khuVuc, placeholder = 'Tất cả 
 
 function napBoLocTrangChu() {
   const bridge = getBridge();
-  if (!bridge || !suatChieuThat.length) return;
+  if (!bridge) return;
 
   const cityEl = document.getElementById('home-filter-city');
   const cinemaEl = document.getElementById('home-filter-cinema');
@@ -368,7 +388,7 @@ function napBoLocTrangChu() {
 
 function apDungBoLocTrangChu() {
   const bridge = getBridge();
-  if (!bridge || !suatChieuThat.length) return false;
+  if (!bridge) return false;
 
   const keyword = (document.getElementById('home-movie-search')?.value || '').trim().toLowerCase();
   const city = document.getElementById('home-filter-city')?.value || '';
@@ -383,19 +403,22 @@ function apDungBoLocTrangChu() {
       if (city && s.thanhPho !== city) continue;
       if (cinema && String(s.maCumRap) !== cinema) continue;
       if (date && layNgayIso(s.thoiGianBatDau) !== date) continue;
-      phimCoSuatKhop.add(s.tenPhim);
+      phimCoSuatKhop.add(s.maPhim);
     }
   }
 
   const movieCards = document.querySelectorAll('.movie-card');
+  const phimDangBan = new Set(suatChieuThat.map(s => s.maPhim));
   let visibleCount = 0;
 
   movieCards.forEach((card) => {
     const title = card.getAttribute('data-title') || '';
+    const button = card.querySelector('button');
+    if (button) button.textContent = phimDangBan.has(Number(card.dataset.maPhim)) ? 'Đặt vé' : 'Chi tiết';
     const cardGenre = (card.getAttribute('data-genre') || '').toLowerCase();
     const matchKeyword = !keyword || title.toLowerCase().includes(keyword);
     const matchGenre = !genre || cardGenre.includes(genre);
-    const matchSchedule = !coLocSuat || phimCoSuatKhop.has(title);
+    const matchSchedule = !coLocSuat || phimCoSuatKhop.has(Number(card.dataset.maPhim));
 
     if (matchKeyword && matchGenre && matchSchedule) {
       card.style.display = 'flex';
@@ -410,7 +433,7 @@ function apDungBoLocTrangChu() {
   if (countEl) {
     countEl.textContent = coBatKyLoc
       ? `${visibleCount}/${movieCards.length} phim phù hợp`
-      : `${movieCards.length} phim đang chiếu`;
+      : `${movieCards.length} phim`;
   }
   const resetBtn = document.getElementById('home-filter-reset');
   if (resetBtn) resetBtn.hidden = !coBatKyLoc;
@@ -420,7 +443,7 @@ function apDungBoLocTrangChu() {
   bridge.syncFilmCarousel?.();
 
   const noAlert = document.getElementById('no-movies-alert');
-  if (noAlert) noAlert.style.display = visibleCount === 0 ? 'block' : 'none';
+  if (noAlert) noAlert.style.display = movieCards.length && visibleCount === 0 ? 'block' : 'none';
   return true;
 }
 
@@ -465,7 +488,7 @@ function capNhatGoiYChiTietPhim() {
 
 function dongBoBoLocSangChiTietPhim(movieIndex, restoreFilters) {
   const bridge = getBridge();
-  if (!bridge || !suatChieuThat.length) return false;
+  if (!bridge) return false;
 
   const movie = bridge.quickMovies?.[movieIndex];
   if (!movie) return false;
@@ -488,13 +511,13 @@ function dongBoBoLocSangChiTietPhim(movieIndex, restoreFilters) {
     } else {
       const suatPhuHop = suatChieuThat.filter(
         (s) =>
-          s.tenPhim === movie.title &&
+          s.maPhim === movie.maPhim &&
           (!homeCity || s.thanhPho === homeCity) &&
           (!homeCinema || String(s.maCumRap) === homeCinema),
       );
       const ngayDau = suatPhuHop.length
         ? layNgayIso(suatPhuHop[0].thoiGianBatDau)
-        : layNgayIso(suatChieuThat[0].thoiGianBatDau);
+        : suatChieuThat.length ? layNgayIso(suatChieuThat[0].thoiGianBatDau) : '';
       bridge.setDetailDay(ngayDau);
     }
 
@@ -519,7 +542,7 @@ function onLiveDetailCityChange() {
 
 function renderLiveMovieDetail(movieIndex, selectedDate) {
   const bridge = getBridge();
-  if (!bridge || !suatChieuThat.length) return false;
+  if (!bridge) return false;
 
   const runs = document.getElementById('movie-detail-runs');
   const movie = bridge.quickMovies?.[movieIndex];
@@ -530,7 +553,7 @@ function renderLiveMovieDetail(movieIndex, selectedDate) {
 
   const danhSach = suatChieuThat.filter(
     (s) =>
-      s.tenPhim === movie.title &&
+      s.maPhim === movie.maPhim &&
       (!selectedDate || layNgayIso(s.thoiGianBatDau) === selectedDate) &&
       (!city || s.thanhPho === city) &&
       (!cinema || String(s.maCumRap) === cinema),
@@ -541,8 +564,18 @@ function renderLiveMovieDetail(movieIndex, selectedDate) {
   if (!danhSach.length) {
     const empty = document.createElement('p');
     empty.className = 'movie-runs-empty';
-    empty.textContent = 'Chưa có suất chiếu mở bán khớp bộ lọc hiện tại. Hãy thử đổi ngày, khu vực hoặc chọn "Tất cả rạp".';
+    empty.textContent = suatChieuThat.some(s => s.maPhim === movie.maPhim)
+      ? 'Chưa có suất chiếu mở bán khớp bộ lọc hiện tại. Hãy thử đổi ngày, khu vực hoặc chọn "Tất cả rạp".'
+      : 'Phim này chưa có suất mở bán.';
     runs.append(empty);
+    if (loiLichChieu) {
+      empty.textContent = 'Không thể tải lịch chiếu.';
+      const retry = document.createElement('button');
+      retry.className = 'btn-action btn-ghost';
+      retry.textContent = 'Thử lại';
+      retry.onclick = () => { retry.disabled = true; taiDanhSachSuatThat(); };
+      runs.append(retry);
+    }
     return true;
   }
 
@@ -584,17 +617,25 @@ function renderLiveMovieDetail(movieIndex, selectedDate) {
 async function taiDanhSachSuatThat() {
   const bridge = getBridge();
   if (!bridge) return;
+  const lan = ++lanTaiSuat;
   try {
-    suatChieuThat = await docDanhSachSuatMoBan();
+    const ds = await docDanhSachSuatMoBan();
+    if (lan !== lanTaiSuat) return;
+    suatChieuThat = ds;
+    loiLichChieu = false;
     capNhatDatVeNhanh?.(suatChieuThat);
-    if (!suatChieuThat.length) return;
-
     const ngaySet = Array.from(new Set(suatChieuThat.map((s) => layNgayIso(s.thoiGianBatDau)))).sort();
     bridge.setShowDates(ngaySet.map((value) => ({ value, label: dinhDangNhanNgay(value) })));
     napBoLocTrangChu();
   } catch {
-    // Nếu chưa bật backend, giữ nguyên chế độ xem giao diện mặc định
+    if (lan !== lanTaiSuat) return;
+    loiLichChieu = true;
+    suatChieuThat = [];
+    capNhatDatVeNhanh?.([]);
+    bridge.setShowDates([]);
+    napBoLocTrangChu();
   }
+  if (document.getElementById('view-movie-detail')?.classList.contains('active')) bridge.renderMovieShowtimes();
 }
 
 function layDanhSachMaGheDangChon() {
@@ -666,7 +707,14 @@ function khoiTaoKetNoiBackend() {
     return;
   }
   bridge.dongHoPhieu = dongHoPhieu;
+  bridge.changeCustomerSession = changeCustomerSession;
+  bridge.reconciliationNotice = doiSoat;
+  ganGioPhieu(bridge);
   ganTraCuuVe(bridge);
+  ganMonRieng(bridge);
+  ganHoSo(bridge);
+  ganHoanTre(bridge);
+  taiPhim(bridge, napBoLocTrangChu);
   fetch('/api/datve/ping').then(r => r.ok && r.json()).then(info => {
     bridge.demoExpiryEnabled = info?.moPhongHetHan === true;
   }).catch(() => {});
@@ -715,11 +763,16 @@ function khoiTaoKetNoiBackend() {
   bridge.handleLivePaymentResolve = thanhToan.handleLivePaymentResolve;
   bridge.resetLivePayment = thanhToan.resetLivePayment;
 
-  window.addEventListener(customerSessionExpiredEvent, () => {
+  bridge.expireSession = () => {
+    if (!bridge.isLoggedIn) return;
+    bridge.closeSystemModal();
     bridge.clearBooking();
     bridge.setPrivilegeCards([]);
     bridge.applyLogin(false);
-  });
+    bridge.openHome();
+    bridge.showToast('Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.', 6000);
+  };
+  window.addEventListener(customerSessionExpiredEvent, bridge.expireSession);
 
   khoiPhucPhienKhachHang();
   taiDanhSachSuatThat();

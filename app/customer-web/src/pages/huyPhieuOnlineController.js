@@ -6,7 +6,7 @@ export function taoDieuPhoiHuyPhieu(getBridge) {
     const bridge = getBridge();
     const maDatVe = bridge?.liveBookingId;
     if (!maDatVe) return true;
-    if (dangHuy) return false;
+    if (dangHuy || bridge.reconciling) return false;
     dangHuy = true;
     try {
       await huyPhieuOnline(maDatVe, Boolean(bridge.isLoggedIn));

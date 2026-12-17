@@ -1,3 +1,4 @@
+import { goiKhach } from '../api/khach.js';
 import { thanhToanOnline } from '../api/thanhToan.js';
 import { docChiTietPhieuDat } from '../api/datVe.js';
 
@@ -28,7 +29,7 @@ export function taoDieuPhoiThanhToan(getBridge) {
     const bridge = getBridge();
     const maDatVe = bridge?.liveBookingId;
     const phuongThuc = phuongThucTheoKenh[kenh];
-    if (!maDatVe || !phuongThuc || !maYeuCau || dangGui) return;
+    if (!maDatVe || !phuongThuc || !maYeuCau || dangGui || bridge.reconciling) return;
 
     const phienGui = phien;
     const conHieuLuc = () => phienGui === phien && getBridge()?.liveBookingId === maDatVe;
@@ -42,6 +43,10 @@ export function taoDieuPhoiThanhToan(getBridge) {
     dangGui = true;
     bridge.setLivePaymentBusy?.(true);
     try {
+      if (!bridge.isLoggedIn) {
+        await goiKhach('datve/hoan-tre/' + maDatVe + '/chuan-bi', { maYeuCau });
+        if (!conHieuLuc() || bridge.isLoggedIn) return;
+      }
       const ketQua = await thanhToanOnline(maDatVe, {
         phuongThuc, maYeuCau, yeuCauDangNhap: Boolean(bridge.isLoggedIn),
       });
@@ -51,11 +56,26 @@ export function taoDieuPhoiThanhToan(getBridge) {
       }
     } catch (err) {
       if (!conHieuLuc()) return;
+      if (err.chiTiet?.choDoiSoat) {
+        bridge.markReconciling();
+        return;
+      }
+      if (err.maKetQua === 'DA_CHUYEN_HOAN') {
+        bridge.clearBooking();
+        bridge.openHome();
+        bridge.refreshLiveShowtimes();
+        bridge.showToast(err.message);
+        return;
+      }
       // Mất phản hồi sau commit: đọc lại phiếu trước khi báo lỗi và giữ nguyên mã khi thử lại.
       if (!err.status || err.status >= 500) {
         try {
           const phieu = await docChiTietPhieuDat(maDatVe, undefined, Boolean(bridge.isLoggedIn));
           if (!conHieuLuc() || xuLyThanhCong(phieu)) return;
+          if (phieu.choDoiSoat) {
+            bridge.markReconciling();
+            return;
+          }
         } catch {
           // Không suy diễn trạng thái thanh toán khi không đọc được phiếu.
         }

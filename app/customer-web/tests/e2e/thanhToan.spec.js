@@ -3,8 +3,8 @@ import { test, expect } from '@playwright/test';
 test('mất API không cho chọn suất mẫu hoặc xuất vé trong luồng thật', async ({ page }) => {
   await page.route(url => url.pathname.startsWith('/api/'), route => route.fulfill({ status: 503, json: {} }));
   await page.goto('/');
-  await page.locator('[onclick="openMovieDetail(0)"]').click();
-  await expect(page.locator('#movie-detail-runs')).toContainText('Chưa có suất mở bán từ hệ thống');
+  await expect(page.locator('#catalog-status')).toContainText('Không tải được danh mục');
+  await expect(page.locator('.movie-card')).toHaveCount(0);
   await expect(page.locator('#movie-detail-runs button')).toHaveCount(0);
   await expect(page.locator('#issued-title')).toBeHidden();
 });
@@ -54,7 +54,7 @@ for (const member of [true, false]) {
 
 async function openCheckout(page, { member = false, onSave } = {}) {
   const show = {
-    maSuatChieu: 71, maCumRap: 1, tenPhim: 'Phi Vụ Động Trời 2', tenCumRap: 'CineMax QA',
+    maPhim: 15, maSuatChieu: 71, maCumRap: 1, tenPhim: 'Phi Vụ Động Trời 2', tenCumRap: 'CineMax QA',
     thanhPho: 'TP.HCM', tenPhong: 'P1', loaiPhong: '2D', giaVeCoBan: 80000,
     thoiGianBatDau: '2030-05-20T18:00:00', soGheTrong: 1, tongSoGhe: 1,
   };
@@ -72,6 +72,7 @@ async function openCheckout(page, { member = false, onSave } = {}) {
       return route.fulfill(member ? { json: { maKhachHang: 74, hoTen: 'Thành viên QA' } } : { status: 401 });
     }
     if (path.endsWith('/the-uu-dai')) return route.fulfill({ json: [] });
+    if (path.endsWith('/phim')) return route.fulfill({ json: [{ maPhim: 15, tenPhim: show.tenPhim, thoiLuong: 90 }] });
     if (path.endsWith('/suat-chieu')) return route.fulfill({ json: [show] });
     if (path.endsWith('/so-do-ghe')) return route.fulfill({ json: {
       ...show, dangMoBan: true, veToiDaMoiNgay: 6, thoiGianGiuGhePhut: 10,
@@ -96,7 +97,7 @@ async function openCheckout(page, { member = false, onSave } = {}) {
 
   await page.goto('/');
   if (member) await expect(page.locator('#user-logged-view')).toBeVisible();
-  await page.locator('[onclick="openMovieDetail(0)"]').click();
+  await page.locator('.movie-card button').first().click();
   await page.locator('#movie-detail-runs .movie-hour').click();
   await page.getByRole('button', { name: /^A1,/ }).click();
   await expect(page.locator('#guest-name')).toBeHidden();
@@ -205,4 +206,28 @@ test('thành viên dùng thông tin tài khoản, không gọi API lưu khách v
   await page.locator('#booking-submit').click();
   await expect(page.locator('#payment-demo-confirm')).toBeVisible();
   expect(saves).toHaveLength(0);
+});
+
+test('chờ đối soát khóa thu, hủy và chỉ kiểm tra lại qua GET đến khi có vé', async ({ page }) => {
+  await openCheckout(page, { member:true });
+  let charges = 0;
+  await page.route('**/phieu/73/thanh-toan', route => {
+    charges++;
+    return route.fulfill({ status:409, json:{ maKetQua:'THU_LAI', choDoiSoat:true } });
+  });
+  await page.route('**/phieu/73?yeuCauDangNhap=true', route => {
+    expect(route.request().method()).toBe('GET');
+    return route.fulfill({ json:{ ...paid, maDatVe:73, maHoaDon:75 } });
+  });
+  await page.locator('#booking-submit').click();
+  await page.locator('#payment-demo-confirm').click();
+  await expect(page.locator('#payment-status')).toContainText('Không thanh toán thêm');
+  await expect(page.locator('#step3-total-label')).toHaveText('Cổng đã thu');
+  await expect(page.locator('#payment-demo-confirm')).toBeHidden();
+  await expect(page.locator('#payment-cancel-btn')).toBeHidden();
+  await expect(page.locator('#booking-submit')).toBeHidden();
+  await expect(page.locator('#booking-payment')).toBeDisabled();
+  await page.locator('#check-receipt').click();
+  await expect(page.locator('#issued-title')).toBeVisible();
+  expect(charges).toBe(1);
 });

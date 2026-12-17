@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.DataProtection;
 using System.Security.Claims;
 using System.Threading.RateLimiting;
 using Microsoft.AspNetCore.Authentication;
@@ -26,6 +27,8 @@ using Microsoft.AspNetCore.Authentication.Cookies;
 
 var builder = WebApplication.CreateBuilder(args);
 
+if (builder.Configuration["DataProtection:KeyPath"] is { Length: > 0 } keyPath)
+    builder.Services.AddDataProtection().PersistKeysToFileSystem(new DirectoryInfo(keyPath));
 builder.Services.AddControllers();
 builder.Services.AddSignalR();
 if (builder.Environment.IsDevelopment())
@@ -52,6 +55,10 @@ builder.Services.AddScoped<PhieuDichVuService>();
 builder.Services.AddScoped<DatVeRepository>();
 builder.Services.AddScoped<DatVeService>();
 builder.Services.AddScoped<DichVuKemVeRepository>();
+builder.Services.AddSingleton(TimeProvider.System);
+builder.Services.AddSingleton<MaXacMinhKhach>();
+builder.Services.AddScoped<HoSoKhachRepository>();
+builder.Services.AddScoped<HoSoKhachService>();
 builder.Services.AddScoped<DichVuKemVeService>();
 builder.Services.AddScoped<HuyPhieuOnlineRepository>();
 builder.Services.AddScoped<HuyPhieuOnlineService>();
@@ -125,8 +132,10 @@ builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationSc
             var principal = ctx.Principal;
             if (principal != null && int.TryParse(principal.FindFirstValue(ClaimTypes.NameIdentifier), out var id) && id > 0)
             {
-                var phien = await repository.KiemTraPhienKhachHangAsync(id, ctx.HttpContext.RequestAborted);
-                if (phien is not null)
+                var ten = principal.FindFirstValue(AuthController.ClaimTenDangNhap);
+                var kh = ten is null ? null : await repository.LayKhachHangTheoTenDangNhapAsync(ten, ctx.HttpContext.RequestAborted);
+                if (kh is { TrangThaiTaiKhoan: "Hoạt động" } && kh.MaKhachHang == id &&
+                    principal.FindFirstValue(AuthController.ClaimDauPhien) == KhachHangDto.TaoDau(kh.MatKhauMaHoa))
                     return;
             }
 
@@ -139,6 +148,9 @@ builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationSc
 builder.Services.AddAuthorization();
 builder.Services.AddRateLimiter(options =>
 {
+    options.AddPolicy("ho-so-khach", context => RateLimitPartition.GetFixedWindowLimiter(
+        context.Connection.RemoteIpAddress?.ToString() ?? "local",
+        _ => new FixedWindowRateLimiterOptions { PermitLimit = 30, Window = TimeSpan.FromMinutes(1) }));
     options.AddPolicy("doi-mat-khau", context =>
         RateLimitPartition.GetFixedWindowLimiter(
             context.User.FindFirstValue(ClaimTypes.NameIdentifier) ?? "anonymous",

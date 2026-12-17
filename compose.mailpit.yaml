@@ -1,0 +1,15 @@
+# Chỉ chạy kèm compose.yaml cho môi trường demo cục bộ.
+services:
+  mailpit:
+    image: axllent/mailpit:v1.27
+    ports:
+      - "127.0.0.1:8025:8025"
+  api:
+    environment:
+      KhachHang__SmtpHost: mailpit
+      KhachHang__SmtpTls: "false"
+      KhachHang__SmtpPort: "1025"
+      KhachHang__SmtpFrom: no-reply@cinemax.test
+    depends_on:
+      mailpit:
+        condition: service_started

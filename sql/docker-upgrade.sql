@@ -40,5 +40,10 @@ GO
 :r /sql/dv/23_tinh_luong.sql
 :r /sql/rap/05_lich_chieu.sql
 
+:r /sql/datve/14_danh_muc_khach.sql
+:r /sql/datve/15_tai_khoan_online.sql
+:r /sql/datve/16_tra_cuu_hoan_tre.sql
+:r /sql/datve/17_phieu_dang_giu.sql
+
 COMMIT TRANSACTION;
 GO
