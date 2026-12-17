@@ -18,7 +18,7 @@ async function goiLichChieu(duongDan, { body, signal } = {}) {
   throw Object.assign(new Error(message), { status: response.status, maKetQua: data?.maKetQua });
 }
 
-export const docDuLieuLapLich = signal => goiLichChieu('/du-lieu', { signal });
+export const docDuLieuLapLich = (ngay, signal) => goiLichChieu(`/du-lieu?ngay=${encodeURIComponent(ngay)}`, { signal });
 export const docLichChieuNgay = (ngay, signal) => goiLichChieu(`?ngay=${encodeURIComponent(ngay)}`, { signal });
 export const taoSuatChieu = body => goiLichChieu('', { body });
 export const doiTrangThaiSuatNhap = (ma, moBan) => goiLichChieu(`/${ma}/trang-thai-nhap?moBan=${moBan}`, { body: {} });

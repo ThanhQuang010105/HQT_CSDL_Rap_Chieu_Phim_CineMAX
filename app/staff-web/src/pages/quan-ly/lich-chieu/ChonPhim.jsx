@@ -43,7 +43,7 @@ export default function ChonPhim({ cacPhim, cacSuat, maPhim, onChon, kieuNhan, k
       <label htmlFor={`${id}-o`} className={kieuNhan}>Phim</label>
       <input id={`${id}-o`} role="combobox" aria-expanded={mo} aria-controls={`${id}-ds`} aria-autocomplete="list"
         aria-activedescendant={mo && goiY.length ? `${id}-${goiY[viTriHopLe].maPhim}` : undefined}
-        autoComplete="off" required={!phimChon} placeholder="Gõ tên phim để tìm"
+        autoComplete="off" required={!phimChon} placeholder="Gõ tên hoặc mã phim"
         className={kieuO} value={dangHien}
         onFocus={event => { setMo(true); setViTri(0); event.target.select(); }}
         onBlur={() => { setMo(false); setChu(null); }}
@@ -63,7 +63,11 @@ export default function ChonPhim({ cacPhim, cacSuat, maPhim, onChon, kieuNhan, k
               onMouseEnter={() => setViTri(i)}
               className={'flex cursor-pointer items-center justify-between gap-3 px-3 py-2 ' + (i === viTriHopLe ? 'bg-blue-50' : '')}>
               <Poster objectKey={item.objectKey} className="movie-table-poster shrink-0" />
-              <span className="min-w-0 flex-1 font-medium">{item.tenPhim}{item.batDau && <span className="block text-xs text-muted">Khai thác từ {item.batDau.split('-').reverse().join('/')}{item.ketThuc && ' đến ' + item.ketThuc.split('-').reverse().join('/')}</span>}</span>
+              <span className="min-w-0 flex-1 font-medium">{item.tenPhim}
+                {(item.tinhTrang || item.batDau) && <span className="block text-xs text-muted">{[
+                  item.tinhTrang, item.batDau && 'Từ ' + item.batDau.split('-').reverse().join('/'),
+                ].filter(Boolean).join(' · ')}</span>}
+              </span>
               <span className="shrink-0 text-xs text-muted">{item.thoiLuong} phút · {nhanTuoi(item.gioiHanTuoi)}</span>
             </li>
           ))}

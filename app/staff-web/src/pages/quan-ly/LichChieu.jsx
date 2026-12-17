@@ -77,11 +77,11 @@ export default function LichChieu({ user }) {
 
   useEffect(() => {
     const huy = new AbortController();
-    docDuLieuLapLich(huy.signal)
-      .then(result => { setDuLieu(result); setLoiTai(''); })
+    docDuLieuLapLich(ngay, huy.signal)
+      .then(result => { setDuLieu({ ...result, ngay }); setLoiTai(''); })
       .catch(loi => { if (!huy.signal.aborted) setLoiTai(loi.message); });
     return () => huy.abort();
-  }, [lanTaiDuLieu]);
+  }, [lanTaiDuLieu, ngay]);
 
   useEffect(() => {
     if (!ngay) return undefined;
@@ -94,7 +94,7 @@ export default function LichChieu({ user }) {
 
   const dangTaiLich = lich.ngay !== ngay;
   const cacSuat = dangTaiLich ? [] : lich.cacSuat;
-  const phimHopLe = (duLieu?.phim ?? []).filter(item => item.batDau <= ngay && (!item.ketThuc || item.ketThuc >= ngay));
+  const phimHopLe = (duLieu?.ngay === ngay ? duLieu.phim : []).filter(item => item.batDau <= ngay && (!item.ketThuc || item.ketThuc >= ngay));
   const phim = phimHopLe.find(item => String(item.maPhim) === maPhim);
   const phong = duLieu?.phong.find(item => String(item.maPhong) === maPhong);
   const cacGia = phong && ngay ? locBangGia(duLieu.bangGia, phong.loaiPhong, ngay, gio, duLieu.thamSo) : [];
@@ -216,7 +216,9 @@ export default function LichChieu({ user }) {
           <ChonPhim cacPhim={phimHopLe} cacSuat={cacSuat} maPhim={maPhim} onChon={ma => { setMaPhim(ma); setGhiChuGio(''); }}
             kieuNhan={kieuNhan} kieuO={kieuO} />
 
-          {maPhim && !phim && <InlineError>Phim chưa đủ điều kiện lập lịch cho ngày này. Chọn ngày hoặc phim khác.</InlineError>}
+          {duLieu.ngay !== ngay && <p role="status" className="text-sm text-muted">Đang kiểm tra kỳ khai thác…</p>}
+          {duLieu.ngay === ngay && !phimHopLe.length && <p className="text-sm text-muted">Không có phim đủ điều kiện khai thác trong ngày đã chọn. <a className="underline" href="#quan-ly/phim">Mở Phim tại rạp</a></p>}
+          {duLieu.ngay === ngay && maPhim && !phim && <InlineError>Phim chưa đủ điều kiện lập lịch cho ngày này. Chọn ngày hoặc phim khác.</InlineError>}
           <div className="grid grid-cols-2 gap-3">
           <ChonCumRap tenCumRap={user.tenCumRap} />
           <label className="block">

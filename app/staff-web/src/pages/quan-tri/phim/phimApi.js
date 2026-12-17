@@ -5,6 +5,7 @@ export const endpoint = '/api/quan-tri/phim';
 function loiApi(status, body) {
   const error = new Error(body?.message || 'Không thể xử lý yêu cầu. Vui lòng thử lại.');
   error.status = status;
+  error.body = body;
   error.fields = body?.errors ?? {};
   return error;
 }

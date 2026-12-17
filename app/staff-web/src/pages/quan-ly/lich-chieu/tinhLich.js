@@ -72,7 +72,7 @@ export function goiYPhim(cacPhim, tuKhoa, cacSuat = []) {
   const dau = boDau((tuKhoa ?? '').trim());
   const diem = phim => (coSuat.has(phim.tenPhim) ? 0 : 2) + (dau && boDau(phim.tenPhim).startsWith(dau) ? 0 : 1);
   return cacPhim
-    .filter(phim => khopMoiTu(phim.tenPhim, tuKhoa))
+    .filter(phim => khopMoiTu(`${phim.tenPhim} PH${phim.maPhim}`, tuKhoa))
     .sort((a, b) => diem(a) - diem(b) || a.tenPhim.localeCompare(b.tenPhim, 'vi'));
 }
 
