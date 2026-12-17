@@ -1,5 +1,4 @@
 import { expect, test } from '@playwright/test';
-/* global document, getComputedStyle */
 
 const storageKey = 'cinemax.staff.theme';
 
@@ -50,14 +49,20 @@ test('lọc nhanh đang chọn có chữ sáng trên nền gold nhạt ở Dark 
   }
 });
 
-test('theme lưu lựa chọn, áp dụng trước React và mở menu bằng bàn phím', async ({ page }) => {
-  await openStaff(page, 'dark');
+test('theme đã có nền tối kể cả trước khi React được tải', async ({ page }) => {
+  await page.addInitScript(key => localStorage.setItem(key, 'dark'), storageKey);
+  await page.route(url => url.pathname === '/src/main.jsx', route => route.abort());
+  await page.goto('/');
+  await expect(page.locator('#root')).toBeEmpty();
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
   await expect(page.locator('html')).toHaveAttribute('data-theme-mode', 'dark');
-  const firstPaint = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
-  // Chromium may serialize an opaque computed color as either rgb() or rgba(..., 1).
-  expect(firstPaint).toMatch(/^rgba?\(16, 18, 25(?:, 1)?\)$/);
+  await expect(page.locator('html')).toHaveCSS('background-color', 'rgb(16, 18, 25)');
+  await expect(page.locator('body')).toHaveCSS('background-color', 'rgb(16, 18, 25)');
+});
 
+test('theme lưu lựa chọn và mở menu bằng bàn phím', async ({ page }) => {
+  await openStaff(page, 'dark');
+  await expect(page.locator('html')).toHaveAttribute('data-theme-mode', 'dark');
   const switcher = page.getByRole('button', { name: /Chọn giao diện/ });
   await switcher.focus();
   await page.keyboard.press('Enter');
@@ -114,6 +119,18 @@ test('quầy dịch vụ dùng surface tối và nút thêm món tương phản'
   await expect(page.getByText('Bắp caramel')).toBeVisible();
   await expect(page.locator('.pos-product').first()).toHaveCSS('background-color', 'rgb(29, 32, 41)');
   await expect(page.getByRole('button', { name: 'Thêm Bắp caramel' })).toHaveCSS('color', 'rgb(24, 27, 37)');
+});
+
+test('quầy bán vé giữ nền than và tổng tiền vàng trong Dark Mode', async ({ page }) => {
+  await page.addInitScript(key => localStorage.setItem(key, 'dark'), storageKey);
+  await page.route('**/api/auth/me', route => route.fulfill({ json: {
+    vaiTro: 'BanVe', hoTen: 'Nhân viên bán vé kiểm thử', maNhanVien: 903, tenCumRap: 'CineMax TP.HCM',
+  } }));
+  await page.route('**/api/quay/suat-chieu?*', route => route.fulfill({ json: [] }));
+  await page.goto('/#quay/ban-ve-quay');
+  const quote = page.locator('.quay-bao-gia-chan');
+  await expect(quote).toHaveCSS('background-color', 'rgb(24, 27, 37)');
+  await expect(quote.getByLabel('Tổng tiền')).toHaveCSS('color', 'rgb(245, 188, 66)');
 });
 
 test('báo cáo doanh thu giữ các lớp surface tối trong bảng và biểu đồ', async ({ page }) => {

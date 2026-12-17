@@ -12,7 +12,6 @@ import { ROLES, homeOf } from './layout/roles';
 import DemoPanel from './pages/demo/DemoPanel';
 import { getMe, logout } from './api/auth';
 import { staffSessionExpiredEvent } from './api/staffFetch';
-import './styles.css';
 import { ThemeProvider } from './theme/ThemeProvider';
 
 const readRoute = () => location.hash.slice(1);
