@@ -41,6 +41,9 @@ services:
         esac
         echo "CineMaxDB: applying $$script."
         "$$sqlcmd" -S db -U sa -d CineMaxDB -C -b -f 65001 -i "/sql/$$script"
+        if [ "$$has_tables" = 1 ]; then
+          "$$sqlcmd" -S db -U sa -d CineMaxDB -C -b -f 65001 -i /sql/datve/nang-cap/f5.sql
+        fi
 
   api:
     build:

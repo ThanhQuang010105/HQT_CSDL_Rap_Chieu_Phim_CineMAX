@@ -10,7 +10,7 @@ test('mất API không cho chọn suất mẫu hoặc xuất vé trong luồng t
 });
 
 const paid = {
-  maDatVe: 15, maHoaDon: 51, trangThaiPhieu: 'Đã thanh toán', trangThaiHoaDon: 'Đã thanh toán',
+  maDatVe: 15, maHoaDon: 51, kenhDat: 'Online', trangThaiPhieu: 'Đã thanh toán', trangThaiHoaDon: 'Đã thanh toán',
   tenPhim: 'Phim QA', tenCumRap: 'CineMax', tenPhong: 'P1', thoiGianBatDau: '2026-12-12T12:00:00',
   tongThanhToan: 80000, thanhToan: { maThanhToan: 3, phuongThuc: 'QR', soTien: 80000, maGiaoDich: 'GD-15' },
   danhSachVe: [{ maVe: 21, maGheHienThi: 'A1', trangThai: 'Đã xuất', giaVeApDung: 80000, tienThucTra: 80000 }],
@@ -24,6 +24,10 @@ for (const member of [true, false]) {
         return route.fulfill(member ? { json: { maKhachHang: 7, hoTen: 'Khách QA' } } : { status: 401 });
       }
       if (url.pathname.endsWith('/ve-da-xuat')) return route.fulfill({ json: [paid] });
+      if (!member && url.pathname.endsWith('/phieu/15/tra-cuu-ve')) {
+        expect(route.request().postDataJSON()).toEqual({ dienThoai: '0931234567' });
+        return route.fulfill({ json: paid });
+      }
       if (url.pathname.endsWith('/phieu/15')) {
         expect(url.searchParams.get('yeuCauDangNhap')).toBe(String(member));
         return route.fulfill({ json: paid });
@@ -38,7 +42,8 @@ for (const member of [true, false]) {
       await page.getByRole('button', { name: /HD-51/ }).click();
     } else {
       await page.locator('#nav-guest-lookup').click();
-      await page.locator('#live-guest-ticket input').fill('DV-15');
+      await page.locator('#live-guest-ticket [name=booking]').fill('DV-15');
+      await page.locator('#live-guest-ticket [name=phone]').fill('0931234567');
       await page.getByRole('button', { name: 'Xem vé của phiên này' }).click();
     }
     await expect(page.locator('#issued-title')).toBeVisible();

@@ -701,6 +701,16 @@ function khoiTaoKetNoiBackend() {
   bridge.resetLiveSnacks = dichVuKemVe.resetLiveSnacks;
   bridge.handleLiveCancel = taoDieuPhoiHuyPhieu(getBridge);
   bridge.refreshLiveShowtimes = taiDanhSachSuatThat;
+  bridge.refreshAfterCancellation = async id => {
+    await taiDanhSachSuatThat();
+    if (bridge.liveShowtimeId !== id || bridge.liveBookingId) return;
+    try {
+      const soDo = await docSuatVaSoDoGhe(id);
+      if (bridge.liveShowtimeId === id && !bridge.liveBookingId) veSoDoGheThat(soDo);
+    } catch {
+      bridge.showToast('Hãy mở lại suất chiếu để xem sơ đồ ghế mới nhất.');
+    }
+  };
   const thanhToan = taoDieuPhoiThanhToan(getBridge);
   bridge.handleLivePaymentResolve = thanhToan.handleLivePaymentResolve;
   bridge.resetLivePayment = thanhToan.resetLivePayment;

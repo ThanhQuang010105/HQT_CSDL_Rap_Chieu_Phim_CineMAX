@@ -13,6 +13,7 @@ import DemoPanel from './pages/demo/DemoPanel';
 import { getMe, logout } from './api/auth';
 import { staffSessionExpiredEvent } from './api/staffFetch';
 import './styles.css';
+import { ThemeProvider } from './theme/ThemeProvider';
 
 const readRoute = () => location.hash.slice(1);
 
@@ -198,4 +199,4 @@ function App() {
   </>;
 }
 
-createRoot(document.getElementById('root')).render(<App />);
+createRoot(document.getElementById('root')).render(<ThemeProvider><App /></ThemeProvider>);

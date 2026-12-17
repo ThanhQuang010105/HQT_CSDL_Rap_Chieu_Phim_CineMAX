@@ -48,6 +48,8 @@
 }
 
 .payroll-table tbody td { text-align: right; }
+:root[data-theme='dark'] .payroll-table tbody :is(th, td) { background: rgb(var(--cm-surface)); }
+:root[data-theme='dark'] .payroll-table tbody tr:hover > :is(th, td) { background: rgb(var(--cm-surface-2)); }
 .payroll-table tbody td:not(.payroll-row-status) { white-space: nowrap; }
 .payroll-table tbody :is(th, .payroll-row-status) { text-align: left; }
 .payroll-table tbody tr:hover > :is(th, td) { @apply bg-canvas; }

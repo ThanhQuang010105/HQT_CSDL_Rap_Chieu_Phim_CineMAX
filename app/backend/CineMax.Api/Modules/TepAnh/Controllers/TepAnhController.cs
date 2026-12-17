@@ -35,9 +35,14 @@ public sealed class TepAnhController(TepAnhService service) : ControllerBase
         TaiAnh(LoaiDoiTuongAnh.Combo, ma, file, cancellationToken);
 
     [HttpPost("phim/{ma:int:min(1)}/poster")]
-    [Authorize(Roles = nameof(VaiTro.QuanLy))]
-    public Task<IActionResult> TaiPoster(int ma, IFormFile? file, CancellationToken cancellationToken) =>
-        TaiAnh(LoaiDoiTuongAnh.Phim, ma, file, cancellationToken);
+    [Authorize(Roles = nameof(VaiTro.QuanLy) + "," + nameof(VaiTro.QuanTri))]
+    public Task<IActionResult> TaiPoster(int ma, IFormFile? file, [FromForm] string? phienBan, CancellationToken cancellationToken)
+    {
+        var version = new byte[8];
+        if (file is not null && (!Convert.TryFromBase64String(phienBan ?? "", version, out var length) || length != version.Length))
+            return Task.FromResult<IActionResult>(BadRequest(new { message = "Thiếu phiên bản phim. Hãy tải lại thông tin." }));
+        return TaiAnh(LoaiDoiTuongAnh.Phim, ma, file, cancellationToken, phienBanPhim: version);
+    }
 
     [HttpPost("banner")]
     [Authorize(Roles = nameof(VaiTro.QuanTri))]
@@ -50,13 +55,14 @@ public sealed class TepAnhController(TepAnhService service) : ControllerBase
         TaiAnh(LoaiDoiTuongAnh.Banner, ma, file, cancellationToken);
 
     private async Task<IActionResult> TaiAnh(
-        LoaiDoiTuongAnh loai, int ma, IFormFile? file, CancellationToken cancellationToken, BannerRequest? banner = null)
+        LoaiDoiTuongAnh loai, int ma, IFormFile? file, CancellationToken cancellationToken,
+        BannerRequest? banner = null, byte[]? phienBanPhim = null)
     {
         // Cookie nội bộ dùng trên cùng origin, kể cả khi đi qua proxy Vite.
         if (Request.Headers["Sec-Fetch-Site"].ToString() is "cross-site" or "same-site")
             return StatusCode(StatusCodes.Status403Forbidden);
 
-        var ketQua = await service.TaiAnhAsync(loai, ma, file, cancellationToken, banner);
+        var ketQua = await service.TaiAnhAsync(loai, ma, file, cancellationToken, banner, phienBanPhim);
         if (ketQua.Anh is { } anh) return Ok(anh);
 
         var (status, message) = ketQua.MaKetQua switch
@@ -65,6 +71,8 @@ public sealed class TepAnhController(TepAnhService service) : ControllerBase
             MaKetQuaTaiAnh.TepQuaLon => (413, "File ảnh vượt quá 5 MiB."),
             MaKetQuaTaiAnh.DinhDangKhongHoTro => (415, "Chỉ hỗ trợ ảnh tĩnh JPEG, PNG hoặc WebP."),
             MaKetQuaTaiAnh.AnhKhongHopLe => (400, "File ảnh bị lỗi hoặc không đọc được."),
+            MaKetQuaTaiAnh.TyLePosterKhongHopLe => (400, "Chọn poster dọc có tỷ lệ gần 2:3."),
+            MaKetQuaTaiAnh.XungDotPhienBan => (409, "Phim đã được cập nhật. Hãy tải lại thông tin."),
             MaKetQuaTaiAnh.KichThuocKhongHopLe => (400, "Mỗi cạnh tối đa 4.096 px và tổng kích thước tối đa 12 triệu điểm ảnh."),
             MaKetQuaTaiAnh.KhongTimThay => (404, "Đối tượng gắn ảnh không còn tồn tại."),
             MaKetQuaTaiAnh.ChuaCauHinhR2 => (503, "Máy chủ chưa cấu hình nơi lưu ảnh R2."),

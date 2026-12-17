@@ -130,6 +130,14 @@ Mở http://localhost:5173 cho khách hàng hoặc http://localhost:5174 cho nh�
 
 Banner trang chủ khách hàng đọc từ `GET /api/banner`. API chỉ trả banner đang hiển thị, đã đến giờ bắt đầu và chưa hết hạn theo giờ Việt Nam. Cấu hình `R2__PublicUrl` trong `app/customer-web/.env` theo mẫu `app/customer-web/.env.example` để hiển thị ảnh. Sau khi cập nhật cấu hình, khởi động lại Vite. Với database cũ, nạp lại `sql/00_contracts/11_quan_ly_banner.sql` để cài thủ tục đọc banner công khai.
 
+## Danh mục phim quản trị
+
+Vào **Quản trị hệ thống → Danh mục phim** để quản lý hồ sơ phim, poster và lịch công bố dùng chung. Lịch công bố tính theo giờ Việt Nam. Phim cũ mặc định đang sử dụng và chưa công bố. Luồng khách hàng vẫn đọc dữ liệu qua API hiện tại. Lập lịch chỉ nhận phim đang sử dụng và phim có suất chưa kết thúc không thể bị ngừng sử dụng.
+
+Docker cài thay đổi SQL qua `sql/docker-upgrade.sql`. Nếu chạy SQL thủ công trên database hiện có, chạy lần lượt `sql/00_contracts/15_danh_muc_phim.sql`, `sql/00_contracts/03_thu_tuc_tep_anh.sql` và `sql/rap/05_lich_chieu.sql`. Kiểm tra câu `USE CineMaxDB` trỏ đúng database môi trường trước khi chạy.
+
+Poster dùng cấu hình R2 hiện có. Sau khi lưu thông tin phim, hệ thống tải và gắn poster bằng phiên bản vừa lưu. Nếu bước tải ảnh thất bại, có thể thử lại từ trình chỉnh sửa. Ảnh cũ được giữ trên R2 để tránh xóa nhầm ảnh còn được tham chiếu.
+
 ## Đăng nhập nhân viên (dữ liệu mẫu)
 
 Database đang dùng cần chạy [script nâng cấp Nhân sự](#nhân-sự-ql1ql3) trước khi chạy backend mới. Script `sql/dv/01_nhan_vien_mau_va_dang_nhap.sql` tạo tài khoản và lịch mẫu, còn `sql/dv/16_quyen_theo_ca.sql` cài các thủ tục xác thực theo vị trí trực. Mật khẩu dev của mọi tài khoản là `CineMax@123`.
@@ -156,7 +164,7 @@ Mật khẩu mới có 8–100 ký tự, khác mật khẩu hiện tại và tr�
 
 Điền năm biến `R2__*` trong `.env` theo [mẫu cấu hình](.env.example). Dùng khóa **Object Read & Write** giới hạn trong bucket ảnh. `R2__PublicUrl` là địa chỉ dùng để hiển thị ảnh, ví dụ URL `r2.dev` khi phát triển hoặc tên miền riêng của bucket. Chạy `docker compose up -d --build api` để dựng lại API với cấu hình mới. Khi chạy bằng `dotnet run`, đặt các biến môi trường cho tiến trình .NET.
 
-Đăng nhập bằng tài khoản **Quản lý đang trong ca**, sau đó gửi `POST` với kiểu `multipart/form-data` và trường `file`.
+Ảnh sản phẩm và combo do tài khoản **Quản lý đang trong ca** tải lên. Poster phim cho phép **Quản lý đang trong ca** hoặc **Quản trị hệ thống**. Gửi yêu cầu với kiểu `multipart/form-data` và trường `file`; riêng poster phim cần thêm `phienBan` lấy từ API chi tiết phim để tránh ghi đè thay đổi đồng thời.
 
 | Endpoint | Ảnh được gắn |
 |---|---|

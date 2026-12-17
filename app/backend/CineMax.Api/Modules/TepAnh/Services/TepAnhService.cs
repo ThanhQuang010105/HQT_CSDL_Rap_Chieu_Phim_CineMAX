@@ -14,7 +14,8 @@ public sealed partial class TepAnhService(TepAnhRepository repository, KhoAnhR2 
     private const string LoaiMimeLuu = "image/webp";
 
     public async Task<KetQuaTaiAnh> TaiAnhAsync(
-        LoaiDoiTuongAnh loai, int ma, IFormFile? tep, CancellationToken cancellationToken, BannerRequest? banner = null)
+        LoaiDoiTuongAnh loai, int ma, IFormFile? tep, CancellationToken cancellationToken,
+        BannerRequest? banner = null, byte[]? phienBanPhim = null)
     {
         if (tep is null || tep.Length == 0) return new(MaKetQuaTaiAnh.ThieuTep);
         if (tep.Length > GioiHanTep) return new(MaKetQuaTaiAnh.TepQuaLon);
@@ -44,13 +45,15 @@ public sealed partial class TepAnhService(TepAnhRepository repository, KhoAnhR2 
             GhiLoiTraDoiTuong(logger, error, loai, ma);
             return new(MaKetQuaTaiAnh.LoiLuuMetadata);
         }
-        if (!khoAnh.DaCauHinh) return new(MaKetQuaTaiAnh.ChuaCauHinhR2);
 
         var doiChieu = codec.EncodedOrigin;
         var hoanDoiCanh = doiChieu is SKEncodedOrigin.LeftTop or SKEncodedOrigin.RightTop
             or SKEncodedOrigin.RightBottom or SKEncodedOrigin.LeftBottom;
         var chieuRong = hoanDoiCanh ? anh.Height : anh.Width;
         var chieuCao = hoanDoiCanh ? anh.Width : anh.Height;
+        if (loai == LoaiDoiTuongAnh.Phim && (double)chieuRong / chieuCao is < 0.60 or > 0.73)
+            return new(MaKetQuaTaiAnh.TyLePosterKhongHopLe);
+        if (!khoAnh.DaCauHinh) return new(MaKetQuaTaiAnh.ChuaCauHinhR2);
         using var webp = MaHoaWebp(anh, doiChieu, chieuRong, chieuCao);
         if (webp is null) return new(MaKetQuaTaiAnh.AnhKhongHopLe);
         using var noiDungAnh = webp.AsStream();
@@ -85,7 +88,7 @@ public sealed partial class TepAnhService(TepAnhRepository repository, KhoAnhR2 
 
         try
         {
-            var maAnh = await repository.GhiVaGanAnhAsync(loai, ma, metadata, cancellationToken, banner);
+            var maAnh = await repository.GhiVaGanAnhAsync(loai, ma, metadata, cancellationToken, banner, phienBanPhim);
             if (maAnh is null)
             {
                 await ThuXoaAnhAsync(objectKey);
@@ -98,6 +101,11 @@ public sealed partial class TepAnhService(TepAnhRepository repository, KhoAnhR2 
         {
             GhiLoiCommit(logger, error, objectKey);
             return new(MaKetQuaTaiAnh.ChuaXacNhanLuu);
+        }
+        catch (SqlException error) when (error.Number == 51101)
+        {
+            await ThuXoaAnhAsync(objectKey);
+            return new(MaKetQuaTaiAnh.XungDotPhienBan);
         }
         catch (Exception error) when (error is SqlException or InvalidOperationException or OperationCanceledException)
         {

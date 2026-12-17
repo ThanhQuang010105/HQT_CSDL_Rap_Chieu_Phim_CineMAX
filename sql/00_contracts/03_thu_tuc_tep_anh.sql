@@ -32,7 +32,8 @@ CREATE OR ALTER PROCEDURE dbo.sp_GanTepAnh
     @LinkLienKet NVARCHAR(2048) = NULL,
     @ThoiGianBatDau DATETIME2(0) = NULL,
     @ThoiGianKetThuc DATETIME2(0) = NULL,
-    @TrangThai NVARCHAR(20) = NULL
+    @TrangThai NVARCHAR(20) = NULL,
+    @PhienBanPhim BINARY(8) = NULL
 AS
 BEGIN
     SET NOCOUNT ON;
@@ -54,7 +55,13 @@ BEGIN
     ELSE IF @LoaiDoiTuong = 2
         UPDATE dbo.COMBO SET MaAnhDaiDien = @MaAnh WHERE MaCombo = @MaDoiTuong;
     ELSE IF @LoaiDoiTuong = 3
-        UPDATE dbo.PHIM SET MaAnhPoster = @MaAnh WHERE MaPhim = @MaDoiTuong;
+    BEGIN
+        UPDATE dbo.PHIM SET MaAnhPoster = @MaAnh, NgayCapNhat = DATEADD(HOUR, 7, SYSUTCDATETIME())
+        WHERE MaPhim = @MaDoiTuong AND PhienBan = @PhienBanPhim;
+        IF @@ROWCOUNT = 0 THROW 51101, N'Phim đã thay đổi.', 1;
+        SELECT @MaAnh AS MaAnh;
+        RETURN;
+    END;
 
     ELSE IF @MaDoiTuong = 0
         INSERT dbo.BANNER (MaAnh, TieuDe, MoTa, LinkLienKet, ThoiGianBatDau, ThoiGianKetThuc, TrangThai)

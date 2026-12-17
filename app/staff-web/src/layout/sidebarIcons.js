@@ -1,5 +1,5 @@
 import {
-  Armchair, CalendarDays, CalendarMinus, ChartNoAxesCombined, CreditCard, DoorOpen,
+  Armchair, CalendarDays, CalendarMinus, ChartNoAxesCombined, Clapperboard, CreditCard, DoorOpen,
   Images, KeyRound, LayoutGrid, PackageCheck, ScanLine, ShoppingBasket,
   SlidersHorizontal, Tags, Ticket, TicketPercent, UsersRound, Warehouse,
 } from 'lucide-react';
@@ -17,6 +17,7 @@ export const sidebarIcons = {
   'dich-vu/ban-dich-vu': ShoppingBasket,
   'dich-vu/giao-mon': PackageCheck,
   'quan-tri/tai-khoan': KeyRound,
+  'quan-tri/phim': Clapperboard,
   'quan-tri/bang-gia-ve': Tags,
   'quan-tri/tham-so-he-thong': SlidersHorizontal,
   'quan-tri/banner': Images,
