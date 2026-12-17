@@ -19,12 +19,12 @@ public sealed class PhimTaiRapController : ControllerBase
 
     [HttpGet]
     public Task<IActionResult> DanhSach(bool chung = false, string? tim = null, string? trangThai = null,
-        int? tuoi = null, string? sapXep = null, int trang = 1, int coTrang = 24, CancellationToken ct = default)
-        => Doc(null, chung, tim, trangThai, tuoi, sapXep, trang, coTrang, ct);
+        int? tuoi = null, string? sapXep = null, bool lichSu = false, int trang = 1, int coTrang = 24, CancellationToken ct = default)
+        => Doc(null, chung, lichSu, tim, trangThai, tuoi, sapXep, trang, coTrang, ct);
 
     [HttpGet("{ma:int:min(1)}")]
     public Task<IActionResult> ChiTiet(int ma, CancellationToken ct)
-        => Doc(ma, true, null, null, null, null, 1, 1, ct);
+        => Doc(ma, true, false, null, null, null, null, 1, 1, ct);
 
     [HttpGet("{ma:int:min(1)}/anh-huong")]
     public Task<IActionResult> AnhHuong(int ma, CancellationToken ct) => Ghi(ma, "kiem-tra", null, ct);
@@ -70,12 +70,12 @@ public sealed class PhimTaiRapController : ControllerBase
     private static void Them(SqlCommand lenh, string ten, SqlDbType kieu, object? giaTri, int size = 0)
         => lenh.Parameters.Add(ten, kieu, size).Value = giaTri ?? DBNull.Value;
 
-    private async Task<IActionResult> Doc(int? ma, bool chung, string? tim, string? trangThai,
+    private async Task<IActionResult> Doc(int? ma, bool chung, bool lichSu, string? tim, string? trangThai,
         int? tuoi, string? sapXep, int trang, int coTrang, CancellationToken ct)
     {
         if (!LayPhien(out var nv, out var rap)) return Forbid();
         if (trang is < 1 or > 100000 || coTrang is < 1 or > 100 || tim?.Length > 200 || trangThai?.Length > 30
-            || sapXep is not (null or "ten" or "bat-dau"))
+            || sapXep is not (null or "ten" or "bat-dau" or "gan-nhat" or "uu-tien"))
             return BadRequest(new { message = "Bộ lọc hoặc phân trang không hợp lệ." });
 
         await using var db = DbHelper.CreateConnection();
@@ -84,6 +84,7 @@ public sealed class PhimTaiRapController : ControllerBase
         Them(lenh, "@Rap", SqlDbType.Int, rap);
         Them(lenh, "@Ma", SqlDbType.Int, ma);
         Them(lenh, "@Chung", SqlDbType.Bit, chung);
+        Them(lenh, "@LichSu", SqlDbType.Bit, lichSu);
         Them(lenh, "@Tim", SqlDbType.NVarChar, tim?.Trim(), 200);
         Them(lenh, "@TrangThai", SqlDbType.NVarChar, trangThai, 30);
         Them(lenh, "@Tuoi", SqlDbType.Int, tuoi);
@@ -130,7 +131,7 @@ public sealed class PhimTaiRapController : ControllerBase
             "KHONG_TIM_THAY" => NotFound(new { message = "Không tìm thấy hồ sơ phim." }),
             "NGAY_KHONG_HOP_LE" => BadRequest(new { message = "Chọn ngày bắt đầu và ngày kết thúc hợp lệ." }),
             "CON_SUAT_CHIEU" => Conflict(new { soSuat, message = $"Còn {soSuat} suất chiếu cần xử lý trong Lịch chiếu." }),
-            "PHIM_NGUNG_SU_DUNG" => Conflict(new { message = "Phim đã ngừng sử dụng toàn hệ thống." }),
+            "PHIM_NGUNG_SU_DUNG" => Conflict(new { message = "Phim đã lưu trữ hoặc ngừng sử dụng toàn hệ thống." }),
             "DA_CO" => Conflict(new { message = "Phim đã có tại rạp. Hãy tải lại danh sách." }),
             _ => Conflict(new { message = "Hồ sơ đang thay đổi. Hãy tải lại trước khi thử lại." })
         };

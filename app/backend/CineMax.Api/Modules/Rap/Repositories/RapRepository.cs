@@ -12,10 +12,11 @@ namespace CineMax.Api.Modules.Rap.Repositories;
 public sealed class RapRepository
 {
     public async Task<KetQuaDocDuLieuLapLich> DocDuLieuLapLichAsync(
-        int maNhanVien, int maCumRap, CancellationToken cancellationToken)
+        int maNhanVien, int maCumRap, CancellationToken cancellationToken, DateOnly? ngay = null)
     {
         await using var connection = DbHelper.CreateConnection();
         await using var command = TaoLenh("rap.sp_DocDuLieuLapLich", connection, maNhanVien, maCumRap);
+        command.Parameters.Add("@Ngay", SqlDbType.Date).Value = (object?)ngay?.ToDateTime(TimeOnly.MinValue) ?? DBNull.Value;
         await connection.OpenAsync(cancellationToken);
         await using var reader = await command.ExecuteReaderAsync(cancellationToken);
         var maKetQua = await DocMaKetQuaAsync(reader, cancellationToken);
@@ -26,7 +27,7 @@ public sealed class RapRepository
         while (await reader.ReadAsync(cancellationToken))
             phim.Add(new(reader.GetInt32(0), reader.GetString(1), reader.GetInt32(2), reader.GetInt32(3),
                 DateOnly.FromDateTime(reader.GetDateTime(4)), reader.IsDBNull(5) ? null : DateOnly.FromDateTime(reader.GetDateTime(5)),
-                reader.IsDBNull(6) ? null : reader.GetString(6)));
+                reader.IsDBNull(6) ? null : reader.GetString(6), reader.GetString(7)));
 
         await SangTapKeTiepAsync(reader, cancellationToken);
         var phong = new List<PhongLapLich>();

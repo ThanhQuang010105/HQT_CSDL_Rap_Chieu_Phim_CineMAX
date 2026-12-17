@@ -4,7 +4,7 @@
 namespace CineMax.Api.Modules.Rap.DTOs;
 
 public sealed record PhimLapLich(int MaPhim, string TenPhim, int ThoiLuong, int GioiHanTuoi,
-    DateOnly? BatDau = null, DateOnly? KetThuc = null, string? ObjectKey = null);
+    DateOnly? BatDau = null, DateOnly? KetThuc = null, string? ObjectKey = null, string? TinhTrang = null);
 
 public sealed record PhongLapLich(int MaPhong, string TenPhong, string LoaiPhong, string TrangThai);
 

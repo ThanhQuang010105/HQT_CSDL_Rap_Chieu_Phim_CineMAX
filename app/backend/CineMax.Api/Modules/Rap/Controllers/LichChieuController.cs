@@ -20,11 +20,11 @@ public sealed class LichChieuController(RapService service) : ControllerBase
 {
     [HttpGet("du-lieu")]
     [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
-    public async Task<IActionResult> DocDuLieu(CancellationToken cancellationToken)
+    public async Task<IActionResult> DocDuLieu(CancellationToken cancellationToken, [FromQuery] DateOnly? ngay = null)
     {
         if (!LayPhien(out var maNhanVien, out var maCumRap)) return Forbid();
 
-        var ketQua = await service.DocDuLieuLapLichAsync(maNhanVien, maCumRap, cancellationToken);
+        var ketQua = await service.DocDuLieuLapLichAsync(maNhanVien, maCumRap, cancellationToken, ngay);
         return ketQua.MaKetQua switch
         {
             "OK" => Ok(ketQua.DuLieu),

@@ -39,6 +39,8 @@ GO
 :r /sql/dv/18_tham_so_he_thong.sql
 :r /sql/dv/23_tinh_luong.sql
 :r /sql/rap/12_phim_cum_rap.sql
+:r /sql/rap/13_vong_doi_phim.sql
+:r /sql/datve/02_tra_cuu_dat_ve.sql
 :r /sql/rap/05_lich_chieu.sql
 :r /sql/rap/07_su_co_suat_chieu.sql
 :r /sql/rap/08_phong_chieu.sql

@@ -106,7 +106,7 @@ BEGIN
         WHERE MaPhong = @MaPhong AND MaCumRap = @MaCumRap;
 
         SELECT @ThoiLuong = ThoiLuong FROM dbo.PHIM WITH (HOLDLOCK)
-        WHERE MaPhim = @MaPhim AND DangSuDung = 1;
+        WHERE MaPhim = @MaPhim AND DangSuDung = 1 AND DaLuuTru = 0;
 
         IF @MaKetQua = 'OK' AND (@LoaiPhong IS NULL OR @ThoiGianBatDau IS NULL)
             SET @MaKetQua = 'DU_LIEU_KHONG_HOP_LE';
@@ -199,7 +199,8 @@ GO
    Tap 1: MaKetQua. Tap 2: phim. Tap 3: phong. Tap 4: bang gia. Tap 5: tham so. */
 CREATE OR ALTER PROCEDURE rap.sp_DocDuLieuLapLich
     @MaNhanVien INT,
-    @MaCumRap INT
+    @MaCumRap INT,
+    @Ngay DATE = NULL
 AS
 BEGIN
     SET NOCOUNT ON;
@@ -219,10 +220,19 @@ BEGIN
 
     SELECT 'OK' AS MaKetQua;
 
-    SELECT p.MaPhim, p.TenPhim, p.ThoiLuong, p.GioiHanTuoi, k.NgayBatDauKhaiThac, k.NgayKetThucDuKien, a.ObjectKey
+    SELECT p.MaPhim, p.TenPhim, p.ThoiLuong, p.GioiHanTuoi, k.NgayBatDauKhaiThac, k.NgayKetThucDuKien, a.ObjectKey,
+           CASE WHEN k.NgayBatDauKhaiThac > CAST(@LucNay AS DATE) THEN N'Sắp chiếu'
+                WHEN EXISTS (
+                    SELECT 1 FROM dbo.SUAT_CHIEU sc JOIN dbo.PHONG_CHIEU pc ON pc.MaPhong = sc.MaPhong
+                    WHERE sc.MaPhim = p.MaPhim AND pc.MaCumRap = @MaCumRap
+                      AND sc.TrangThai = N'Mở bán' AND sc.ThoiGianKetThuc > @LucNay
+                ) THEN N'Đang chiếu' ELSE N'Chưa có lịch chiếu' END
     FROM dbo.PHIM p JOIN dbo.PHIM_CUM_RAP k ON k.MaPhim = p.MaPhim
     LEFT JOIN dbo.TEP_ANH a ON a.MaAnh = p.MaAnhPoster
-    WHERE k.MaCumRap = @MaCumRap AND p.DangSuDung = 1 AND k.DangKhaiThac = 1 AND k.NgayBatDauKhaiThac IS NOT NULL
+    WHERE k.MaCumRap = @MaCumRap AND p.DangSuDung = 1 AND p.DaLuuTru = 0 AND k.DangKhaiThac = 1 AND k.NgayBatDauKhaiThac IS NOT NULL
+      AND (k.NgayKetThucDuKien IS NULL OR k.NgayKetThucDuKien >= CAST(@LucNay AS DATE))
+      AND (@Ngay IS NULL OR (k.NgayBatDauKhaiThac <= @Ngay
+           AND (k.NgayKetThucDuKien IS NULL OR k.NgayKetThucDuKien >= @Ngay)))
     ORDER BY p.TenPhim;
 
     SELECT MaPhong, TenPhong, LoaiPhong, TrangThai
@@ -307,7 +317,7 @@ BEGIN
             IF NOT EXISTS (SELECT 1 FROM dbo.PHONG_CHIEU WITH (UPDLOCK, HOLDLOCK)
                            WHERE MaPhong = @Phong AND TrangThai <> N'Bảo trì')
                 SET @Kq = 'PHONG_BAO_TRI';
-            ELSE IF NOT EXISTS (SELECT 1 FROM dbo.PHIM WITH (HOLDLOCK) WHERE MaPhim = @Phim AND DangSuDung = 1)
+            ELSE IF NOT EXISTS (SELECT 1 FROM dbo.PHIM WITH (HOLDLOCK) WHERE MaPhim = @Phim AND DangSuDung = 1 AND DaLuuTru = 0)
                  OR NOT EXISTS (SELECT 1 FROM dbo.PHIM_CUM_RAP WITH (UPDLOCK, HOLDLOCK)
                                 WHERE MaCumRap = @MaCumRap AND MaPhim = @Phim AND DangKhaiThac = 1
                                   AND NgayBatDauKhaiThac <= @Ngay AND (NgayKetThucDuKien IS NULL OR NgayKetThucDuKien >= @Ngay))

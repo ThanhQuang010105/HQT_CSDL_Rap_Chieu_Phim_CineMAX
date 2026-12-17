@@ -66,7 +66,7 @@ BEGIN
         JOIN dbo.GHE g ON g.MaGhe = ttg.MaGhe
         WHERE ttg.MaSuatChieu = sc.MaSuatChieu
     ) ghe
-    WHERE sc.TrangThai = N'Mở bán'
+    WHERE sc.TrangThai = N'Mở bán' AND p.DaLuuTru = 0
       AND pc.TrangThai <> N'Bảo trì'
       AND @LucNay < moc.MocDongBan
       AND (@MaCumRap IS NULL OR cr.MaCumRap = @MaCumRap)
