@@ -46,9 +46,14 @@ BEGIN
            @HeSoGheDoi AS HeSoGheDoi,
            ISNULL(ghe.SoGheTrong, 0) AS SoGheTrong,
            ISNULL(ghe.TongSoGhe, 0) AS TongSoGhe,
-           cr.ThanhPho
+           cr.ThanhPho,
+           anh.ObjectKey,
+           p.TenGoc, p.DaoDien, p.DienVien, p.MoTa,
+           p.QuocGia, p.NgonNgu, p.LinkTrailer, p.NgayKhoiChieu,
+           cr.DiaChi AS DiaChiCumRap
     FROM dbo.SUAT_CHIEU sc
     JOIN dbo.PHIM p ON p.MaPhim = sc.MaPhim
+    LEFT JOIN dbo.TEP_ANH anh ON anh.MaAnh = p.MaAnhPoster
     JOIN dbo.PHONG_CHIEU pc ON pc.MaPhong = sc.MaPhong
     JOIN dbo.CUM_RAP cr ON cr.MaCumRap = pc.MaCumRap
     JOIN dbo.BANG_GIA bg ON bg.MaGia = sc.MaGia

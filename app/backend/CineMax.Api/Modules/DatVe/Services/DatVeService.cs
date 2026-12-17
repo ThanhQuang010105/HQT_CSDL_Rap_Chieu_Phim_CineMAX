@@ -88,6 +88,13 @@ public sealed partial class DatVeService(DatVeRepository repository)
             cancellationToken);
     }
 
+    public Task<KetQuaTaoPhieuDat> CapNhatGheGiuAsync(
+        int maDatVe, int maGhe, bool giu, int? maKhachHang, byte[]? token, CancellationToken ct)
+    {
+        if (maDatVe <= 0 || maGhe <= 0) return Task.FromResult(new KetQuaTaoPhieuDat("DU_LIEU_KHONG_HOP_LE"));
+        return repository.CapNhatGheGiuAsync(maDatVe, maGhe, giu, maKhachHang, token, ct);
+    }
+
     public Task<KetQuaTaoPhieuDat> CapNhatKhachVangLaiPhieuDatAsync(
         int maDatVe,
         byte[]? maBiMatPhienHash,

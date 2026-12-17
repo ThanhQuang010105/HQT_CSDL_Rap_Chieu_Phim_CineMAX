@@ -65,6 +65,7 @@ GO
 :r /sql/quay/09_ghi_nhan_thanh_toan_cong.sql
 :r /sql/datve/12_huy_ve_online.sql
 :r /sql/datve/13_doi_soat_hoan_ve.sql
+:r /sql/datve/14_cap_nhat_ghe_giu_online.sql
 :r /sql/quay/mau/02_du_lieu_mau_ban_ve.sql
 :r /sql/rap/12_phim_cum_rap.sql
 

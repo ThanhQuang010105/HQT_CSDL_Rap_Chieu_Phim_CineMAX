@@ -20,7 +20,17 @@ public sealed record SuatChieuMoBanDto(
     decimal HeSoGheDoi,
     int SoGheTrong,
     int TongSoGhe,
-    string ThanhPho);
+    string ThanhPho,
+    string? ObjectKey = null,
+    string? TenGoc = null,
+    string? DaoDien = null,
+    string? DienVien = null,
+    string? MoTa = null,
+    string? QuocGia = null,
+    string? NgonNgu = null,
+    string? LinkTrailer = null,
+    DateTime? NgayKhoiChieu = null,
+    string? DiaChiCumRap = null);
 
 public sealed record GheSoDoDto(
     int MaGhe,
@@ -148,3 +158,5 @@ public sealed record KetQuaDocChiTietPhieuDat(
     ChiTietPhieuDatDto? PhieuDat = null);
 
 public sealed record HuyPhieuOnlineRequest(bool YeuCauDangNhap = false, bool MoPhongHetHan = false);
+
+public sealed record CapNhatGheGiuRequest(bool? Giu, bool YeuCauDangNhap = false);
