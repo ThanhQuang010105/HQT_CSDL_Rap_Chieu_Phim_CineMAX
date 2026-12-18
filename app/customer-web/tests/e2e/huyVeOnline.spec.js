@@ -64,7 +64,7 @@ if (/^cinemax-ci-[a-z0-9-]+$/.test(process.env.COMPOSE_PROJECT_NAME ?? '')) {
       await expect(page.locator('#live-cancel-open')).toBeHidden();
       await expect(page.locator('#print-issued-ticket')).toBeHidden();
       await expect(page.locator('#ticket-pickup')).toBeVisible();
-      await expect(page.locator('#issued-ticket-status')).toContainText('TẤT CẢ VÉ ĐÃ HỦY');
+      await expect(page.locator('#issued-ticket-status')).toHaveText('Tất cả vé đã hủy');
     });
   }
 }
