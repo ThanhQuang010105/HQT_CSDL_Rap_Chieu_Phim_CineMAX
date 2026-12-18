@@ -1,6 +1,8 @@
 import { fileURLToPath } from 'node:url';
 import { defineConfig, loadEnv } from 'vite';
 
+const apiTarget = process.env.CINEMAX_TEST_API || 'http://127.0.0.1:5090';
+
 export default defineConfig(({ mode }) => ({
   define: {
     'import.meta.env.R2__PublicUrl': JSON.stringify(
@@ -10,8 +12,8 @@ export default defineConfig(({ mode }) => ({
     port: 5173,
     strictPort: true,
     proxy: {
-      '/api': 'http://127.0.0.1:5090',
-      '/hubs': { target: 'http://127.0.0.1:5090', ws: true },
+      '/api': apiTarget,
+      '/hubs': { target: apiTarget, ws: true },
     },
   },
 }));

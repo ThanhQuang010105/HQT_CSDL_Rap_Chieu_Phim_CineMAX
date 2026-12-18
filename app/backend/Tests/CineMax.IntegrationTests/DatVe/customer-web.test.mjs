@@ -11,9 +11,18 @@ const send = (route, body, cookie) => request(base + route, { cookie, body, meth
 const get = async path => readJson(await request('/api/datve/' + path), 200);
 
 test('phim theo mã và danh mục món thật, chặn ghi khi thiếu contract', async () => {
+  const [published, draft] = sql(`
+    DECLARE @Now DATETIME2(0) = DATEADD(HOUR,7,SYSUTCDATETIME());
+    INSERT dbo.PHIM (TenPhim,ThoiLuong,ChoPhepCongBo,NgayCongBo,NgayKhoiChieu)
+      VALUES (N'CI TV2 công khai',95,1,DATEADD(DAY,-1,@Now),CONVERT(DATE,@Now));
+    DECLARE @Id INT = SCOPE_IDENTITY();
+    INSERT dbo.PHIM (TenPhim,ThoiLuong) VALUES (N'CI TV2 nháp',95);
+    SELECT CONCAT(@Id,'|',SCOPE_IDENTITY());`).split('|').map(Number);
   const films = await get('phim');
-  assert.ok(films.length > 0);
-  assert.deepEqual(await get('phim/' + films[0].maPhim), films[0]);
+  assert.ok(films.some(p => p.maPhim === published));
+  assert.deepEqual(await get('phim/' + published), films.find(p => p.maPhim === published));
+  assert.ok(!films.some(p => p.maPhim === draft));
+  assert.equal((await request('/api/datve/phim/' + draft)).status, 404);
   assert.equal((await request('/api/datve/phim/-1')).status, 404);
   const [rap] = await get('mon-rieng/rap');
   const ds = await get('mon-rieng/rap/' + rap.maCumRap);

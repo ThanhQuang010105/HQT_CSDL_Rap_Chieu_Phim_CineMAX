@@ -11,7 +11,7 @@ import {
   tinhGiaGhePA2,
   tinhTamTinhDonVe,
   tinhTamTinhMonVaHoaDon,
-} from '../../src/pages/datVeHelpers.js';
+} from '../../src/utils/datVeHelpers.js';
 
 test('tinhGiaGhePA2 tính đúng giá Thường, VIP (+20.000) và Đôi (x2)', () => {
   assert.equal(tinhGiaGhePA2(75000, 'Thường', 20000, 2), 75000);

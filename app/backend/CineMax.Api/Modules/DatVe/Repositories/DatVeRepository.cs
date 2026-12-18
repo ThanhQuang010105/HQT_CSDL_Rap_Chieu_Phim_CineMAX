@@ -43,7 +43,17 @@ public sealed class DatVeRepository
                 reader.GetDecimal(16),
                 reader.GetInt32(17),
                 reader.GetInt32(18),
-                reader.GetString(19)));
+                reader.GetString(19),
+                reader.IsDBNull(reader.GetOrdinal("ObjectKey")) ? null : reader.GetString(reader.GetOrdinal("ObjectKey")),
+                reader.IsDBNull(reader.GetOrdinal("TenGoc")) ? null : reader.GetString(reader.GetOrdinal("TenGoc")),
+                reader.IsDBNull(reader.GetOrdinal("DaoDien")) ? null : reader.GetString(reader.GetOrdinal("DaoDien")),
+                reader.IsDBNull(reader.GetOrdinal("DienVien")) ? null : reader.GetString(reader.GetOrdinal("DienVien")),
+                reader.IsDBNull(reader.GetOrdinal("MoTa")) ? null : reader.GetString(reader.GetOrdinal("MoTa")),
+                reader.IsDBNull(reader.GetOrdinal("QuocGia")) ? null : reader.GetString(reader.GetOrdinal("QuocGia")),
+                reader.IsDBNull(reader.GetOrdinal("NgonNgu")) ? null : reader.GetString(reader.GetOrdinal("NgonNgu")),
+                reader.IsDBNull(reader.GetOrdinal("LinkTrailer")) ? null : reader.GetString(reader.GetOrdinal("LinkTrailer")),
+                reader.IsDBNull(reader.GetOrdinal("NgayKhoiChieu")) ? null : reader.GetDateTime(reader.GetOrdinal("NgayKhoiChieu")),
+                reader.IsDBNull(reader.GetOrdinal("DiaChiCumRap")) ? null : reader.GetString(reader.GetOrdinal("DiaChiCumRap"))));
         }
 
         return danhSach;
@@ -199,6 +209,25 @@ public sealed class DatVeRepository
         var veToiDa = reader.IsDBNull(3) ? (int?)null : reader.GetInt32(3);
 
         return new KetQuaTaoPhieuDat(maKetQua, null, cacGheTrung, soVeDaDat, veToiDa);
+    }
+
+    public async Task<KetQuaTaoPhieuDat> CapNhatGheGiuAsync(
+        int maDatVe, int maGhe, bool giu, int? maKhachHang, byte[]? token, CancellationToken ct)
+    {
+        await using var connection = DbHelper.CreateConnection();
+        await using var command = new SqlCommand("datve.sp_CapNhatGheGiuOnline", connection) { CommandType = CommandType.StoredProcedure };
+        command.Parameters.Add("@MaDatVe", SqlDbType.Int).Value = maDatVe;
+        command.Parameters.Add("@MaGhe", SqlDbType.Int).Value = maGhe;
+        command.Parameters.Add("@Giu", SqlDbType.Bit).Value = giu;
+        command.Parameters.Add("@MaKhachHang", SqlDbType.Int).Value = (object?)maKhachHang ?? DBNull.Value;
+        command.Parameters.Add("@MaBiMatPhienHash", SqlDbType.VarBinary, 32).Value = (object?)token ?? DBNull.Value;
+        await connection.OpenAsync(ct);
+        await using var reader = await command.ExecuteReaderAsync(ct);
+        if (!await reader.ReadAsync(ct)) throw new InvalidOperationException("Chưa nhận được kết quả giữ ghế.");
+        var code = reader.GetString(0);
+        if (code == "OK") return new(code, await DocChiTietTuReaderAsync(reader, ct));
+        var conflicts = reader.IsDBNull(1) ? null : reader.GetString(1).Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
+        return new(code, CacGheTrung: conflicts);
     }
 
     public async Task<KetQuaTaoPhieuDat> CapNhatKhachVangLaiPhieuDatAsync(

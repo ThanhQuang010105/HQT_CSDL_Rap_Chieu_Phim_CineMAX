@@ -18,10 +18,11 @@ export async function login(tenDangNhap, matKhau) {
 }
 
 export async function logout() {
-  await fetch('/api/auth/khach-hang/logout', {
+  const response = await fetch('/api/auth/khach-hang/logout', {
     method: 'POST',
     credentials: 'same-origin',
   });
+  if (!response.ok && response.status !== 401) throw new ApiError('Chưa thể đăng xuất. Vui lòng thử lại.', { status: response.status });
 }
 
 export async function getCurrentCustomer(signal) {

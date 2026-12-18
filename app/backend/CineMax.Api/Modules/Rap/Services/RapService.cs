@@ -11,8 +11,8 @@ namespace CineMax.Api.Modules.Rap.Services;
 public sealed class RapService(RapRepository repository)
 {
     public Task<KetQuaDocDuLieuLapLich> DocDuLieuLapLichAsync(
-        int maNhanVien, int maCumRap, CancellationToken cancellationToken) =>
-        repository.DocDuLieuLapLichAsync(maNhanVien, maCumRap, cancellationToken);
+        int maNhanVien, int maCumRap, CancellationToken cancellationToken, DateOnly? ngay = null) =>
+        repository.DocDuLieuLapLichAsync(maNhanVien, maCumRap, cancellationToken, ngay);
 
     public Task<KetQuaDocLichChieu> DocLichChieuNgayAsync(
         int maNhanVien, int maCumRap, DateOnly ngay, CancellationToken cancellationToken) =>

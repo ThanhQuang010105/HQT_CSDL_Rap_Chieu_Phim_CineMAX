@@ -10,6 +10,42 @@ async function setup(page, data = rows) {
   await page.route('**/api/banner', route => route.fulfill({ json: data }));
   await page.goto('/');
 }
+
+test('banner tự lướt mỗi 5 giây, quay vòng và tạm dừng khi hover hoặc focus', async ({ page }) => {
+  await page.clock.install();
+  await setup(page);
+  const root = page.getByRole('region', { name: 'Thông tin nổi bật' });
+  await expect(root.getByRole('img')).toHaveAttribute('alt', rows[0].tieuDe);
+  await page.clock.fastForward(5000);
+  await expect(root.getByRole('img')).toHaveAttribute('alt', rows[1].tieuDe);
+  await page.clock.fastForward(5000);
+  await expect(root.getByRole('img')).toHaveAttribute('alt', rows[0].tieuDe);
+  await root.hover();
+  await page.clock.fastForward(10000);
+  await expect(root.getByRole('img')).toHaveAttribute('alt', rows[0].tieuDe);
+  await page.mouse.move(0, 0);
+  await page.clock.fastForward(5000);
+  await expect(root.getByRole('img')).toHaveAttribute('alt', rows[1].tieuDe);
+  const next = root.getByRole('button', { name: 'Banner tiếp theo', exact: true });
+  await next.focus();
+  await page.clock.fastForward(10000);
+  await expect(root.getByRole('img')).toHaveAttribute('alt', rows[1].tieuDe);
+  await next.evaluate(button => button.blur());
+  await page.clock.fastForward(5000);
+  await expect(root.getByRole('img')).toHaveAttribute('alt', rows[0].tieuDe);
+});
+
+test('chế độ giảm chuyển động không tự đổi banner nhưng vẫn chuyển thủ công được', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.clock.install();
+  await setup(page);
+  const root = page.getByRole('region', { name: 'Thông tin nổi bật' });
+  await expect(root.getByRole('img')).toHaveAttribute('alt', rows[0].tieuDe);
+  await page.clock.fastForward(15000);
+  await expect(root.getByRole('img')).toHaveAttribute('alt', rows[0].tieuDe);
+  await root.getByRole('button', { name: 'Banner tiếp theo', exact: true }).click();
+  await expect(root.getByRole('img')).toHaveAttribute('alt', rows[1].tieuDe);
+});
 test('banner đứng trước bộ lọc và phim, chuyển bằng mũi tên và bàn phím', async ({ page }) => {
   await setup(page);
   const root = page.getByRole('region', { name: 'Thông tin nổi bật' });

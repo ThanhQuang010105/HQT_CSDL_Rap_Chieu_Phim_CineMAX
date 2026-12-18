@@ -38,12 +38,21 @@ GO
 :r /sql/dv/22_hoa_hong.sql
 :r /sql/dv/18_tham_so_he_thong.sql
 :r /sql/dv/23_tinh_luong.sql
+:r /sql/rap/12_phim_cum_rap.sql
+:r /sql/rap/13_vong_doi_phim.sql
+:r /sql/datve/02_tra_cuu_dat_ve.sql
 :r /sql/rap/05_lich_chieu.sql
+:r /sql/rap/07_su_co_suat_chieu.sql
+:r /sql/rap/08_phong_chieu.sql
 
-:r /sql/datve/14_danh_muc_khach.sql
+:r /sql/datve/14_cap_nhat_ghe_giu_online.sql
+
+:r /sql/00_contracts/16_phim_sap_chieu_cong_khai.sql
+
 :r /sql/datve/15_tai_khoan_online.sql
 :r /sql/datve/16_tra_cuu_hoan_tre.sql
 :r /sql/datve/17_phieu_dang_giu.sql
+:r /sql/datve/18_danh_muc_khach.sql
 
 COMMIT TRANSACTION;
 GO

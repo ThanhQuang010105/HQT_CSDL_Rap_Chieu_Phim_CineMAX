@@ -3,9 +3,11 @@ import { test, expect } from '@playwright/test';
 test('mất API không cho chọn suất mẫu hoặc xuất vé trong luồng thật', async ({ page }) => {
   await page.route(url => url.pathname.startsWith('/api/'), route => route.fulfill({ status: 503, json: {} }));
   await page.goto('/');
-  await expect(page.locator('#catalog-status')).toContainText('Không tải được danh mục');
   await expect(page.locator('.movie-card')).toHaveCount(0);
-  await expect(page.locator('#movie-detail-runs button')).toHaveCount(0);
+  await expect(page.getByRole('alert').filter({ hasText: 'Không thể tải danh sách suất chiếu' })).toBeVisible();
+  await page.goto('/phim/5');
+  await expect(page.locator('#movie-detail-runs')).toContainText('Chưa có suất mở bán từ hệ thống');
+  await expect(page.locator('#movie-detail-runs .movie-hour')).toHaveCount(0);
   await expect(page.locator('#issued-title')).toBeHidden();
 });
 
@@ -39,7 +41,7 @@ for (const member of [true, false]) {
     await page.locator('#account-trigger').click();
     if (member) {
       await page.locator('#nav-mytickets').click();
-      await page.getByRole('button', { name: /HD-51/ }).click();
+      await page.getByRole('link', { name: /HD-51/ }).click();
     } else {
       await page.locator('#nav-guest-lookup').click();
       await page.locator('#live-guest-ticket [name=booking]').fill('DV-15');
@@ -97,14 +99,13 @@ async function openCheckout(page, { member = false, onSave } = {}) {
 
   await page.goto('/');
   if (member) await expect(page.locator('#user-logged-view')).toBeVisible();
-  await page.locator('.movie-card button').first().click();
+  await page.getByRole('link', { name: 'Xem Phi Vụ Động Trời 2', exact: true }).click();
   await page.locator('#movie-detail-runs .movie-hour').click();
   await page.getByRole('button', { name: /^A1,/ }).click();
   await expect(page.locator('#guest-name')).toBeHidden();
-  await page.locator('#seat-continue').click();
   await expect(page.locator('#step2-invoice')).toContainText('HD-75');
   expect(holds).toEqual([{ maSuatChieu: 71, danhSachMaGhe: [72], maThe: null, yeuCauDangNhap: member }]);
-  await expect(page.locator('#step2-continue')).toHaveText('Tiếp tục');
+  await expect(page.locator('#step2-continue')).toHaveText('Đặt vé');
   await page.locator('#step2-continue').click();
   await expect(page.locator('#flow-step-3')).toBeVisible();
   return { saves, payments };
@@ -230,4 +231,44 @@ test('chờ đối soát khóa thu, hủy và chỉ kiểm tra lại qua GET đ�
   await page.locator('#check-receipt').click();
   await expect(page.locator('#issued-title')).toBeVisible();
   expect(charges).toBe(1);
+});
+
+test('mở trực tiếp phiếu giữ chỗ bằng cookie và giữ nguyên hạn khi back, forward, refresh', async ({ page }) => {
+  const deadline = new Date(Date.now() + 9 * 60_000).toISOString();
+  const booking = {
+    maDatVe: 73, maHoaDon: 75, maSuatChieu: 71, tenPhim: 'Phim QA', tenCumRap: 'Rạp QA',
+    soGiayConLai: 540, thoiGianHetHan: deadline, tongTienGoc: 80000, tongThanhToan: 80000,
+    trangThaiPhieu: 'Đang giữ chỗ', trangThaiHoaDon: 'Chờ thanh toán',
+  };
+  let reads = 0;
+  let mutations = 0;
+  await page.route(url => url.pathname.startsWith('/api/'), async route => {
+    const url = new URL(route.request().url());
+    if (route.request().method() !== 'GET') mutations++;
+    if (url.pathname.endsWith('/me')) return route.fulfill({ status: 401 });
+    if (url.pathname.endsWith('/phieu/73')) {
+      reads++;
+      expect(url.searchParams.get('yeuCauDangNhap')).toBe('false');
+      return route.fulfill({ json: booking });
+    }
+    if (url.pathname.endsWith('/so-do-ghe')) return route.fulfill({ json: { ...booking, dangMoBan: true, danhSachGhe: [] } });
+    if (url.pathname.endsWith('/dich-vu')) return route.fulfill({ json: { danhSachMon: [] } });
+    return route.fulfill({ json: [] });
+  });
+  await page.goto('/thanh-toan/73');
+  await expect(page.locator('#step3-invoice')).toHaveText('HD-75');
+  const original = await page.evaluate(() => JSON.parse(sessionStorage.getItem('cinemax.booking.reference')));
+  expect(original.id).toBe(73);
+  await page.locator('#payment-back').click();
+  await expect(page.locator('#step2-invoice')).toHaveText('HD-75');
+  await page.goBack();
+  await expect(page.locator('#step3-invoice')).toHaveText('HD-75');
+  await page.goForward();
+  await expect(page.locator('#step2-invoice')).toHaveText('HD-75');
+  await page.reload();
+  await expect(page.locator('#step2-invoice')).toHaveText('HD-75');
+  const restored = await page.evaluate(() => JSON.parse(sessionStorage.getItem('cinemax.booking.reference')));
+  expect(restored.deadline).toBe(original.deadline);
+  expect(reads).toBe(2);
+  expect(mutations).toBe(0);
 });

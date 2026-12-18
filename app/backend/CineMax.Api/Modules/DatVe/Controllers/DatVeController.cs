@@ -5,6 +5,7 @@ using CineMax.Api.Modules.TaiKhoan.Controllers;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Options;
 
 namespace CineMax.Api.Modules.DatVe.Controllers;
 
@@ -129,6 +130,36 @@ public sealed class DatVeController(DatVeService service, ThanhToanOnlineReposit
             "DU_LIEU_KHONG_HOP_LE" => BadRequest(new { maKetQua, message = "Vui lòng chọn suất chiếu và ít nhất một ghế hợp lệ (không trùng ghế)." }),
             _ => Problem("Không thể lập phiếu đặt vé.")
         };
+    }
+
+    [HttpPut("phieu/{maDatVe:int}/ghe/{maGhe:int}")]
+    public async Task<IActionResult> CapNhatGheGiu(int maDatVe, int maGhe,
+        [FromBody] CapNhatGheGiuRequest request, CancellationToken ct)
+    {
+        if (maDatVe <= 0 || maGhe <= 0 || request.Giu is null)
+            return BadRequest(new { maKetQua = "DU_LIEU_KHONG_HOP_LE", message = "Vui lòng chọn ghế và thao tác giữ hoặc trả ghế." });
+        var (khach, token, coPhien) = await GuestBookingTokenHelper.DocPhienHienTaiAsync(HttpContext, maDatVe);
+        if (request.YeuCauDangNhap && khach is null) return Unauthorized();
+        if (khach is null && token is null) return coPhien ? Forbid() : Unauthorized();
+        var result = await thanhToan.SuaKhiChuaThuAsync(maDatVe, khach, token,
+            new KetQuaTaoPhieuDat("KHONG_CO_QUYEN"), new KetQuaTaoPhieuDat("PHIEU_DANG_THANH_TOAN"),
+            () => service.CapNhatGheGiuAsync(maDatVe, maGhe, request.Giu.Value, khach, token, ct), ct);
+        var code = result.MaKetQua;
+        if (code is "OK" or "DA_HUY") return Ok(result);
+        if (code == "KHONG_CO_QUYEN") return Forbid();
+        var message = code switch
+        {
+            "GHE_DA_CO_NGUOI" => "Ghế vừa được người khác giữ. Vui lòng chọn ghế khác.",
+            "PHIEU_DANG_THANH_TOAN" => "Phiếu đang thanh toán, không thể thay đổi ghế.",
+            "DA_CO_MON_KEM" => "Phiếu đã xác nhận bắp nước. Vui lòng hủy phiếu trước khi chọn lại ghế.",
+            "VUOT_HAN_MUC_VE" => "Số vé Online vượt quá hạn mức cho ngày chiếu đã chọn.",
+            "PHIEU_HET_HAN" => "Phiếu giữ ghế đã hết hạn hoặc không còn hiệu lực.",
+            "PHIEU_DA_THANH_TOAN" => "Phiếu đã thanh toán, không thể thay đổi ghế.",
+            "SUAT_DA_DONG_BAN" => "Suất chiếu đã đóng bán.",
+            "THE_UU_DAI_KHONG_HOP_LE" => "Thẻ ưu đãi không còn hiệu lực.",
+            _ => "Không thể thay đổi ghế. Vui lòng tải lại sơ đồ và thử lại."
+        };
+        return Conflict(new { maKetQua = code, cacGheTrung = result.CacGheTrung, message });
     }
 
     // Khách vãng lai bổ sung thông tin nhận vé tại Bước 3 (xác minh đúng phiên đã tạo phiếu qua cookie cinemax.kh.phieu).

@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { dongHoPhieu, veDaSanSang, taoDieuPhoiThanhToan } from '../../src/pages/thanhToanController.js';
+import { dongHoPhieu, veDaSanSang, taoDieuPhoiThanhToan } from '../../src/features/payment/thanhToanController.js';
 
 const json = (body, status = 200) => new Response(JSON.stringify(body), { status });
 const paid = { maDatVe: 12, tongThanhToan: 100000, trangThaiPhieu: 'Đã thanh toán', trangThaiHoaDon: 'Đã thanh toán',

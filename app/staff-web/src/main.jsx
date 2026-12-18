@@ -12,7 +12,6 @@ import { ROLES, homeOf } from './layout/roles';
 import DemoPanel from './pages/demo/DemoPanel';
 import { getMe, logout } from './api/auth';
 import { staffSessionExpiredEvent } from './api/staffFetch';
-import './styles.css';
 import { ThemeProvider } from './theme/ThemeProvider';
 
 const readRoute = () => location.hash.slice(1);
@@ -66,7 +65,8 @@ function App() {
       setYeuCauRoiTrang({ ...banNhap, tiepTuc, huy, nhanXacNhan });
     }
   }, []);
-  const [route, chonTrang] = useHashRoute(kiemTraRoiTrang);
+  const [routeWithQuery, chonTrang] = useHashRoute(kiemTraRoiTrang);
+  const [route] = routeWithQuery.split('?');
   const role = user && ROLES[user.vaiTro];
   const page = pages.find(item => item.id === route);
   const Page = page?.component;
@@ -167,7 +167,7 @@ function App() {
       {!page ? <Notice>Trang bạn mở không tồn tại.</Notice>
         : !allowed ? <Notice>Vai trò {user.tenVaiTro} không dùng chức năng này.</Notice>
         : route.startsWith('demo/') ? <DemoPanel />
-        : Page ? <Page key={route} user={user} docBanNhap={docBanNhap} />
+        : Page ? <Page key={routeWithQuery} user={user} docBanNhap={docBanNhap} />
         : <Notice>Chức năng đang được phát triển.</Notice>}
     </AppShell>
     {yeuCauRoiTrang && (

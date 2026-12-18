@@ -16,6 +16,7 @@ async function setup(page, onList) {
     return route.fulfill({ json: onList?.(params) ?? { tong: 1, items: [film] } });
   });
   await page.route('**/api/quan-tri/phim/501', route => route.fulfill({ json: film }));
+  await page.route('**/api/quan-tri/phim/de-xuat-luu-tru?*', route => route.fulfill({ json: { tong: 0, items: [] } }));
   await page.goto(routeName);
 }
 
@@ -45,15 +46,33 @@ test('lọc nhanh kết hợp phân loại tuổi và giữ lựa chọn khi xem
     return { tong: 1, items: [film] };
   });
   await page.getByRole('button', { name: 'Chưa công bố', exact: true }).click();
-  await page.locator('.movie-filter-popover summary').click();
+  await page.getByRole('button', { name: 'Bộ lọc', exact: true }).click();
   await page.getByRole('combobox', { name: 'Phân loại độ tuổi' }).selectOption('13');
   await expect.poll(() => queries.at(-1)).toMatchObject({ congBo: '0', tuoi: '13' });
   await page.locator('.movie-film-name').click();
   await expect(page.locator('.movie-detail-columns')).toBeVisible();
   await page.getByRole('button', { name: /Danh mục phim.*Chi tiết phim/ }).click();
   await expect(page.getByRole('button', { name: 'Chưa công bố', exact: true })).toHaveAttribute('aria-pressed', 'true');
-  await page.locator('.movie-filter-popover summary').click();
+  await page.getByRole('button', { name: 'Bộ lọc', exact: true }).click();
   await expect(page.getByRole('combobox', { name: 'Phân loại độ tuổi' })).toHaveValue('13');
+});
+
+test('menu phim lên lịch công bố mở xác nhận và gửi đúng phiên bản', async ({ page }) => {
+  let payload;
+  await page.route('**/api/quan-tri/phim/501/cong-bo', route => {
+    payload = route.request().postDataJSON();
+    return route.fulfill({ status: 204 });
+  });
+  await setup(page, () => ({ tong: 1, items: [{ ...film, trangThaiCongBo: 1 }] }));
+  await expect(page.getByText('Đã lên lịch công bố', { exact: true })).toHaveAttribute('data-tone', 'warning');
+  await page.getByRole('button', { name: 'Thao tác ' + film.tenPhim }).click();
+  await page.getByRole('menuitem', { name: 'Ngừng công bố' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Ngừng công bố phim' });
+  await expect(dialog).toBeVisible();
+  expect(payload).toBeUndefined();
+  await dialog.getByRole('button', { name: 'Xác nhận', exact: true }).click();
+  await expect(page.getByText('Đã cập nhật trạng thái phim.')).toBeVisible();
+  expect(payload).toEqual({ phienBan: film.phienBan, choPhepCongBo: false });
 });
 
 test('card cùng hàng có chiều cao bằng nhau khi tên dài, thiếu poster và ngừng sử dụng', async ({ page }) => {
@@ -64,7 +83,7 @@ test('card cùng hàng có chiều cao bằng nhau khi tên dài, thiếu poster
   ] }));
   const cards = page.locator('.movie-card');
   await expect(cards).toHaveCount(2);
-  await expect(cards.first().getByText('Ngừng sử dụng')).toBeVisible();
+  await expect(cards.first().getByText('Ngừng sử dụng')).toHaveAttribute('data-tone', 'danger');
   await expect(cards.first().getByText('Chưa công bố')).toBeVisible();
   await expect(cards.last().getByText('Chưa công bố')).toBeVisible();
   const sizes = await cards.evaluateAll(items => items.map(item => ({
@@ -73,6 +92,15 @@ test('card cùng hàng có chiều cao bằng nhau khi tên dài, thiếu poster
   })));
   expect(sizes[0].height).toBe(sizes[1].height);
   expect(sizes[0].footer).toBe(sizes[1].footer);
+  const trigger = cards.last().getByRole('button', { name: /Thao tác/ });
+  await trigger.click();
+  const menu = page.getByRole('menu', { name: /Thao tác/ });
+  await expect(menu.getByRole('menuitem', { name: 'Xem chi tiết' })).toBeFocused();
+  await expect(menu.getByRole('menuitem', { name: 'Lưu trữ phim' })).toBeVisible();
+  expect(await cards.evaluateAll(items => items.map(item => item.getBoundingClientRect().height))).toEqual(sizes.map(size => size.height));
+  await page.keyboard.press('Escape');
+  await expect(menu).toBeHidden();
+  await expect(trigger).toBeFocused();
 });
 
 test('bản nháp được giữ khi lỗi xung đột và trailer chỉ tải khi mở xem', async ({ page }) => {

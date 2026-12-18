@@ -103,7 +103,7 @@ BEGIN
             UPDATE dbo.PHONG_CHIEU SET TrangThai = @TrangThai WHERE MaPhong = @MaPhong;
 
             SELECT @SoSuat = COUNT(*) FROM dbo.SUAT_CHIEU
-            WHERE MaPhong = @MaPhong AND TrangThai = N'Mở bán' AND ThoiGianKetThuc > @LucNay;
+            WHERE MaPhong = @MaPhong AND TrangThai <> N'Đã hủy' AND ThoiGianKetThuc > @LucNay;
 
             COMMIT TRANSACTION;
         END
@@ -170,7 +170,7 @@ BEGIN
             UPDATE dbo.PHONG_CHIEU SET TrangThai = N'Bảo trì' WHERE MaPhong = @MaPhong;
 
             SELECT @SoSuat = COUNT(*) FROM dbo.SUAT_CHIEU
-            WHERE MaPhong = @MaPhong AND TrangThai = N'Mở bán' AND ThoiGianKetThuc > @LucNay;
+            WHERE MaPhong = @MaPhong AND TrangThai <> N'Đã hủy' AND ThoiGianKetThuc > @LucNay;
 
             COMMIT TRANSACTION;
         END

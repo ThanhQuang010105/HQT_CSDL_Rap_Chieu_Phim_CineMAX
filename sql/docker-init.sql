@@ -11,6 +11,7 @@ GO
 :r /sql/00_contracts/06_phan_ca_linh_hoat.sql
 :r /sql/00_contracts/07_phien_tai_khoan.sql
 :r /sql/dv/16_quyen_theo_ca.sql
+:r /sql/rap/01_giu_ghe.sql
 :r /sql/rap/09_bang_gia.sql
 :r /sql/docker-upgrade.sql
 :r /sql/dv/05_nhap_ton_dau_ky.sql
@@ -27,13 +28,10 @@ GO
 :r /sql/dv/19_quan_tri_tai_khoan_nhan_vien.sql
 :r /sql/datve/01_huy_ve_theo_suat_online.sql
 :r /sql/datve/01_huy_ve_theo_suat_tam.sql
-:r /sql/rap/01_giu_ghe.sql
 :r /sql/rap/02_tra_ghe.sql
 :r /sql/rap/03_ban_ghe.sql
 :r /sql/rap/04_so_do_ghe_va_gia_ve.sql
 :r /sql/rap/06_du_lieu_mau.sql
-:r /sql/rap/07_su_co_suat_chieu.sql
-:r /sql/rap/08_phong_chieu.sql
 :r /sql/rap/10_index_ghe.sql
 :r /sql/rap/11_bao_tri_ghe.sql
 :r /sql/datve/01_khach_hang_va_suat_mau.sql
@@ -67,7 +65,11 @@ GO
 :r /sql/quay/09_ghi_nhan_thanh_toan_cong.sql
 :r /sql/datve/12_huy_ve_online.sql
 :r /sql/datve/13_doi_soat_hoan_ve.sql
+:r /sql/datve/14_cap_nhat_ghe_giu_online.sql
 :r /sql/quay/mau/02_du_lieu_mau_ban_ve.sql
+:r /sql/rap/12_phim_cum_rap.sql
+
+:r /sql/00_contracts/16_phim_sap_chieu_cong_khai.sql
 
 COMMIT TRANSACTION;
 GO

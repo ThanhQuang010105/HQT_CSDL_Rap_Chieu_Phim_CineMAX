@@ -1,5 +1,6 @@
 using System.ComponentModel.DataAnnotations;
 using System.Data;
+using System.Security.Claims;
 using System.Text;
 using System.Text.Json;
 using System.Text.RegularExpressions;
@@ -21,17 +22,62 @@ public sealed partial class DanhMucPhimController : ControllerBase
     [HttpGet]
     public Task<IActionResult> DanhSach(CancellationToken ct, string? tim = null, bool? suDung = null,
         [Range(0, 2)] int? congBo = null, int? tuoi = null, string sapXep = "ten",
-        [Range(1, 1000000)] int trang = 1, [Range(1, 100)] int coTrang = 12) =>
+        [Range(1, 1000000)] int trang = 1, [Range(1, 100)] int coTrang = 12, bool luuTru = false, DateOnly? tuNgay = null, DateOnly? denNgay = null) =>
         Chay("sp_DanhSachPhimQuanTri", c =>
         {
             Gan(c, "@Tim", SqlDbType.NVarChar, tim?.Trim() ?? "", 200);
             Gan(c, "@SuDung", SqlDbType.Bit, suDung);
             Gan(c, "@CongBo", SqlDbType.Int, congBo);
             Gan(c, "@Tuoi", SqlDbType.Int, tuoi);
-            Gan(c, "@SapXep", SqlDbType.VarChar, sapXep is "cap-nhat" or "khoi-chieu" ? sapXep : "ten", 20);
+            Gan(c, "@SapXep", SqlDbType.VarChar, sapXep is "cap-nhat" or "khoi-chieu" or "luu-tru" ? sapXep : "ten", 20);
+            Gan(c, "@Trang", SqlDbType.Int, trang);
+            Gan(c, "@CoTrang", SqlDbType.Int, coTrang);
+            Gan(c, "@LuuTru", SqlDbType.Bit, luuTru);
+            Gan(c, "@TuNgay", SqlDbType.Date, tuNgay?.ToDateTime(TimeOnly.MinValue));
+            Gan(c, "@DenNgay", SqlDbType.Date, denNgay?.ToDateTime(TimeOnly.MinValue));
+        }, async c => Content(await DocJson(c, ct) ?? "{\"tong\":0,\"items\":[]}", "application/json"), ct);
+
+    [HttpGet("de-xuat-luu-tru")]
+    public Task<IActionResult> DeXuatLuuTru(CancellationToken ct, [StringLength(200)] string? tim = null,
+        [Range(1, 1000000)] int trang = 1, [Range(1, 100)] int coTrang = 20) =>
+        Chay("sp_DeXuatLuuTruPhim", c =>
+        {
+            Gan(c, "@Tim", SqlDbType.NVarChar, tim?.Trim() ?? "", 200);
             Gan(c, "@Trang", SqlDbType.Int, trang);
             Gan(c, "@CoTrang", SqlDbType.Int, coTrang);
         }, async c => Content(await DocJson(c, ct) ?? "{\"tong\":0,\"items\":[]}", "application/json"), ct);
+
+    [HttpPost("luu-tru/{tacVu}")]
+    public Task<IActionResult> XuLyLuuTru(string tacVu, LuuTruPhimRequest request, CancellationToken ct)
+    {
+        if (tacVu is not ("kiem-tra" or "luu-tru" or "khoi-phuc"))
+            return Task.FromResult<IActionResult>(NotFound());
+        if (!int.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var nv) || nv <= 0)
+            return Task.FromResult<IActionResult>(Forbid());
+        if (request.Items is not { Count: > 0 and <= 100 } items
+            || items.Any(row => row is null || row.Ma <= 0 || row.PhienBan?.Length != 8)
+            || items.Select(row => row!.Ma).Distinct().Count() != items.Count)
+            return Task.FromResult<IActionResult>(BadRequest(new { message = "Chọn từ 1 đến 100 phim có phiên bản hợp lệ." }));
+
+        var ds = items.Select(row => new { ma = row!.Ma, phienBan = Convert.ToHexString(row.PhienBan!) });
+        return Chay("sp_XuLyLuuTruPhim", c =>
+        {
+            Gan(c, "@DanhSach", SqlDbType.NVarChar, JsonSerializer.Serialize(ds), -1);
+            Gan(c, "@NhanVien", SqlDbType.Int, nv);
+            Gan(c, "@TacVu", SqlDbType.VarChar, tacVu, 12);
+            Gan(c, "@LyDo", SqlDbType.NVarChar, request.LyDo?.Trim(), 500);
+        }, async c =>
+        {
+            var json = await DocJson(c, ct) ?? throw new InvalidOperationException("Thiếu kết quả lưu trữ.");
+            if (tacVu != "kiem-tra" && items.Count == 1)
+            {
+                using var doc = JsonDocument.Parse(json);
+                if (doc.RootElement.GetProperty("thatBai").GetInt32() > 0)
+                    return new ContentResult { Content = json, ContentType = "application/json", StatusCode = 409 };
+            }
+            return Content(json, "application/json");
+        }, ct);
+    }
 
     [HttpGet("{ma:int:min(1)}")]
     public Task<IActionResult> ChiTiet(int ma, CancellationToken ct) =>
@@ -149,6 +195,9 @@ public sealed record LuuPhimRequest(
     [StringLength(100)] string? DaoDien, [StringLength(10000)] string? DienVien, [StringLength(20000)] string? MoTa,
     [StringLength(200)] string? QuocGia, [StringLength(200)] string? NgonNgu, [StringLength(2048)] string? LinkTrailer,
     DateOnly? NgayKhoiChieu, bool ChoPhepCongBo, DateTime? NgayCongBo, byte[]? PhienBan, Guid? KhoaTao);
+
+public sealed record PhimLuuTruItem(int Ma, byte[]? PhienBan);
+public sealed record LuuTruPhimRequest(IReadOnlyList<PhimLuuTruItem?>? Items, [StringLength(500)] string? LyDo);
 
 public sealed record SuDungPhimRequest(byte[]? PhienBan, bool DangSuDung);
 public sealed record CongBoPhimRequest(byte[]? PhienBan, bool ChoPhepCongBo, DateTime? NgayCongBo);

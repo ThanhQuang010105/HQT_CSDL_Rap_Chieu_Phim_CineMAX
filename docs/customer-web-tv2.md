@@ -1,6 +1,6 @@
 # Customer web · TV2
 
-Phạm vi của nhánh `feature/tv2-hoan-thien-customer-web` gồm #43, #46–48 và phần độc lập của #44–45. Không thay đổi bảng, cột, khóa hoặc ràng buộc của ERD. `sql/docker-upgrade.sql` nạp lại các thủ tục `datve/14`, `15`, `16`, `17` khi khởi tạo mới và khi nâng cấp.
+Phạm vi của nhánh `feature/tv2-hoan-thien-customer-web` gồm #43, #46–48 và phần độc lập của #44–45. Không thay đổi bảng, cột, khóa hoặc ràng buộc của ERD. `sql/docker-upgrade.sql` nạp lại các thủ tục `datve/14_cap_nhat_ghe_giu_online` của TV4 và các tệp `15`–`18` của TV2 khi khởi tạo mới và khi nâng cấp.
 
 ## Chạy demo có email
 
@@ -13,7 +13,7 @@ npm ci
 npm run dev
 ```
 
-Mở [web khách](http://127.0.0.1:5173) và [hộp thư Mailpit](http://127.0.0.1:8025) trên máy demo. Mailpit nhận mọi thư thử, chỉ dùng địa chỉ giả. Không công khai cổng này. Chế độ `?demo=1` là giao diện minh họa riêng. Chạy chế độ mặc định để kiểm thử API. Poster dùng `R2__PublicUrl` của frontend.
+Mở [web khách](http://127.0.0.1:5173) và [hộp thư Mailpit](http://127.0.0.1:8025) trên máy demo. Mailpit nhận mọi thư thử, chỉ dùng địa chỉ giả. Không công khai cổng này. Web khách dùng React của PR #56–57. Suất mở bán và phim sắp chiếu dùng API của nhóm. Danh mục TV2 bổ sung phim đã công bố, đã khởi chiếu kể cả khi không có suất. Phim lưu trữ hoặc chưa đến thời điểm công bố không được bổ sung. Poster dùng `R2__PublicUrl` của frontend.
 
 Nếu chạy API ngoài Docker, cấu hình `KhachHang__SmtpHost`, `KhachHang__SmtpPort`, `KhachHang__SmtpFrom` và tùy máy chủ, `KhachHang__SmtpUser`, `KhachHang__SmtpPassword`. Mặc định bật TLS. Chỉ tắt TLS trong mạng demo cục bộ. Không lưu thông tin xác thực trong Git. Khi thiếu máy chủ gửi thư, yêu cầu gửi mã trả 503.
 

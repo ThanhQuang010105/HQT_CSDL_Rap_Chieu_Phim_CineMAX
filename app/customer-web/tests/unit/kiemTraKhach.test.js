@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { docMaPhieu } from '../../src/pages/maPhieu.js';
-import { coTheThem } from '../../src/pages/gioMon.js';
+import { docMaPhieu } from '../../src/utils/maPhieu.js';
+import { coTheThem } from '../../src/features/concessions/gioMon.js';
 
 test('cùng chuẩn mã ở đăng ký và tra cứu, giới hạn INT', () => {
   for (const code of [' PD-7 ', 'dv-7', '7']) assert.equal(docMaPhieu(code), 7);

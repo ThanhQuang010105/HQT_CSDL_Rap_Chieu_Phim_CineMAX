@@ -1,0 +1,17 @@
+.account-page { max-width: 680px; margin-inline: auto; }
+.ho-so-khach fieldset, .otp-group, .hoan-tre, .mon-rieng, .held-list { display: grid; gap: 16px; min-width: 0; }
+.ho-so-khach fieldset { border: 0; margin: 0; padding: 0; }
+.otp-group { grid-template-columns: auto minmax(0, 1fr); align-items: end; }
+.ho-so-khach [role=status]:not(:empty) { margin-block: 14px; }
+.hoan-tre, .held-list { margin-block: 24px; }
+.hoan-tre article, .held-ticket { padding: 18px; border-radius: 14px; border: 1px solid #8886; overflow-wrap: anywhere; }
+.held-ticket p, .hoan-tre article p { margin-block: 8px; }
+.held-ticket .dialog-actions, .account-page .dialog-actions { flex-wrap: wrap; }
+.mon-rieng > button { justify-self: start; }
+.mon-rieng button:disabled { cursor: not-allowed; opacity: .55; }
+@media (max-width: 550px) {
+  .otp-group { grid-template-columns: minmax(0, 1fr); }
+}
+.catalog-filters { margin-block: 0 22px; }
+.catalog-filters summary { cursor: pointer; font-weight: 600; padding-block: 8px; }
+.catalog-filters > div { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(min(195px,100%), 1fr)); }
