@@ -4,7 +4,7 @@ test('mất API không cho chọn suất mẫu hoặc xuất vé trong luồng t
   await page.route(url => url.pathname.startsWith('/api/'), route => route.fulfill({ status: 503, json: {} }));
   await page.goto('/');
   await expect(page.locator('.movie-card')).toHaveCount(0);
-  await expect(page.getByRole('alert')).toBeVisible();
+  await expect(page.getByRole('alert').filter({ hasText: 'Không thể tải danh sách suất chiếu' })).toBeVisible();
   await page.goto('/phim/5');
   await expect(page.locator('#movie-detail-runs')).toContainText('Chưa có suất mở bán từ hệ thống');
   await expect(page.locator('#movie-detail-runs .movie-hour')).toHaveCount(0);

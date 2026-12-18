@@ -1,4 +1,5 @@
 import React from 'react';
+import { ToastProvider } from '../components/ui/Toast';
 import { Link, Route, Routes, useLocation } from 'react-router-dom';
 import CustomerLayout from '../layouts/CustomerLayout';
 import { SessionProvider } from '../features/auth/Session';
@@ -20,6 +21,7 @@ function AppRoutes() {
     <Route element={<CustomerLayout />}>
       <Route index element={<Home />} />
       <Route path="phim" element={<Home />} />
+      <Route path="phim-sap-chieu" element={<Home />} />
       <Route path="phim/:id" element={<MovieDetail />} />
       <Route path="dat-ve/:showId" element={<SelectSeats key={pathname} />} />
       <Route path="bap-nuoc-kem/:id" element={<ActiveBooking page={AddConcessions} key={pathname} />} />
@@ -38,5 +40,5 @@ function AppRoutes() {
 }
 
 export default function App() {
-  return <SessionProvider><CatalogProvider><BookingProvider><AppRoutes /></BookingProvider></CatalogProvider></SessionProvider>;
+  return <ToastProvider><SessionProvider><CatalogProvider><BookingProvider><AppRoutes /></BookingProvider></CatalogProvider></SessionProvider></ToastProvider>;
 }
