@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import Dialog from '../../components/ui/Dialog';
 import { safeLink } from '../../api/banner';
 import { TrailerIcon } from './MovieIcons';
+import { useToast } from '../../components/ui/Toast';
 
 function trailerPlayer(link) {
   const url = new URL(link);
@@ -21,11 +22,14 @@ function trailerPlayer(link) {
 
 export default function Trailer({ movie, className }) {
   const [open, setOpen] = useState(false);
+  const notify = useToast();
   const link = safeLink(movie.linkTrailer);
-  if (!link) return null;
-  const player = trailerPlayer(link);
+  const player = link ? trailerPlayer(link) : null;
   return <>
-    <button type="button" className={className} aria-haspopup="dialog" onClick={() => setOpen(true)}>
+    <button type="button" className={className} aria-haspopup={link ? 'dialog' : undefined} onClick={() => {
+      if (!link) { notify('Phim “' + movie.tenPhim + '” chưa có trailer. Vui lòng quay lại sau.'); return; }
+      setOpen(true);
+    }}>
       <TrailerIcon /><span>Xem Trailer</span>
     </button>
     {open && <Dialog title={'Trailer · ' + movie.tenPhim} className="trailer-dialog" onClose={() => setOpen(false)}>

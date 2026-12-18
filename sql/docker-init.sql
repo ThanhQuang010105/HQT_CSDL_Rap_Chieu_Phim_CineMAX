@@ -69,5 +69,7 @@ GO
 :r /sql/quay/mau/02_du_lieu_mau_ban_ve.sql
 :r /sql/rap/12_phim_cum_rap.sql
 
+:r /sql/00_contracts/16_phim_sap_chieu_cong_khai.sql
+
 COMMIT TRANSACTION;
 GO

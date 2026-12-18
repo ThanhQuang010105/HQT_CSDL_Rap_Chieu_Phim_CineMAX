@@ -47,5 +47,7 @@ GO
 
 :r /sql/datve/14_cap_nhat_ghe_giu_online.sql
 
+:r /sql/00_contracts/16_phim_sap_chieu_cong_khai.sql
+
 COMMIT TRANSACTION;
 GO

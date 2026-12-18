@@ -1,4 +1,5 @@
 import React, { createContext, useContext, useEffect, useState } from 'react';
+import { docPhimSapChieu } from '../../api/phim';
 import { docDanhSachSuatMoBan } from '../../api/datVe';
 
 const Catalog = createContext(null);
@@ -6,6 +7,8 @@ const Catalog = createContext(null);
 export function CatalogProvider({ children }) {
   const [rows, setRows] = useState(null);
   const [error, setError] = useState('');
+  const [upcoming, setUpcoming] = useState(null);
+  const [upcomingError, setUpcomingError] = useState('');
   const [revision, revise] = useState(0);
   useEffect(() => {
     let request;
@@ -27,7 +30,24 @@ export function CatalogProvider({ children }) {
     document.addEventListener('visibilitychange', refreshVisible);
     return () => { request?.abort(); clearInterval(timer); document.removeEventListener('visibilitychange', refreshVisible); };
   }, [revision]);
-  return <Catalog.Provider value={{ rows, error, refresh: () => revise(n => n + 1) }}>{children}</Catalog.Provider>;
+  useEffect(() => {
+    let request;
+    async function load() {
+      request?.abort();
+      request = new AbortController();
+      const current = request;
+      try {
+        const data = await docPhimSapChieu(current.signal);
+        if (!current.signal.aborted) { setUpcoming(data); setUpcomingError(''); }
+      } catch (failure) {
+        if (!current.signal.aborted) { setUpcoming(null); setUpcomingError(failure.message); }
+      }
+    }
+    load();
+    const timer = setInterval(() => { if (!document.hidden) load(); }, 60_000);
+    return () => { request?.abort(); clearInterval(timer); };
+  }, [revision]);
+  return <Catalog.Provider value={{ rows, error, upcoming, upcomingError, refresh: () => revise(n => n + 1) }}>{children}</Catalog.Provider>;
 }
 
 export function useCatalog() { return useContext(Catalog); }

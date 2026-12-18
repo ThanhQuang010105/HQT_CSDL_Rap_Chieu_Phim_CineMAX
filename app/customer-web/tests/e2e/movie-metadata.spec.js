@@ -52,6 +52,14 @@ test('thiếu poster hoặc trailer không lấy nội dung phim khác thay th�
   const card = page.locator('.movie-card');
   await expect(card).toContainText('Chưa có poster');
   await expect(card.locator('img')).toHaveCount(0);
-  await expect(card.getByRole('button', { name: 'Xem Trailer' })).toHaveCount(0);
+  await card.getByRole('button', { name: 'Xem Trailer' }).click();
+  const toast = page.locator('.customer-toast');
+  await expect(toast.getByRole('status')).toContainText('chưa có trailer');
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  const box = await toast.boundingBox();
+  expect(box.x).toBeGreaterThan(page.viewportSize().width / 2);
+  expect(box.y).toBeLessThan(50);
+  await toast.getByRole('button', { name: 'Đóng thông báo' }).click();
+  await expect(toast).toHaveCount(0);
   await expect(card.getByRole('link', { name: 'Đặt vé', exact: true })).toBeVisible();
 });

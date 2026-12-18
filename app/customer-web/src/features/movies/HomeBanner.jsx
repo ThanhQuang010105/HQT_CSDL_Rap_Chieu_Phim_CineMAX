@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { listBanners, safeLink } from '../../api/banner';
 import './homeBanners.css';
 
@@ -6,7 +6,11 @@ export default function HomeBanner() {
   const [data, setData] = useState(null);
   const [broken, setBroken] = useState([]);
   const [slide, setSlide] = useState({ id: null, previous: null, direction: 1 });
-  const banners = (data ?? []).filter(row => !broken.includes(row.image));
+  const [hovered, setHovered] = useState(false);
+  const [focused, setFocused] = useState(false);
+  const [background, setBackground] = useState(() => document.hidden);
+  const [reducedMotion, setReducedMotion] = useState(() => matchMedia('(prefers-reduced-motion: reduce)').matches);
+  const banners = useMemo(() => (data ?? []).filter(row => !broken.includes(row.image)), [data, broken]);
   const selected = Math.max(0, banners.findIndex(row => row.maBanner === slide.id));
   const active = banners[selected];
   const previous = banners.find(row => row.maBanner === slide.previous);
@@ -28,6 +32,27 @@ export default function HomeBanner() {
     return () => { request?.abort(); clearInterval(interval); document.removeEventListener('visibilitychange', whenVisible); };
   }, []);
 
+  useEffect(() => {
+    const media = matchMedia('(prefers-reduced-motion: reduce)');
+    function visibility() { setBackground(document.hidden); }
+    function preference() { setReducedMotion(media.matches); }
+    document.addEventListener('visibilitychange', visibility);
+    media.addEventListener('change', preference);
+    return () => {
+      document.removeEventListener('visibilitychange', visibility);
+      media.removeEventListener('change', preference);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (banners.length < 2 || hovered || focused || background || reducedMotion) return;
+    const timer = setTimeout(() => {
+      setSlide({ id: banners[(selected + 1) % banners.length].maBanner,
+        previous: active.maBanner, direction: 1 });
+    }, 5000);
+    return () => clearTimeout(timer);
+  }, [banners, selected, active, hovered, focused, background, reducedMotion]);
+
   function move(direction) {
     setSlide({ id: banners[(selected + direction + banners.length) % banners.length].maBanner,
       previous: active.maBanner, direction });
@@ -43,6 +68,9 @@ export default function HomeBanner() {
   const link = safeLink(active?.linkLienKet);
   return <section id="home-banners" className="home-banners" role="region" aria-label="Thông tin nổi bật"
     aria-roledescription="băng chuyền" aria-busy={!data} hidden={Boolean(data) && !active}
+    onMouseEnter={() => setHovered(true)} onMouseLeave={() => setHovered(false)}
+    onFocusCapture={() => setFocused(true)}
+    onBlurCapture={event => { if (!event.currentTarget.contains(event.relatedTarget)) setFocused(false); }}
     onKeyDown={event => {
       if (banners.length < 2 || !['ArrowLeft', 'ArrowRight'].includes(event.key)) return;
       event.preventDefault();
@@ -59,7 +87,7 @@ export default function HomeBanner() {
         </div>
       </div>
       {banners.length > 1 && <>{arrow(-1, 'Banner trước')}{arrow(1, 'Banner tiếp theo')}</>}
-      <span className="sr-only" aria-live="polite">Banner {selected + 1} / {banners.length}</span>
+      <span className="sr-only" aria-live={hovered || focused ? 'polite' : 'off'}>Banner {selected + 1} / {banners.length}</span>
     </>}
   </section>;
 }

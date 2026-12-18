@@ -1,6 +1,5 @@
 import React, { useState } from 'react';
 import { Link, useLocation, useParams, useSearchParams } from 'react-router-dom';
-import { assetUrl } from '../../api/banner';
 import { dayLabel, movieKey, options, showDate, useCatalog } from './Catalog';
 import HomeBanner from './HomeBanner';
 import QuickBooking from './QuickBooking';
@@ -9,48 +8,25 @@ import MovieCarousel from './MovieCarousel';
 import CinemaShowtimes from './CinemaShowtimes';
 import SelectSeats from '../booking/SelectSeats';
 import { MovieFacts, MovieDescription } from './MovieDescription';
-import { MovieInfoIcon } from './MovieIcons';
+import MovieCard, { Poster } from './MovieCard';
+import UpcomingMovies from './UpcomingMovies';
 import Trailer from './Trailer';
 
-function Poster({ movie, detail }) {
-  const [failed, fail] = useState('');
-  const src = assetUrl(movie.objectKey);
-  return src && src !== failed ? <img className={detail ? 'movie-detail-poster' : undefined} loading="lazy"
-    src={src} onError={() => fail(src)} alt={'Poster ' + movie.tenPhim} width="400" height="600" />
-    : <div className={detail ? 'movie-detail-poster missing-poster' : 'missing-poster'}>Chưa có poster</div>;
-}
-
-function MovieCard({ movie }) {
-  const link = '/phim/' + encodeURIComponent(movieKey(movie));
-  return <article className="movie-card">
-    <Link to={link} className="movie-art" aria-label={'Xem ' + movie.tenPhim}>
-      <Poster movie={movie} />
-      <MovieBadges format={movie.loaiPhong} age={movie.gioiHanTuoi} />
-      <div className="poster-overlay" aria-hidden="true"><strong>{movie.tenPhim}</strong>
-        {movie.theLoai && <span><MovieInfoIcon type="genre" />{movie.theLoai}</span>}
-        {movie.thoiLuong > 0 && <span><MovieInfoIcon type="duration" />{movie.thoiLuong} phút</span>}
-        {movie.quocGia && <span><MovieInfoIcon type="country" />{movie.quocGia}</span>}
-        {movie.ngonNgu && <span><MovieInfoIcon type="language" />{movie.ngonNgu}</span>}</div>
-    </Link>
-    <div className="film-body"><h3 title={movie.tenPhim}>{movie.tenPhim}</h3><div className="film-actions">
-      <Trailer movie={movie} className="trailer-link" />
-      <Link className="btn-action btn-primary" to={link}>Đặt vé</Link>
-    </div></div>
-  </article>;
-}
-
 export function Home() {
-  const { rows, error, refresh } = useCatalog();
+  const { rows, error, refresh, upcoming } = useCatalog();
   const [params] = useSearchParams();
   const location = useLocation();
-  const allMovies = location.pathname === '/phim';
+  const upcomingOnly = location.pathname === '/phim-sap-chieu';
+  const allMovies = location.pathname === '/phim' || upcomingOnly;
   const quickBooking = location.hash === '#dat-ve-nhanh';
   const search = (params.get('tim') ?? '').trim().toLocaleLowerCase('vi');
-  const list = [...new Map((rows ?? []).map(row => [movieKey(row), row])).values()];
+  const bookableRows = (rows ?? []).filter(movie => !upcoming?.some(row => row.maPhim === movie.maPhim));
+  const list = [...new Map(bookableRows.map(row => [movieKey(row), row])).values()];
   const visible = list.filter(movie => !search || [movie.tenPhim, movie.theLoai, movie.daoDien]
     .some(text => text?.toLocaleLowerCase('vi').includes(search)));
   return <section id="view-home" className="view-panel active">
-    {!allMovies && <>{!quickBooking && <HomeBanner />}<QuickBooking rows={rows ?? []} /></>}
+    {!allMovies && <>{!quickBooking && <HomeBanner />}<QuickBooking rows={bookableRows} /></>}
+    {!upcomingOnly && <>
     <div className="movie-list-heading"><h1>Phim đang chiếu</h1></div>
     {error ? <div className="surface empty" role="alert"><p>{error}</p><button className="btn-action btn-ghost" onClick={refresh}>Thử lại</button></div>
       : !rows ? <p role="status">Đang tải phim và suất chiếu…</p>
@@ -61,6 +37,8 @@ export function Home() {
     {!allMovies && !error && visible.length > 0 && <div className="movie-view-more">
       <Link className="btn-action" to={'/phim' + (search ? '?' + new URLSearchParams({ tim: params.get('tim') }) : '')}>Xem thêm</Link>
     </div>}
+    </>}
+    {(!allMovies || upcomingOnly) && <UpcomingMovies all={upcomingOnly} search={search} />}
     {allMovies && <div className="movie-view-more"><Link className="btn-action" to="/">Về trang chủ</Link></div>}
   </section>;
 }
@@ -68,12 +46,14 @@ export function Home() {
 export function MovieDetail() {
   const [bookingParams] = useSearchParams();
   const { id } = useParams();
-  const { rows, error, refresh } = useCatalog();
+  const { rows, error, refresh, upcoming, upcomingError } = useCatalog();
   const [city, setCity] = useState('');
   const [day, setDay] = useState('');
   const all = (rows ?? []).filter(row => String(movieKey(row)) === id);
-  const movie = all[0];
-  const requestedShow = all.find(row => row.maSuatChieu === Number(bookingParams.get('suat')));
+  const upcomingMovie = upcoming?.find(row => String(movieKey(row)) === id);
+  const movie = upcomingMovie ?? all[0];
+  const requestedShow = (upcoming !== null || upcomingError) && !upcomingMovie
+    && all.find(row => row.maSuatChieu === Number(bookingParams.get('suat')));
   const matching = all.filter(row => !city || row.thanhPho === city);
   const days = options(all, row => showDate(row.thoiGianBatDau), row => dayLabel(showDate(row.thoiGianBatDau)));
   const selected = days.some(([date]) => date === day) ? day : days[0]?.[0];
@@ -92,7 +72,13 @@ export function MovieDetail() {
         </div>
       </div>
     </div>}
-    <section className="movie-schedule">
+    {upcomingMovie ? <div className="upcoming-detail-note" role="status">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <path d="M4 4h14a2 2 0 0 1 2 2v11M20 20H6a2 2 0 0 1-2-2V7M8 4v16M16 4v9m0 4v3M4 8h4m-4 8h4m8-8h4m-4 4h4M8 12h4M2 2l20 20" />
+      </svg>
+      <span>Hiện chưa có lịch chiếu</span>
+    </div>
+      : <section className="movie-schedule">
       <h2>Lịch chiếu</h2>
       {movie && <div className="movie-schedule-filters">
         <div className="movie-date-list" role="group" aria-label="Ngày chiếu">{days.map(([date, label]) =>
@@ -105,7 +91,8 @@ export function MovieDetail() {
       {!rows && !error ? <p role="status">Đang tải lịch chiếu…</p>
         : <CinemaShowtimes cinemas={cinemas} showtimes={showing} city={city} onCityChange={setCity}
           selectedShowId={requestedShow?.maSuatChieu} movieId={id} cities={options(rows ?? [], row => row.thanhPho, row => row.thanhPho)} />}
-    </section>
+    </section>}
+    {!movie && upcomingError && <p role="alert">{upcomingError} <button onClick={refresh}>Thử lại</button></p>}
     {requestedShow && <SelectSeats key={requestedShow.maSuatChieu} requestedShowId={requestedShow.maSuatChieu} embedded />}
   </section>;
 }

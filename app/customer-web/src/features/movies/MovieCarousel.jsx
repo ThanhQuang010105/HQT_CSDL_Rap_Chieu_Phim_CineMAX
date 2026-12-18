@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 
-export default function MovieCarousel({ children }) {
+export default function MovieCarousel({ children, id = 'home-film-track', label = 'Phim đang chiếu' }) {
   const track = useRef(null);
   const [position, setPosition] = useState({ page: 0, size: 4 });
   const count = React.Children.count(children);
@@ -44,13 +44,13 @@ export default function MovieCarousel({ children }) {
   }
   return <div className="film-carousel">
     <div className="movie-carousel-content">
-      <div id="home-film-track" className="film-grid" ref={track} aria-label="Phim đang chiếu" tabIndex={0}>{children}</div>
+      <div id={id} className="film-grid" ref={track} aria-label={label} tabIndex={0}>{children}</div>
       {pages > 1 && <>{arrow(-1, 'Phim trước')}{arrow(1, 'Phim tiếp theo')}</>}
     </div>
-    {pages > 1 && <div className="movie-carousel-dots" role="group" aria-label="Chọn lượt phim">
+    {pages > 1 && <div className="movie-carousel-dots" role="group" aria-label={id === 'home-film-track' ? 'Chọn lượt phim' : 'Chọn lượt phim sắp chiếu'}>
       {Array.from({ length: pages }, (_, page) => <button key={page} type="button"
         aria-label={'Lượt phim ' + (page + 1)} aria-pressed={position.page === page}
-        aria-controls="home-film-track" onClick={() => go(page)}><span /></button>)}
+        aria-controls={id} onClick={() => go(page)}><span /></button>)}
     </div>}
   </div>;
 }
