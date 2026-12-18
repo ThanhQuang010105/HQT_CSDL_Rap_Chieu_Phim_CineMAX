@@ -87,7 +87,7 @@ test('chọn số vé, giữ đúng ghế và chọn món trong cùng trang phim
   await page.locator('#step2-continue').click();
   await expect(page).toHaveURL(/\/thanh-toan\/73$/);
   expect(state.snacks).toEqual([{ danhSachMon: [{ maSanPham: 80, maCombo: null, soLuong: 2 }], yeuCauDangNhap: false }]);
-  await expect(page.locator('#flow-step-3')).toContainText('Coke QA × 2');
+  await expect(page.locator('#flow-step-3')).toContainText('2 Coke QA');
 });
 
 test('chọn lại ghế phải hủy thành công, lỗi hủy vẫn giữ nguyên phiếu', async ({ page }) => {

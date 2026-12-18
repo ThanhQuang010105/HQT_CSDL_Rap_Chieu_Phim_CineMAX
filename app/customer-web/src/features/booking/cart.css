@@ -1,0 +1,50 @@
+.cart-page { padding-block: 12px 32px; }
+.cart-page > h1 { margin: 0 0 12px; font-size: clamp(30px, 3vw, 42px); }
+.cart-description { color: var(--text-muted); font: 400 15px/1.6 var(--font-body); margin-bottom: 28px; }
+.cart-page .held-list { display: grid; gap: 20px; }
+.cart-page .cart-ticket,.cart-empty { min-width: 0; padding: var(--booking-panel-padding); background: var(--bg-card); border: 0; border-radius: var(--booking-panel-radius); }
+.cart-ticket-heading { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; margin-bottom: 20px; }
+.cart-status { display: inline-flex; padding: 4px 9px; background: color-mix(in srgb, var(--brand-yellow) 8%, var(--bg-card)); color: var(--brand-yellow); border-radius: 4px; font: 400 12px/1.5 var(--font-body); }
+.cart-status.is-reconciling { color: var(--text-body); background: var(--bg-surface); }
+.cart-reference { color: var(--text-muted); font: 400 12px/1.5 var(--font-body); }
+.cart-ticket-body { display: grid; grid-template-columns: 88px minmax(0, 1fr) minmax(180px, auto); align-items: start; gap: 22px; }
+.cart-poster { aspect-ratio: 2/3; overflow: hidden; border-radius: 5px; background: var(--bg-surface); }
+.cart-poster img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.cart-poster .missing-poster { height: 100%; padding: 12px; display: grid; place-content: center; background: var(--bg-surface); color: var(--text-muted); font: 400 12px/1.5 var(--font-body); text-align: center; }
+.cart-film { min-width: 0; }
+.cart-film h2 { margin: 0 0 6px; font: 400 clamp(20px, 2vw, 25px)/1.4 var(--font-heading); overflow-wrap: anywhere; }
+.cart-cinema { color: var(--text-body); font: 400 15px/1.5 var(--font-body); }
+.cart-facts { display: flex; gap: 18px 28px; flex-wrap: wrap; margin: 18px 0 12px; }
+.cart-facts dt { margin-bottom: 4px; font: 400 12px/1.5 var(--font-body); color: var(--text-muted); }
+.cart-facts dd { margin: 0; font: 400 15px/1.5 var(--font-body); color: var(--text); overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+.cart-seat-details dd { display: flex; flex-wrap: wrap; gap: 6px; }
+.cart-seat { display: inline-flex; align-items: center; justify-content: center; min-width: 34px; padding: 1px 7px; border: 1px solid color-mix(in srgb, var(--brand-yellow) 28%, var(--line)); border-radius: 4px; color: var(--brand-yellow); background: color-mix(in srgb, var(--brand-yellow) 5%, var(--bg-card)); }
+.cart-food { display: flex; gap: 10px; flex-wrap: wrap; color: var(--text-body); font: 400 14px/1.5 var(--font-body); }
+.cart-food > span { color: var(--text-muted); }
+.cart-ticket-total { min-width: 0; text-align: right; font: 400 13px/1.5 var(--font-body); color: var(--text-muted); }
+.cart-ticket-total > strong { display: block; color: var(--brand-yellow); font: 400 27px/1.4 var(--font-body); margin-top: 4px; font-variant-numeric: tabular-nums; }
+.cart-ticket-total p { margin-top: 16px; color: var(--text-body); font-variant-numeric: tabular-nums; }
+.cart-ticket-total p > span { display: block; color: var(--text-muted); margin-bottom: 4px; }
+.cart-ticket-total .hold-note { margin-top: 12px; flex-wrap: wrap; justify-content: space-between; background: var(--bg-surface); color: var(--brand-yellow); font: 400 13px/1.5 var(--font-body); }
+.cart-page .cart-actions { display: flex; justify-content: flex-end; gap: 10px; flex-wrap: wrap; margin-top: 22px; }
+.cart-page .cart-actions .btn-action { min-height: 44px; padding-inline: 18px; font: 400 14px/1.5 var(--font-body); }
+.cart-page .cart-actions .cinema-cta { transition: background-size .8s ease-in-out, color .8s ease-in-out; }
+.cart-page .cart-actions .btn-primary { --cta-background: var(--brand-yellow); background-color: var(--brand-yellow); color: #191a26; }
+.cart-page .cart-actions .cart-secondary { --cta-background: #43345f; --cta-gradient: linear-gradient(to right, #7544a5, #4962ad); background-color: #43345f; color: var(--text); }
+.cart-page .cart-actions .cart-cancel { border: 0; background: none; color: var(--danger-text); transition: background-color .16s; }
+.cart-page .cart-actions .cart-cancel:hover { background: color-mix(in srgb, var(--danger-text) 8%, var(--bg-card)); }
+.cart-notice { display: block; margin-top: 18px; padding: 12px 14px; border-radius: 5px; background: var(--bg-surface); color: var(--text-body); font: 400 14px/1.6 var(--font-body); }
+.cart-ticket > .field-error { margin-top: 16px; }
+.cart-empty { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 20px; color: var(--text-muted); }
+.cart-empty .btn-primary { background-color: var(--brand-yellow); color: #191a26; }
+@media(max-width:760px) {
+  .cart-ticket-body { grid-template-columns: 74px minmax(0, 1fr); gap: 16px; }
+  .cart-ticket-total { grid-column: 1 / -1; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 6px 16px; text-align: left; border-top: 1px solid var(--line); padding-top: 16px; }
+  .cart-ticket-total > strong { margin: 0; }
+  .cart-ticket-total > p,.cart-ticket-total > .hold-note { width: 100%; margin-top: 8px; }
+  .cart-ticket-total p > span { display: inline; margin-right: 8px; }
+  .cart-page .cart-actions { justify-content: stretch; }
+  .cart-page .cart-actions .btn-action { flex: 1 1 140px; }
+  .cart-facts { gap: 12px 18px; }
+  .cart-seat-details { width: 100%; }
+}

@@ -52,15 +52,15 @@ export default function GuestContact({ booking, editable, editing, setEditing, o
       {[['name', 'Họ và tên', 'text', 'name', nameInput], ['phone', 'Số điện thoại', 'tel', 'tel', phoneInput],
         ['email', 'Email (không bắt buộc)', 'email', 'email', emailInput]].map(([key, text, type, auto, input]) =>
         <React.Fragment key={key}><label className="field">{text}<input ref={input} id={'guest-' + key} type={type} autoComplete={auto} maxLength={100}
-          value={draft[key]} readOnly={!editable || busy} aria-invalid={Boolean(errors[key])} aria-describedby={'guest-' + key + '-error'}
+          value={draft[key]} placeholder={text} aria-required={key !== 'email'} readOnly={!editable || busy} aria-invalid={Boolean(errors[key])} aria-describedby={'guest-' + key + '-error'}
           onChange={e => setDraft(values => ({ ...values, [key]: e.target.value }))} /></label>
           <p className="field-error" id={'guest-' + key + '-error'} role="alert">{errors[key]}</p></React.Fragment>)}
       <p className="field-error" id="guest-save-error" role="alert">{feedback}</p>
-      <button id="guest-save" className="btn-action btn-primary" disabled={!editable || busy}>{busy ? 'Đang lưu…' : 'Lưu thông tin'}</button>
+      <button id="guest-save" className="btn-action btn-primary cinema-cta" disabled={!editable || busy}>{busy ? 'Đang lưu…' : 'Tiếp tục'}</button>
     </form>
     <div id="guest-contact-saved" hidden={!saved}><div role="status"><strong>{phieu.tenKhachHang}</strong><div id="guest-saved-phone">{phieu.dienThoai}</div>
       <div>{phieu.email}</div></div>
-      <button id="guest-edit" className="btn-action btn-ghost" disabled={!editable} onClick={() => { setEditing(true); requestAnimationFrame(() => nameInput.current?.focus()); }}>Sửa</button>
+      <button id="guest-edit" className="btn-action btn-ghost" disabled={!editable} onClick={() => { setEditing(true); requestAnimationFrame(() => nameInput.current?.focus()); }}>Sửa thông tin</button>
     </div>
   </div>;
 }

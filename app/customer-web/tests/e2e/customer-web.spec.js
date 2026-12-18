@@ -13,6 +13,81 @@ async function trang(page, api) {
   return errors;
 }
 
+for (const path of ['/', '/dang-nhap', '/phim/1']) {
+  test('đăng nhập từ ' + path + ' không tự mở hồ sơ, vẫn mở hồ sơ được qua menu', async ({ page }) => {
+    let loggedIn = false;
+    const customer = { maKhachHang: 2, hoTen: 'Khách QA', tenDangNhap: 'khach.qa', dienThoai: '0908111223', email: 'qa@example.com' };
+    await trang(page, (apiPath, request) => {
+      if (apiPath.endsWith('/me')) return loggedIn ? { json: customer } : { status: 401 };
+      if (apiPath.endsWith('/login')) {
+        expect(request.postDataJSON()).toEqual({ tenDangNhap: 'khach.qa', matKhau: 'CineMax@123' });
+        loggedIn = true;
+        return { json: customer };
+      }
+      if (apiPath === 'datve/phim') return { json: [{ maPhim: 1, tenPhim: 'Phim QA', thoiLuong: 100 }] };
+    });
+    if (path !== '/') await page.goto(path);
+    if (path !== '/dang-nhap') {
+      await page.locator('#account-trigger').click();
+      await page.getByRole('button', { name: 'Đăng nhập tài khoản' }).click();
+    }
+    const dialog = page.getByRole('dialog');
+    await dialog.locator('[name=username]').fill('khach.qa');
+    await dialog.locator('[name=password]').fill('CineMax@123');
+    await dialog.getByRole('button', { name: 'Đăng nhập', exact: true }).click();
+    await expect(dialog).toHaveCount(0);
+    await expect(page).toHaveURL(path === '/phim/1' ? /\/phim\/1$/ : /\/$/);
+    await expect(page.getByRole('heading', { name: 'Hồ sơ khách hàng' })).toHaveCount(0);
+    await page.locator('#account-trigger').click();
+    await page.getByRole('link', { name: 'Hồ sơ khách hàng' }).click();
+    await expect(page.getByRole('heading', { name: 'Hồ sơ khách hàng' })).toBeVisible();
+  });
+}
+
+test('vé của tôi hiển thị thẻ vé, tìm theo mã và không tràn trên desktop/tablet/mobile', async ({ page }, testInfo) => {
+  const tickets = [{ maDatVe: 15, maHoaDon: 51, tenPhim: 'Bí Kíp Luyện Cướp: Hành Trình Khám Phá Những Miền Đất Chưa Từng Được Biết Đến', thoiGianBatDau: '2030-12-20T18:30:00' },
+    { maDatVe: 16, maHoaDon: 52, tenPhim: 'Thế Giới Phép Thuật', thoiGianBatDau: '2030-12-21T20:00:00' }];
+  await trang(page, path => {
+    if (path.endsWith('/me')) return { json: { maKhachHang: 2, hoTen: 'Khách QA' } };
+    if (path.endsWith('/ve-da-xuat')) return { json: tickets };
+  });
+  await page.goto('/ve-cua-toi');
+  await expect(page.locator('.history-ticket')).toHaveCount(2);
+  await expect(page.locator('.history-results-count')).toHaveText('2 phiếu');
+  for (const width of [1440, 768, 390]) {
+    await page.setViewportSize({ width, height: 900 });
+    expect(await page.evaluate(() => globalThis.document.documentElement.scrollWidth <= globalThis.innerWidth)).toBe(true);
+    await page.screenshot({ path: testInfo.outputPath('ticket-history-' + width + '.png'), fullPage: true });
+  }
+  const search = page.getByRole('searchbox', { name: 'Tìm vé' });
+  await search.fill('DV-16');
+  await expect(page.locator('.history-ticket')).toHaveCount(1);
+  await expect(page.locator('.history-ticket')).toContainText('HD-52');
+  await search.fill('HD-51');
+  await expect(page.locator('.history-ticket')).toHaveCount(1);
+  await expect(page.locator('.history-ticket')).toHaveAttribute('href', '/ve/15');
+  await search.fill('Không tồn tại');
+  await expect(page.getByRole('heading', { name: 'Không tìm thấy vé phù hợp' })).toBeVisible();
+  await page.getByRole('button', { name: 'Xóa tìm kiếm' }).click();
+  await expect(page.locator('.history-ticket')).toHaveCount(2);
+});
+
+test('vé của tôi phân biệt lỗi tải với giỏ vé trống và cho thử lại', async ({ page }) => {
+  let fail = true;
+  await trang(page, path => {
+    if (path.endsWith('/me')) return { json: { maKhachHang: 2, hoTen: 'Khách QA' } };
+    if (path.endsWith('/ve-da-xuat')) return fail ? { status: 503 } : { json: [] };
+  });
+  await page.goto('/ve-cua-toi');
+  await expect(page.getByRole('alert')).toContainText('Không tải được danh sách vé');
+  await expect(page.getByRole('heading', { name: 'Bạn chưa có vé nào' })).toHaveCount(0);
+  fail = false;
+  await page.getByRole('button', { name: 'Thử lại' }).click();
+  await expect(page.getByRole('heading', { name: 'Bạn chưa có vé nào' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Khám phá phim' })).toHaveAttribute('href', '/');
+  await expect(page.locator('#member-late-refunds')).toContainText('Chưa có giao dịch trễ được tiếp nhận hoàn');
+});
+
 test('tải lại danh mục, phim trùng tên chỉ mở đúng suất, không phát trailer không an toàn', async ({ page }) => {
   const films = [
     { maPhim: 1, tenPhim: 'Cùng tên', thoiLuong: 93, theLoai: 'Hài', moTa: 'Phim một', linkTrailer: 'javascript:void(0)' },
@@ -123,6 +198,36 @@ test('đăng ký, xác nhận mật khẩu và tra hoàn chỉ hiển thị kế
   expect(errors).toEqual([]);
 });
 
+test('hồ sơ đồng bộ giao diện trên desktop/tablet/mobile và vẫn lưu bằng mật khẩu hiện tại', async ({ page }, testInfo) => {
+  const me = { maKhachHang: 19, tenDangNhap: 'kh.qa', hoTen: 'Khách hàng thử nghiệm', dienThoai: '0902345678', email: 'qa@example.test' };
+  let loggedIn = true;
+  const saves = [];
+  await trang(page, (path, request) => {
+    if (path.endsWith('/me')) return loggedIn ? { json: me } : { status: 401 };
+    if (path === 'auth/khach-hang/ho-so') {
+      expect(request.method()).toBe('PUT');
+      saves.push(request.postDataJSON());
+      loggedIn = false;
+      return { status: 204 };
+    }
+  });
+  await page.goto('/ho-so');
+  const form = page.locator('.ho-so-khach');
+  await expect(form.locator('[name=hoTen]')).toHaveValue(me.hoTen);
+  await expect(page.locator('.profile-username')).toContainText(me.tenDangNhap);
+  for (const width of [1440, 768, 390]) {
+    await page.setViewportSize({ width, height: 900 });
+    expect(await page.evaluate(() => globalThis.document.documentElement.scrollWidth <= globalThis.innerWidth)).toBe(true);
+    await expect(page.getByRole('button', { name: 'Lưu thay đổi' })).toBeVisible();
+    await page.screenshot({ path: testInfo.outputPath('profile-' + width + '.png'), fullPage: true });
+  }
+  await form.locator('[name=hoTen]').fill('Khách QA đã cập nhật');
+  await form.locator('[name=matKhau]').fill('CineMax@123');
+  await page.getByRole('button', { name: 'Lưu thay đổi' }).click();
+  await expect(page.locator('[name=username]')).toBeVisible();
+  expect(saves).toEqual([{ maKhachHang: 19, hoTen: 'Khách QA đã cập nhật', dienThoai: me.dienThoai, email: me.email, matKhau: 'CineMax@123' }]);
+});
+
 test('hồ sơ thành viên dùng đúng phiên, đổi email đòi mã và dữ liệu riêng được xóa khi đăng xuất', async ({ page }) => {
   const me = { maKhachHang: 19, tenDangNhap: 'kh.qa', hoTen: 'Khách QA', dienThoai: '0902345678', email:'old@example.test' };
   const calls = [];
@@ -192,6 +297,30 @@ const hold = {
   donDichVu:{ maDonHang:2, tongTien:23000, trangThai:'Chờ thanh toán', danhSachMon:[{ maSanPham:5, soLuong:1, tenMon:'Trà', donGia:23000 }] },
 };
 
+test('giỏ hàng hiển thị tiền vàng, thẻ phiếu và thao tác không tràn trên desktop/tablet/mobile', async ({ page }, testInfo) => {
+  await trang(page, path => {
+    if (path.endsWith('/me')) return { json: { maKhachHang: 2, hoTen: 'Khách QA' } };
+    if (path.endsWith('/dang-giu')) return { json: [7] };
+    if (path.endsWith('/7')) return { json: { ...hold, tongThanhToan: 443000, tenPhim: 'Bí Kíp Luyện Cướp: Hành Trình Khám Phá Những Miền Đất Chưa Từng Được Biết Đến',
+      danhSachVe: Array.from({ length: 6 }, (_, index) => ({ ...hold.danhSachVe[0], maVe: 20 + index, maGheHienThi: 'B' + (index + 1) })),
+    } };
+  });
+  await page.goto('/gio-hang');
+  await expect(page.locator('.cart-seat')).toHaveCount(6);
+  await expect(page.locator('.cart-food')).toContainText('1 × Trà');
+  await expect(page.locator('.cart-ticket-total > strong')).toContainText('443.000');
+  const yellow = await page.locator('.main-nav .quick-trigger').evaluate(node => globalThis.getComputedStyle(node).backgroundColor);
+  await expect(page.locator('.cart-ticket-total > strong')).toHaveCSS('color', yellow);
+  for (const width of [1440, 768, 390]) {
+    await page.setViewportSize({ width, height: 900 });
+    expect(await page.evaluate(() => globalThis.document.documentElement.scrollWidth <= globalThis.innerWidth)).toBe(true);
+    await expect(page.getByRole('button', { name: 'Tiếp tục thanh toán', exact: true })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Kiểm tra trạng thái', exact: true })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Hủy giữ chỗ', exact: true })).toBeVisible();
+    await page.screenshot({ path: testInfo.outputPath('cart-' + width + '.png'), fullPage: true });
+  }
+});
+
 test('tải lại giỏ nhiều phiếu, tiếp tục đúng hóa đơn và món, không lập lại hay gia hạn', async ({ page }) => {
   const writes = [];
   const errors = await trang(page, (path, req) => {
@@ -212,9 +341,9 @@ test('tải lại giỏ nhiều phiếu, tiếp tục đúng hóa đơn và món
   await expect(cards.last().getByRole('button', {name:'Kiểm tra trạng thái'})).toBeVisible();
   await cards.first().getByText('Tiếp tục thanh toán').click();
   await expect(page.locator('#step3-invoice')).toHaveText('HD-17');
-  await expect(page.locator('.checkout-details')).toContainText('B5');
-  await expect(page.locator('.checkout-details')).toContainText('Trà');
-  await expect(page.locator('.summary-card .total-price')).toContainText('93.000');
+  await expect(page.locator('.checkout-seats')).toContainText('B5');
+  await expect(page.locator('.checkout-food')).toContainText('Trà');
+  await expect(page.locator('.checkout-ticket .total-price')).toContainText('93.000');
   await expect(page.locator('#countdown')).toHaveText(/^03:/);
   await expect(page.locator('#booking-submit')).toBeEnabled();
   expect(writes).toEqual([]);
@@ -364,7 +493,7 @@ test('tải lại phiếu chờ đối soát không mở sửa ghế, thêm món
   await page.reload();
   await expect(page.locator('#payment-status')).toContainText('Không thanh toán thêm');
   await expect(page.locator('#payment-cancel-btn, #booking-submit:visible, #payment-demo-confirm')).toHaveCount(0);
-  await expect(page.locator('#booking-payment')).toBeDisabled();
+  for (const radio of await page.locator('#booking-payment input').all()) await expect(radio).toBeDisabled();
   await page.locator('#check-receipt').click();
   await expect(page.getByRole('alert')).toContainText('Chưa có vé đã xuất');
   await page.goto('/dat-ve/3');

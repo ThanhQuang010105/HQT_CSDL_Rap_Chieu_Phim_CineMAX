@@ -2,10 +2,13 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { LoginDialog, useSession } from '../features/auth/Session';
 import { useBooking } from '../features/booking/BookingState';
+import { useToast } from '../components/ui/Toast';
+import './customerHeader.css';
 
 export default function CustomerLayout() {
   const [loginOpen, setLoginOpen] = useState(false);
   const [error, setError] = useState('');
+  const notify = useToast();
   const { member, signOut } = useSession();
   const { booking } = useBooking();
   const navigate = useNavigate();
@@ -65,8 +68,16 @@ export default function CustomerLayout() {
             : <button className="account-signin" onClick={() => { closeMenu(); setLoginOpen(true); }}>Đăng nhập tài khoản</button>}
         </div>
       </details></div>
-    </div></header>
-    {bookingPages.test(location.pathname) && <nav className="stepper-bar visible" aria-label="Tiến độ đặt vé">
+    </div>
+      <nav className="header-cinema-nav" aria-label="Rạp và lịch chiếu">
+        {['Chọn rạp', 'Lịch chiếu'].map(label => <button key={label} type="button" className="header-cinema-button"
+          onClick={() => notify('Chức năng ' + label.toLowerCase() + ' sẽ được cập nhật sau.')}>
+          <svg className="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.7"/></svg>
+          {label}
+        </button>)}
+      </nav>
+    </header>
+    {bookingPages.test(location.pathname) && !/^\/(thanh-toan|ve)\//.test(location.pathname) && <nav className="stepper-bar visible" aria-label="Tiến độ đặt vé">
       {['Chọn ghế', 'Bắp nước', 'Thanh toán', 'Nhận vé'].map((name, index) => <React.Fragment key={name}>
         {index > 0 && <span className="step-divider" />}
         <span className={'step-item' + (index === step ? ' active' : '')} aria-current={index === step ? 'step' : undefined}><span className="step-num">{index + 1}</span>{name}</span>

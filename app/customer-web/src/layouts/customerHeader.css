@@ -1,0 +1,70 @@
+/* Match the cinema reference proportions while retaining the shared page width. */
+header.masthead { position: sticky; top: 0; z-index: 20; background: #0f172a; border-bottom: 0; color: #f8fafc; }
+html { scroll-padding-top: 138px; }
+.header-cinema-nav { display: flex; align-items: center; gap: 32px; max-width: 1240px; margin: auto; padding: 0 24px; position: relative; min-height: 48px; }
+.header-cinema-nav::before { content: ''; position: absolute; top: 0; left: 24px; right: 24px; height: 1px; background: #ffffff14; }
+.header-cinema-button { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 4px 0; border: 0; border-radius: 4px; background: transparent; color: #f1f3fa; font: 400 16px/1.5 var(--font-body); transition: color 150ms ease; }
+.header-cinema-button .ico { width: 18px; height: 21px; }
+.header-cinema-button:hover,.header-cinema-button:focus-visible { color: var(--brand-yellow); }
+.masthead .header-search { border-color: #fff; }
+.masthead .account-trigger { color: #f1f3fa; }
+.masthead .mast-inner {
+  display: grid;
+  grid-template-columns: minmax(240px, 1fr) auto minmax(24px, .5fr) minmax(210px, 280px) minmax(140px, 222px);
+  gap: 24px;
+  min-height: 72px;
+  padding-block: 10px;
+  align-items: center;
+}
+.masthead .wordmark { grid-column: 1; grid-row: 1; margin: 0; min-width: 0; }
+.masthead .wordmark .brand-logo { width: 136px; height: auto; max-width: 100%; }
+.masthead .main-nav { grid-column: 2; grid-row: 1; order: initial; width: auto; flex-wrap: nowrap; gap: 10px; }
+.masthead .main-nav .header-booking-action { justify-content: center; min-height: 38px; padding: 7px 10px; gap: 7px; font-size: 13px; letter-spacing: .025em; }
+.masthead .main-nav .quick-trigger { min-width: 120px; }
+.masthead .main-nav .snack-trigger { min-width: 130px; }
+.masthead .main-nav .header-booking-action .ico { width: 18px; height: 21px; }
+.masthead .header-search { grid-column: 4; grid-row: 1; width: 100%; min-width: 0; margin: 0; }
+.masthead .header-search input { min-height: 36px; padding-left: 18px; font: 400 14px/1.5 var(--font-body); }
+.masthead .header-search input::placeholder { color: #8d98b1; }
+.masthead .header-search button { width: 42px; height: 36px; }
+.masthead .header-search button .ico { width: 18px; height: 18px; }
+.masthead .header-account { grid-column: 5; grid-row: 1; min-width: 0; }
+.masthead .account-menu { z-index: 1; }
+.masthead .account-trigger { max-width: 100%; min-height: 40px; padding: 0; gap: 8px; font: 400 15px/1.5 var(--font-body); }
+.masthead .account-trigger > .ico:first-child { width: 22px; height: 22px; }
+.masthead .account-chevron { width: 13px; height: 13px; }
+.masthead #user-guest-view,.masthead #user-logged-view { min-width: 0; }
+.masthead #user-name-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@media(max-width:1100px) {
+  .masthead .mast-inner { grid-template-columns: minmax(130px, 1fr) auto minmax(180px, 240px) minmax(130px, 180px); gap: 16px; }
+  .masthead .main-nav .header-booking-action { padding-inline: 10px; font-size: 13px; gap: 7px; }
+  .masthead .main-nav .quick-trigger,.masthead .main-nav .snack-trigger { min-width: 0; }
+  .masthead .header-search { grid-column: 3; }
+  .masthead .header-account { grid-column: 4; }
+  .masthead .account-trigger { font-size: 15px; }
+}
+@media(max-width:960px) {
+  html { scroll-padding-top: 202px; }
+  .masthead .mast-inner { grid-template-columns: minmax(0, 1fr) auto; min-height: 0; gap: 14px 24px; padding-block: 18px; }
+  .masthead .header-account { grid-column: 2; grid-row: 1; max-width: 220px; }
+  .masthead .main-nav { grid-column: 1; grid-row: 2; }
+  .masthead .header-search { grid-column: 2; grid-row: 2; width: 260px; }
+}
+@media(max-width:640px) {
+  html { scroll-padding-top: 254px; }
+  .header-cinema-nav { padding-inline: 14px; gap: 28px; }
+  .header-cinema-nav::before { left: 14px; right: 14px; }
+  .header-cinema-button { font-size: 15px; }
+  .masthead .mast-inner { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 12px; padding: 16px 14px; }
+  .masthead .wordmark .brand-logo { width: 144px; }
+  .masthead .header-account { width: 100%; max-width: none; }
+  .masthead .account-trigger { justify-content: flex-end; min-height: 36px; gap: 7px; font-size: 15px; }
+  .masthead .account-trigger > .ico:first-child { width: 25px; height: 25px; }
+  .masthead .account-chevron { width: 12px; height: 12px; }
+  .masthead .header-search { grid-column: 1 / -1; grid-row: 2; width: 100%; }
+  .masthead .header-search input { min-height: 44px; padding-left: 16px; font-size: 15px; }
+  .masthead .header-search button { height: 44px; }
+  .masthead .main-nav { grid-column: 1 / -1; grid-row: 3; width: 100%; gap: 10px; }
+  .masthead .main-nav .header-booking-action { flex: 1; min-width: 0; min-height: 46px; padding: 8px 10px; gap: 7px; font-size: 14px; }
+  .masthead .main-nav .header-booking-action .ico { width: 21px; height: 23px; }
+}

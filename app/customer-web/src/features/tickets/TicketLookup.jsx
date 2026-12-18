@@ -9,6 +9,8 @@ import { docMaPhieu } from '../../utils/maPhieu';
 import { useBooking } from '../booking/BookingState';
 import HeldTicket, { isHeld } from '../booking/HeldTicket';
 import LateRefunds from '../refunds/LateRefunds';
+import TicketHistoryCard from './TicketHistoryCard';
+import './ticketHistory.css';
 
 export function GuestLookup() {
   const { member } = useSession();
@@ -102,21 +104,29 @@ export function TicketHistory() {
   const text = search.trim().toLocaleLowerCase('vi').replace(/^dv-/, 'pd-');
   const matching = (history ?? []).filter(row => [row.tenPhim, 'PD-' + row.maDatVe, 'HD-' + row.maHoaDon]
     .join(' ').toLocaleLowerCase('vi').includes(text));
-  return <section id="view-mytickets" className="view-panel active">
+  return <section id="view-mytickets" className="view-panel active history-page">
     <h1>Vé của tôi</h1>
+    <p className="history-description">Xem lại vé đã mua và thông tin giao dịch của bạn.</p>
     {member === undefined ? <p role="status">Đang kiểm tra phiên…</p>
       : !member ? <p>Đăng nhập tài khoản để xem vé đã mua. <Link to="/tra-cuu-ve">Tra cứu vé vãng lai</Link></p>
-      : <div className="surface"><label className="field">Tìm vé<input id="mytickets-search" type="search" value={search}
-        placeholder="Tìm theo phim, mã hóa đơn hoặc mã phiếu" onChange={e => setSearch(e.target.value)} /></label>
-        {error ? <p role="alert">{error} <button className="btn-action btn-ghost" onClick={() => { setError(''); setRetry(n => n + 1); }}>Thử lại</button></p>
-          : !history ? <p role="status">Đang tải vé…</p>
-          : <div id="live-issued-bookings" className="product-list">
-            {!matching.length ? <p>Chưa có vé Online phù hợp.</p> : matching.map(row =>
-              <Link key={row.maDatVe} className="btn-action btn-ghost" to={'/ve/' + row.maDatVe} state={{ back: '/ve-cua-toi' }}>
-                {row.tenPhim} · HD-{row.maHoaDon} · PD-{row.maDatVe}
-              </Link>)}
+      : <><div className="history-toolbar"><label className="field">Tìm vé<span className="history-search">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" /><path d="m16 16 5 5" /></svg>
+          <input id="mytickets-search" type="search" value={search}
+            placeholder="Tìm theo phim, mã hóa đơn hoặc mã phiếu" onChange={e => setSearch(e.target.value)} /></span></label>
+          {history && !error && <span className="history-results-count" role="status">{search.trim() ? matching.length + ' / ' + history.length : history.length} phiếu</span>}
+        </div>
+        {error ? <p role="alert" className="history-error">{error} <button className="btn-action btn-ghost" onClick={() => { setError(''); setRetry(n => n + 1); }}>Thử lại</button></p>
+          : !history ? <div className="history-loading" role="status" aria-label="Đang tải vé" aria-busy="true"><span /><span /><span /><span className="sr-only">Đang tải vé…</span></div>
+          : <div id="live-issued-bookings">
+            {!matching.length ? <div className="history-empty">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" aria-hidden="true"><path d="M3 5h18v5a2 2 0 0 0 0 4v5H3v-5a2 2 0 0 0 0-4V5zM15 5v14" /></svg>
+              <h2>{history.length ? 'Không tìm thấy vé phù hợp' : 'Bạn chưa có vé nào'}</h2>
+              <p>{history.length ? 'Thử tìm bằng tên phim, mã hóa đơn hoặc mã phiếu khác.' : 'Khám phá phim và chọn suất chiếu để bắt đầu.'}</p>
+              {history.length ? <button className="btn-action btn-ghost" onClick={() => setSearch('')}>Xóa tìm kiếm</button>
+                : <Link className="btn-action btn-primary cinema-cta" to="/">Khám phá phim</Link>}
+            </div> : matching.map(row => <TicketHistoryCard key={row.maDatVe} row={row} />)}
           </div>}
-      </div>}
+      </>}
     {member && <LateRefunds key={member.maKhachHang} member />}
   </section>;
 }
