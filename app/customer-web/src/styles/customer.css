@@ -82,7 +82,8 @@ footer{padding:20px max(24px,calc((100vw - 1192px)/2));border-top:1px solid var(
 .main-nav{flex:none;gap:10px;align-items:center}
 .main-nav .header-booking-action{min-height:44px;padding:8px 12px;gap:8px;border-radius:5px;font:400 14px/1.25 var(--font-heading);letter-spacing:.045em;text-transform:uppercase}
 .main-nav .header-booking-action .ico{width:22px;height:22px;stroke-width:1.4}
-.main-nav .quick-trigger{background:#f9ed32;color:#191a26;border-color:#f9ed32}
+:root{--brand-yellow:#f9ed32;--booking-panel-radius:6px;--booking-panel-padding:clamp(20px,2vw,30px);--booking-panel-gap:30px}
+.main-nav .quick-trigger{background:var(--brand-yellow);color:#191a26;border-color:var(--brand-yellow)}
 .main-nav .quick-trigger:hover{background:#fff57b;border-color:#fff57b}
 .main-nav .snack-trigger,.main-nav .snack-trigger.active{background:#64349a;border-color:#64349a;color:#fff}
 .main-nav .snack-trigger:hover{background:#7846b0;border-color:#7846b0;color:#fff}
@@ -575,4 +576,32 @@ dialog.dialog-shell.trailer-dialog[open]{width:min(calc(100% - 32px),960px)}
 .customer-toast-icon{display:grid;place-items:center;flex:none;width:21px;height:21px;border:1.5px solid #f9ed32;border-radius:50%;color:#f9ed32;font:600 14px/1 var(--font-body);margin-top:2px}
 .customer-toast button{display:grid;place-items:center;flex:none;width:28px;height:28px;padding:4px;margin:-3px -4px -3px 0;border:0;border-radius:4px;background:none;color:var(--text-muted)}
 .customer-toast button:hover{background:#ffffff12;color:#fff}
+.customer-toast[data-tone=success]{border-left-color:var(--success-text,#b7efd0)}
+.customer-toast[data-tone=success] .customer-toast-icon{color:var(--success-text,#b7efd0);border-color:var(--success-text,#b7efd0)}
 @media(max-width:680px){.customer-toast{top:16px;right:16px}}
+
+/* Shared cinematic CTA sweep, matching the NovaCinema reference. */
+:is(.main-nav .header-booking-action,.film-actions .btn-primary,.movie-view-more .btn-action,.quick-booking-submit,.booking-dock-checkout .btn-primary,.cinema-cta){
+  --cta-background:#f9ed32;
+  --cta-gradient:linear-gradient(to right,#6d28d9,#2563eb);
+  background-image:var(--cta-gradient);
+  background-repeat:no-repeat;
+  background-position:left center;
+  background-size:0% 100%;
+  transition:background-size .8s ease-in-out,color .8s ease-in-out;
+}
+.main-nav .snack-trigger,.quick-booking .quick-booking-submit{--cta-background:#64349a}
+.main-nav .snack-trigger{--cta-gradient:linear-gradient(to right,#ff7900,#ffb900)}
+.movie-view-more .btn-action{--cta-background:transparent;--cta-gradient:linear-gradient(to right,#ff7900,#ffbf00)}
+:is(.main-nav .header-booking-action,.film-actions .btn-primary,.movie-view-more .btn-action,.quick-booking-submit,.booking-dock-checkout .btn-primary,.cinema-cta):not(:disabled):is(:hover,:focus-visible){
+  background-color:var(--cta-background);
+  background-image:var(--cta-gradient);
+  background-repeat:no-repeat;
+  background-position:left center;
+  background-size:100% 100%;
+  color:#fff;
+}
+.trailer-link{
+  transition:color .8s ease-in-out;
+}
+.trailer-link:is(:hover,:focus-visible){color:#f9ed32}

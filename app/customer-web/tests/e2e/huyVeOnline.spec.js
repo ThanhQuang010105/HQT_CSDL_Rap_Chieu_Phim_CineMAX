@@ -28,9 +28,8 @@ if (/^cinemax-ci-[a-z0-9-]+$/.test(process.env.COMPOSE_PROJECT_NAME ?? '')) {
       if (!member) await post(path+'/khach-vang-lai',{hoTenKhachVangLai:'QA Web F5',dienThoaiKhachVangLai:phone},'PUT');
       await post(path+'/dich-vu',{danhSachMon:[{maSanPham:product,soLuong:1}],yeuCauDangNhap:member});
       await page.goto('/thanh-toan/' + id);
-      await page.locator('#booking-payment').selectOption('momo');
+      await page.locator('#booking-payment').getByRole('radio', { name: 'Thanh toán qua Ví MoMo' }).check();
       await page.locator('#booking-submit').click();
-      await page.locator('#payment-demo-confirm').click();
       await expect(page.locator('#issued-invoice')).toHaveText('HD-' + phieuDat.maHoaDon);
       async function lookup() {
         await page.goto('/');
@@ -65,7 +64,7 @@ if (/^cinemax-ci-[a-z0-9-]+$/.test(process.env.COMPOSE_PROJECT_NAME ?? '')) {
       await expect(page.locator('#live-cancel-open')).toBeHidden();
       await expect(page.locator('#print-issued-ticket')).toBeHidden();
       await expect(page.locator('#ticket-pickup')).toBeVisible();
-      await expect(page.locator('#issued-ticket-status')).toContainText('TẤT CẢ VÉ ĐÃ HỦY');
+      await expect(page.locator('#issued-ticket-status')).toHaveText('Tất cả vé đã hủy');
     });
   }
 }

@@ -15,7 +15,7 @@ const titles = {
 export function LoginPage() {
   const { member } = useSession();
   const navigate = useNavigate();
-  if (member) return <Navigate to="/ho-so" replace />;
+  if (member) return <Navigate to="/" replace />;
   return <section className="view-panel active"><LoginDialog onClose={followingLink => { if (!followingLink) navigate('/', { replace: true }); }} /></section>;
 }
 
@@ -24,7 +24,7 @@ export function AccountPage({ mode }) {
   const privatePage = mode === 'ho-so' || mode === 'doi-mat-khau';
   if (member === undefined) return <p role="status">Đang kiểm tra phiên đăng nhập…</p>;
   if (privatePage && !member) return <Navigate to="/dang-nhap" replace />;
-  if (!privatePage && member) return <Navigate to="/ho-so" replace />;
+  if (!privatePage && member) return <Navigate to="/" replace />;
   return <AccountForm key={member?.maKhachHang ?? 'guest'} mode={mode} member={member} />;
 }
 
@@ -88,23 +88,26 @@ function AccountForm({ mode, member }) {
     finally { setBusy(false); }
   }
 
-  return <section className="view-panel active account-page">
+  return <section className={'view-panel active account-page' + (edit ? ' customer-profile-page' : '')}>
     <h1>{titles[mode]}</h1>
+    {edit && <p className="profile-description">Quản lý thông tin cá nhân và thông tin liên hệ nhận vé của bạn.</p>}
     <form className="surface ho-so-khach" ref={form} onSubmit={submit}>
-      <fieldset disabled={busy}>
+      {edit && <div className="profile-form-heading"><div><h2>Thông tin cá nhân</h2><p>Thông tin này được sử dụng khi bạn đặt vé tại CineMax.</p></div>
+        {member.tenDangNhap && <div className="profile-username"><span>Tên đăng nhập</span><strong>{member.tenDangNhap}</strong></div>}</div>}
+      <fieldset disabled={busy} className={edit ? 'profile-fields' : undefined}>
         {register && <label className="field">Tên đăng nhập<input name="tenDangNhap" autoComplete="username" maxLength="50" required /></label>}
         {(register || edit) && <>
           <label className="field">Họ tên<input name="hoTen" autoComplete="name" maxLength="100" defaultValue={member?.hoTen} required /></label>
           <label className="field">Số điện thoại<input type="tel" name="dienThoai" autoComplete="tel" pattern="0[0-9]{9}" maxLength="10" defaultValue={member?.dienThoai} required /></label>
         </>}
-        {!password && <label className="field">Email<input type="email" name="email" autoComplete="email" maxLength="100" required value={email}
+        {!password && <label className={'field' + (edit ? ' profile-wide' : '')}>Email<input type="email" name="email" autoComplete="email" maxLength="100" required value={email}
           onChange={e => { setEmail(e.target.value); setNow(Date.now()); setMessage(''); }} /></label>}
         {needOtp && <div className="otp-group">
           <button className="btn-action btn-ghost" type="button" onClick={send} disabled={seconds > 0}>{seconds > 0 ? 'Gửi lại sau ' + seconds + ' giây' : 'Gửi mã qua email'}</button>
           <label className="field">Mã xác minh · 5 phút<input key={key} inputMode="numeric" autoComplete="one-time-code" name="otp" pattern="[0-9]{6}" maxLength="6" required /></label>
         </div>}
         {register && <label className="field">Liên kết phiếu vãng lai đã thanh toán (tùy chọn)<input name="maDatVe" placeholder="PD-123 trên trình duyệt này" maxLength="20" /></label>}
-        {member && <label className="field">Mật khẩu hiện tại<input type="password" name={edit ? 'matKhau' : 'matKhauCu'} autoComplete="current-password" maxLength="100" required /></label>}
+        {member && <label className={'field' + (edit ? ' profile-wide' : '')}>Mật khẩu hiện tại<input type="password" name={edit ? 'matKhau' : 'matKhauCu'} autoComplete="current-password" maxLength="100" required /></label>}
         {!edit && <>
           <label className="field">Mật khẩu mới · 8 đến 100 ký tự<input type="password" name={register ? 'matKhau' : 'matKhauMoi'} autoComplete="new-password" minLength="8" maxLength="100" required /></label>
           <label className="field">Nhập lại mật khẩu mới<input type="password" name="xacNhan" autoComplete="new-password" maxLength="100" required /></label>
@@ -113,8 +116,8 @@ function AccountForm({ mode, member }) {
       {member && <small>Sau khi lưu, bạn cần đăng nhập lại trên các thiết bị.</small>}
       <p role="status">{message}</p>
       <div className="dialog-actions">
-        <Link className="btn-action btn-ghost" to={edit ? '/doi-mat-khau' : password ? '/ho-so' : '/dang-nhap'}>{edit ? 'Đổi mật khẩu' : password ? 'Quay lại hồ sơ' : 'Đăng nhập'}</Link>
-        <button className="btn-action btn-primary" disabled={busy}>{register ? 'Tạo tài khoản' : 'Lưu thay đổi'}</button>
+        <Link className={'btn-action ' + (edit ? 'cinema-cta profile-secondary' : 'btn-ghost')} to={edit ? '/doi-mat-khau' : password ? '/ho-so' : '/dang-nhap'}>{edit ? 'Đổi mật khẩu' : password ? 'Quay lại hồ sơ' : 'Đăng nhập'}</Link>
+        <button className={'btn-action btn-primary' + (edit ? ' cinema-cta' : '')} disabled={busy}>{busy && edit ? 'Đang lưu…' : register ? 'Tạo tài khoản' : 'Lưu thay đổi'}</button>
       </div>
     </form>
   </section>;
