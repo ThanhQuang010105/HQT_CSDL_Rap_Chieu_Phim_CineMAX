@@ -221,6 +221,79 @@ test('tải lại giỏ nhiều phiếu, tiếp tục đúng hóa đơn và món
   expect(errors).toEqual([]);
 });
 
+test('giỏ mở 9 phút rồi tiếp tục phiếu khác chỉ còn 1 phút theo máy chủ', async ({ page }) => {
+  await page.clock.install({ time: new Date('2030-10-01T09:50:00+07:00') });
+  let seconds = 600;
+  const reads = [];
+  const errors = await trang(page, (path, request) => {
+    if (path.endsWith('/me')) return { json: { maKhachHang: 2, hoTen: 'QA' } };
+    if (path.endsWith('/dang-giu')) return { json: [7, 9] };
+    if (path === 'datve/phieu/9') return { json: { ...hold, maDatVe: 9, maHoaDon: 19, soGiayConLai: 600 } };
+    if (path === 'datve/phieu/7') {
+      reads.push([request.method(), new URL(request.url()).searchParams.get('yeuCauDangNhap')]);
+      return { json: { ...hold, soGiayConLai: seconds } };
+    }
+  });
+  await page.evaluate(() => sessionStorage.setItem('cinemax.booking.reference',
+    JSON.stringify({ id: 9, owner: 2, deadline: Date.now() + 600000 })));
+  await page.goto('/gio-hang');
+  const card = page.locator('#other-holds article').filter({ hasText: 'PD-7' });
+  await expect(card).toBeVisible();
+  await page.clock.fastForward(9 * 60_000);
+  seconds = 60;
+  await card.getByRole('button', { name: 'Tiếp tục thanh toán' }).click();
+  await expect(page.locator('#step3-invoice')).toHaveText('HD-17');
+  await expect(page.locator('#countdown')).toHaveText(/^(01:00|00:5[5-9])$/);
+  expect(reads).toEqual([['GET', 'true'], ['GET', 'true']]);
+  expect(errors).toEqual([]);
+});
+
+for (const [label, change, message] of [
+  ['hết thời gian giữ ghế', { soGiayConLai: 0 }, 'Giỏ hàng đang trống.'],
+  ['đang chờ đối soát', { choDoiSoat: true }, 'Không thanh toán thêm'],
+]) {
+  test('giỏ chặn tiếp tục và tải lại khi phiếu ' + label, async ({ page }) => {
+    let current = hold;
+    const errors = await trang(page, path => {
+      if (path.endsWith('/me')) return { json: { maKhachHang: 2, hoTen: 'QA' } };
+      if (path.endsWith('/dang-giu')) return { json: [7] };
+      if (path === 'datve/phieu/7') return { json: current };
+    });
+    await page.goto('/gio-hang');
+    const resume = page.getByRole('button', { name: 'Tiếp tục thanh toán' });
+    await expect(resume).toBeVisible();
+    current = { ...hold, ...change };
+    await resume.click();
+    await expect(page.getByText(message)).toBeVisible();
+    await expect(resume).toHaveCount(0);
+    await expect(page).toHaveURL(/\/gio-hang$/);
+    expect(errors).toEqual([]);
+  });
+}
+
+test('giỏ không dùng phiếu cũ nếu đọc lại lỗi hoặc sai chủ phiếu, cho phép thử lại', async ({ page }) => {
+  let response = { json: hold };
+  const errors = await trang(page, path => {
+    if (path.endsWith('/me')) return { json: { maKhachHang: 2, hoTen: 'QA' } };
+    if (path.endsWith('/dang-giu')) return { json: [7] };
+    if (path === 'datve/phieu/7') return response;
+  });
+  await page.goto('/gio-hang');
+  const resume = page.getByRole('button', { name: 'Tiếp tục thanh toán' });
+  await expect(resume).toBeVisible();
+  response = { status: 503, json: { message: 'Không thể tải phiếu.' } };
+  await resume.click();
+  await expect(page.getByRole('alert')).toContainText('Không thể tải phiếu.');
+  response = { json: { ...hold, maKhachHang: 3 } };
+  await resume.click();
+  await expect(page.getByRole('alert')).toContainText('không khớp');
+  await expect(page).toHaveURL(/\/gio-hang$/);
+  response = { json: hold };
+  await resume.click();
+  await expect(page.locator('#step3-invoice')).toHaveText('HD-17');
+  expect(errors).toEqual([]);
+});
+
 test('tra phiếu trả tại quầy, đối soát và hủy dùng trạng thái mới của đúng phiên', async ({ page }) => {
   let current = hold;
   let cancel = 0;

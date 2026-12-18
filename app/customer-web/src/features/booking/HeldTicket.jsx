@@ -1,5 +1,6 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { docChiTietPhieuDat } from '../../api/datVe';
 import { dinhDangTien, dinhDangNgayGio } from '../../utils/datVeHelpers';
 import { useBooking } from './BookingState';
 import Dialog from '../../components/ui/Dialog';
@@ -21,10 +22,41 @@ export default function HeldTicket({ row, owner, reload }) {
   const [error, setError] = useState('');
   const navigate = useNavigate();
   const id = row.maDatVe;
+  const resumeRequest = useRef(null);
   useEffect(() => {
     const timer = setTimeout(reload, row.soGiayConLai * 1000 + 250);
-    return () => clearTimeout(timer);
+    return () => {
+      clearTimeout(timer);
+      resumeRequest.current?.abort();
+    };
   }, [row, reload]);
+
+  async function resume() {
+    if (busy || owner === null || row.choDoiSoat) return;
+    const request = new AbortController();
+    resumeRequest.current = request;
+    setBusy(true);
+    setError('');
+    try {
+      await runExclusive(async () => {
+        // Số giây trên thẻ được tính khi tải giỏ, có thể đã cũ khi khách chọn phiếu.
+        const fresh = await docChiTietPhieuDat(id, request.signal, true);
+        if (request.signal.aborted) return;
+        if (fresh?.maDatVe !== id || fresh.maKhachHang !== owner) {
+          throw new Error('Chi tiết không khớp phiếu của bạn. Vui lòng kiểm tra lại.');
+        }
+        if (!isHeld(fresh) || fresh.choDoiSoat) {
+          reload();
+          return;
+        }
+        if (put(fresh, owner, { newHold: true })) navigate('/thanh-toan/' + id);
+      });
+    } catch (failure) {
+      if (!request.signal.aborted) setError(failure.message);
+    } finally {
+      if (!request.signal.aborted) setBusy(false);
+    }
+  }
 
   async function cancel() {
     if (busy || row.choDoiSoat) return;
@@ -49,7 +81,7 @@ export default function HeldTicket({ row, owner, reload }) {
     {error && <p role="alert" className="field-error">{error}</p>}
     <div className="dialog-actions">
       {owner !== null && !row.choDoiSoat && <button type="button" className="btn-action btn-primary" disabled={busy}
-        onClick={() => { if (put(row, owner, { newHold: true })) navigate('/thanh-toan/' + id); }}>Tiếp tục thanh toán</button>}
+        onClick={resume}>Tiếp tục thanh toán</button>}
       <button className="btn-action btn-ghost" type="button" disabled={busy} onClick={reload}>Kiểm tra trạng thái</button>
       {!row.choDoiSoat && <button type="button" disabled={busy} className="btn-action btn-ghost" onClick={() => setAsk(true)}>Hủy giữ chỗ</button>}
     </div>
