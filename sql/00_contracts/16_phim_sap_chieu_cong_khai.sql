@@ -20,6 +20,6 @@ BEGIN
         AND p.NgayCongBo<=@Nay AND p.NgayKhoiChieu>CONVERT(DATE,@Nay)
     ORDER BY p.NgayKhoiChieu,p.TenPhim,p.MaPhim
     FOR JSON PATH);
-    SELECT @Json;
+    SELECT COALESCE(@Json, N'[]');
 END;
 GO

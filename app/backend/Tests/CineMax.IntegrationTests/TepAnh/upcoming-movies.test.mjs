@@ -20,3 +20,16 @@ test('API công khai trả hồ sơ phim sắp chiếu và không lộ dữ li�
     assert.ok(!('urlPoster' in movie));
   }
 });
+
+test('API phim sắp chiếu trả 200 và mảng rỗng khi không có phim được công bố', async () => {
+  // runSql chỉ cho phép Compose dành riêng cho CI; khôi phục trạng thái sau kiểm thử.
+  const ids = runSql(`SET NOCOUNT ON;
+    SELECT COALESCE(STRING_AGG(CONVERT(VARCHAR(MAX),MaPhim),','),'') FROM dbo.PHIM
+    WHERE ChoPhepCongBo=1 AND NgayKhoiChieu>CONVERT(DATE,DATEADD(HOUR,7,SYSUTCDATETIME()));`);
+  try {
+    if (ids) runSql(`UPDATE dbo.PHIM SET ChoPhepCongBo=0 WHERE MaPhim IN (${ids});`);
+    assert.deepEqual(await readJson(await request('/api/phim/sap-chieu'), 200), []);
+  } finally {
+    if (ids) runSql(`UPDATE dbo.PHIM SET ChoPhepCongBo=1 WHERE MaPhim IN (${ids});`);
+  }
+});

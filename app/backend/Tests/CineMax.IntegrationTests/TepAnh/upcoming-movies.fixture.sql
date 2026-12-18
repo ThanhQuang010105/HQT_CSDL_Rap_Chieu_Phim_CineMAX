@@ -22,5 +22,10 @@ IF (SELECT COUNT(*) FROM OPENJSON(@Json) WITH(tenPhim NVARCHAR(200)) WHERE tenPh
     THROW 51000,'Upcoming movie visibility filter failed',1;
 IF NOT EXISTS(SELECT 1 FROM OPENJSON(@Json) WITH(tenPhim NVARCHAR(200)) WHERE tenPhim=@Tag+N' eligible')
     THROW 51000,'Published future movie without showtimes must be visible',1;
+UPDATE dbo.PHIM SET ChoPhepCongBo=0 WHERE ChoPhepCongBo=1;
+DELETE FROM @Rows;
+INSERT @Rows EXEC dbo.sp_DocPhimSapChieuCongKhai;
+IF (SELECT COUNT(*) FROM @Rows)<>1 OR ISNULL((SELECT MAX(Document) FROM @Rows),N'NULL')<>N'[]'
+    THROW 51000,'Empty upcoming catalog must return a JSON array instead of NULL',1;
 ROLLBACK TRANSACTION;
 SELECT 'UPCOMING_MOVIES_OK';

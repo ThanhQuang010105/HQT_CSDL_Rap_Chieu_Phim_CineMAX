@@ -22,7 +22,8 @@ public sealed class PhimCongKhaiController : ControllerBase
         await db.OpenAsync(ct);
         await using var reader = await command.ExecuteReaderAsync(ct);
         var json = new StringBuilder();
-        while (await reader.ReadAsync(ct)) json.Append(reader.GetString(0));
+        while (await reader.ReadAsync(ct))
+            if (!reader.IsDBNull(0)) json.Append(reader.GetString(0));
         return Content(json.Length > 0 ? json.ToString() : "[]", "application/json");
     }
 }
