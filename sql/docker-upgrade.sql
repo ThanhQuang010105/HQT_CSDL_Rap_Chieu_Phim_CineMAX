@@ -49,5 +49,10 @@ GO
 
 :r /sql/00_contracts/16_phim_sap_chieu_cong_khai.sql
 
+:r /sql/datve/15_tai_khoan_online.sql
+:r /sql/datve/16_tra_cuu_hoan_tre.sql
+:r /sql/datve/17_phieu_dang_giu.sql
+:r /sql/datve/18_danh_muc_khach.sql
+
 COMMIT TRANSACTION;
 GO

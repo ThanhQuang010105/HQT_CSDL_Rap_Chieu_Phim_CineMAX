@@ -135,6 +135,10 @@ export default function SelectSeats({ requestedShowId, embedded = false }) {
     finally { setBusy(false); setReleaseOpen(false); }
   }
 
+  if (booking?.phieu.choDoiSoat) return <section className="surface">
+    <p role="status">Cổng đã thu tiền. CineMax đang đối soát. Không thanh toán thêm.</p>
+    <Link className="btn-action btn-primary" to={'/thanh-toan/' + booking.phieu.maDatVe}>Kiểm tra trạng thái</Link>
+  </section>;
   return <section id="flow-step-1" ref={root} tabIndex={-1} className={'view-panel active booking-workflow' + (embedded ? ' is-embedded' : '')}>
     {!embedded && <Link className="booking-back" to={map?.maPhim ? '/phim/' + map.maPhim : '/'}>← Quay lại lịch chiếu</Link>}
     {error && <div role="alert" className="field-error">{error} {!map && <button onClick={() => { setError(''); retry(n => n + 1); }}>Thử lại</button>}</div>}
@@ -152,7 +156,7 @@ export default function SelectSeats({ requestedShowId, embedded = false }) {
         {expired && <p role="alert">Phiếu giữ ghế đã hết hạn. Vui lòng chọn lại ghế.</p>}
         {held && <div className="booking-seat-confirmed"><p>Đã giữ ghế {held.phieu.danhSachVe?.map(ticket => ticket.maGheHienThi).join(', ')}</p>
           <button className="btn-action btn-ghost" disabled={busy} onClick={() => setReleaseOpen(true)}>Chọn lại ghế</button></div>}
-        <p className="booking-ticket-note">Ghế được giữ ngay khi bấm chọn; bấm lại để trả ghế. Thời gian giữ {map.thoiGianGiuGhePhut ?? 10} phút bắt đầu từ ghế đầu tiên và không gia hạn khi thêm ghế. Tối đa {map.veToiDaMoiNgay ?? 6} vé/ngày.</p>
+        <p className="booking-ticket-note">Ghế được giữ ngay khi bấm chọn. Bấm lại để trả ghế. Thời gian giữ {map.thoiGianGiuGhePhut ?? 10} phút bắt đầu từ ghế đầu tiên và không gia hạn khi thêm ghế. Tối đa {map.veToiDaMoiNgay ?? 6} vé Online cho mỗi ngày chiếu.</p>
       </section>
       <div className="booking-concessions-anchor">
         <AddConcessions key={showId} booking={held} show={map} embedded

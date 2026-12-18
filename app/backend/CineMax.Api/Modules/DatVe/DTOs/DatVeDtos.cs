@@ -144,7 +144,8 @@ public sealed record ChiTietPhieuDatDto(
     DateTime ThoiGianKetThuc,
     IReadOnlyList<VeTrongPhieuDto> DanhSachVe,
     DonDichVuTrongPhieuDto? DonDichVu = null,
-    ThanhToanTrongPhieuDto? ThanhToan = null);
+    ThanhToanTrongPhieuDto? ThanhToan = null,
+    bool ChoDoiSoat = false);
 
 public sealed record KetQuaTaoPhieuDat(
     string MaKetQua,

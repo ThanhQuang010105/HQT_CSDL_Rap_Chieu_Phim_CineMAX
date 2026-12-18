@@ -274,7 +274,7 @@ test('khách vãng lai giữ ghế ở Bước 1 và chỉ đúng phiên tạo p
     body: { maSuatChieu: maSuatMo, danhSachMaGhe: [ghe] },
   });
   const guestCookies = giuNgayRes.headers.getSetCookie().map((value) => value.split(';', 1)[0]);
-  const guestHoldCookie = guestCookies.find((c) => c.startsWith('cinemax.kh.phieu='));
+  const guestHoldCookie = guestCookies.find((c) => /^cinemax\.kh\.phieu\.\d+=/.test(c));
   assert.ok(guestHoldCookie, 'Lập phiếu khách vãng lai phải cấp cookie phiên cinemax.kh.phieu');
 
   const giuNgay = await readJson(giuNgayRes, 200);

@@ -342,7 +342,10 @@ test('F5 · cổng đã hoàn nhưng mất xác nhận SQL, job bỏ qua giao d�
 const sqlSession = 'SET ANSI_NULLS ON; SET QUOTED_IDENTIFIER ON; SET NOCOUNT ON; SET XACT_ABORT ON; SET LOCK_TIMEOUT 5000;';
 
 function confirmSql(p, quote) {
-  const token = /cinemax\.kh\.phieu=\d+\.([\w-]+)/.exec(p.cookie)[1];
+  const id = p.booking.maDatVe;
+  const prefix = `cinemax.kh.phieu.${id}=${id}.`;
+  const token = p.cookie.split('; ').find(c => c.startsWith(prefix))?.slice(prefix.length);
+  assert.ok(token, 'Thiếu cookie của đúng phiếu vãng lai');
   const hash = createHash('sha256').update(token).digest('hex');
   assert.match(quote.maBaoGia,/^[a-f0-9]{64}$/i);
   return `DECLARE @ds quay.DanhSachMa;

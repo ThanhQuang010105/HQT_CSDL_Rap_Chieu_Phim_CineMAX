@@ -94,10 +94,24 @@ test('P1 TV4: Online đã thu nhưng chốt lỗi, chặn quầy và hủy, hế
   const room=Number(sql(`SELECT MaPhong FROM dbo.SUAT_CHIEU WHERE MaSuatChieu=${show};`));
   const old=sql(`SELECT TrangThai FROM dbo.PHONG_CHIEU WHERE MaPhong=${room};`);
   assert.notEqual(old,'Bảo trì');
+  const lookup = '/api/datve/hoan-tre/' + booking.maDatVe;
+  const prepare = auth => request(lookup + '/chuan-bi', { cookie: auth, body: { maYeuCau: body.maYeuCau } });
+  for (const auth of [undefined, member, cookie + 'invalid']) assert.equal((await prepare(auth)).status, 403);
+  const ready = await prepare(cookie);
+  assert.equal(ready.status, 204);
+  const header = ready.headers.getSetCookie().find(x => x.startsWith('cinemax.kh.hoan.'));
+  assert.match(header, /httponly/i);
+  assert.match(header, /max-age=2592000/i);
+  const proof = header.split(';')[0];
   try {
     sql(`UPDATE dbo.PHONG_CHIEU SET TrangThai=N'Bảo trì' WHERE MaPhong=${room};`);
     const res = await readJson(await pay(), 409);
     assert.equal(res.maKetQua, 'THU_LAI');
+    assert.equal(res.choDoiSoat, true);
+    assert.equal((await readJson(await request(path, { cookie }), 200)).choDoiSoat, true);
+    const lookupTicket = dienThoai => request(path + '/tra-cuu-ve', { cookie, body: { dienThoai } });
+    assert.equal((await lookupTicket('0931888118')).status, 403);
+    assert.equal((await readJson(await lookupTicket('0931888119'), 200)).choDoiSoat, true);
     assert.equal(sql(`SELECT COUNT(*) FROM dbo.THANH_TOAN WHERE MaHoaDon=${booking.maHoaDon};`), '0');
     assert.equal(charges(booking).length, 1);
     assert.equal(charges(booking)[0].DaXuLyXong, false);
@@ -141,6 +155,26 @@ test('P1 TV4: Online đã thu nhưng chốt lỗi, chặn quầy và hủy, hế
     const [receipt] = receipts;
     assert.equal(receipt.DaXuLyXong, true);
     assert.equal(receipt.KetQuaXuLy, 'DA_CHUYEN_HOAN');
+    const lookupWith = (auth, phone = '0931888119') => request(lookup, {
+      cookie: auth, body: { dienThoai: phone },
+    });
+    for (const auth of [undefined, cookie, proof + 'x', member + '; ' + proof])
+      assert.equal((await lookupWith(auth)).status, 403);
+    assert.equal((await lookupWith(proof, '0931888110')).status, 403);
+    const rows = await readJson(await lookupWith(proof), 200);
+    assert.equal(rows.length, 1);
+    assert.equal(rows[0].maGiaoDich, receipt.MaGiaoDich);
+    assert.equal(rows[0].soTienDaThu, order.tongThanhToan);
+    assert.equal(rows[0].trangThai, 'Chờ duyệt');
+    assert.equal(rows[0].thoiGianHoan, null);
+    const history = await readJson(await request('/api/datve/hoan-tre', { cookie: member }), 200);
+    assert.ok(!history.some(r => r.maDatVe === booking.maDatVe));
+    assert.equal(sql(`BEGIN TRANSACTION;
+      INSERT INTO dbo.HOAN_GIAO_DICH_TRE(MaGiaoDich,MaHoaDon,PhuongThuc,SoTienDaThu)
+      VALUES ('CI-${randomUUID()}',${booking.maHoaDon},N'QR',123);
+      EXEC datve.sp_TraCuuHoanTre @MaDatVe=${booking.maDatVe}, @MaHoaDon=${booking.maHoaDon},
+        @MaGiaoDich='${receipt.MaGiaoDich}', @DienThoai='0931888119';
+      ROLLBACK;`).split(/\r?\n/).length, 1);
     assert.match(receipt.MaGiaoDich, /^GD[0-9]{14}[a-f0-9]{12}$/i);
     // Phát lại sau khi job đã commit nhưng chưa kịp trả kết quả cũng không nhân đôi.
     assert.equal(sql(`DECLARE @k VARCHAR(32), @tt INT, @ngay DATETIME2(0);

@@ -11,7 +11,7 @@ function ProductImage({ item }) {
   </div>;
 }
 
-export default function ConcessionMenu({ state, remaining, onQuantity }) {
+export default function ConcessionMenu({ state, remaining, onQuantity, canAdd }) {
   const categories = [...new Set(state.menu.map(item => item.maCombo != null ? 'Combo bắp nước' : item.loaiSanPham || 'Sản phẩm khác'))];
   const groups = [...categories.filter(group => group === 'Combo bắp nước'), ...categories.filter(group => group !== 'Combo bắp nước')];
   return <div id="booking-menu" className="booking-concession-groups">
@@ -36,7 +36,7 @@ export default function ConcessionMenu({ state, remaining, onQuantity }) {
               <div className="quantity concession-quantity">
                 <button type="button" aria-label={'Bớt ' + item.ten} disabled={state.submitting || !quantity || !remaining} onClick={() => onQuantity(key, -1)}>−</button>
                 <output aria-label={'Số lượng ' + item.ten}>{quantity}</output>
-                <button type="button" aria-label={'Thêm ' + item.ten} disabled={state.submitting || quantity >= available || !remaining} onClick={() => onQuantity(key, 1)}>+</button>
+                <button type="button" aria-label={'Thêm ' + item.ten} disabled={state.submitting || quantity >= available || !remaining || canAdd?.get(key) === false} onClick={() => onQuantity(key, 1)}>+</button>
               </div>
             </div>
           </article>;

@@ -46,7 +46,7 @@ export function BookingProvider({ children }) {
     const draft = savedDraft();
     const sameOwner = draft?.owner === owner;
     const version = ++generation.current;
-    if (current.current?.owner !== owner) current.current = null;
+    if (current.current?.owner !== owner) { current.current = null; snackDraft.current = null; setRestoreError(''); }
     const update = () => {
       if (abort.signal.aborted || version !== generation.current) return;
       setBooking(current.current);
@@ -77,7 +77,7 @@ export function BookingProvider({ children }) {
     if (onlyEmpty && previous) return false;
     if (!newHold && previous?.phieu.maDatVe !== phieu.maDatVe) return false;
     generation.current++;
-    const next = snapshot(newHold ? phieu : { ...previous.phieu, ...phieu }, expectedOwner, newHold ? Infinity : previous.deadline);
+    const next = snapshot(newHold ? phieu : { ...previous.phieu, ...phieu }, expectedOwner, previous?.phieu.maDatVe === phieu.maDatVe ? previous.deadline : Infinity);
     current.current = next;
     setBooking(next);
     setRestoring(false);
@@ -111,6 +111,7 @@ export function BookingProvider({ children }) {
   }
 
   async function cancel(snapshotToCancel, demo = false) {
+    if (snapshotToCancel.phieu.choDoiSoat) throw new Error('Phiếu đang chờ đối soát, không thể hủy.');
     const id = snapshotToCancel.phieu.maDatVe;
     return cancelCurrentBooking({
       id, member: snapshotToCancel.owner !== null, simulateExpiry: demo,

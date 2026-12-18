@@ -73,14 +73,14 @@ public sealed class DatVeController(DatVeService service, ThanhToanOnlineReposit
             && ketQua.PhieuDat is not null)
         {
             Response.Cookies.Append(
-                GuestBookingTokenHelper.GuestHoldCookieName,
+                GuestBookingTokenHelper.TenCookie(ketQua.PhieuDat.MaDatVe),
                 GuestBookingTokenHelper.DongGoiCookie(ketQua.PhieuDat.MaDatVe, guestToken),
                 new CookieOptions
                 {
                     HttpOnly = true,
                     SameSite = SameSiteMode.Lax,
                     Secure = Request.IsHttps,
-                    Path = "/api/datve",
+                    Path = "/api", // Đăng ký liên kết phiếu cũng cần xác thực ở /api/auth.
                     MaxAge = TimeSpan.FromMinutes(30),
                     IsEssential = true
                 });
@@ -152,7 +152,7 @@ public sealed class DatVeController(DatVeService service, ThanhToanOnlineReposit
             "GHE_DA_CO_NGUOI" => "Ghế vừa được người khác giữ. Vui lòng chọn ghế khác.",
             "PHIEU_DANG_THANH_TOAN" => "Phiếu đang thanh toán, không thể thay đổi ghế.",
             "DA_CO_MON_KEM" => "Phiếu đã xác nhận bắp nước. Vui lòng hủy phiếu trước khi chọn lại ghế.",
-            "VUOT_HAN_MUC_VE" => "Số vé vượt hạn mức đặt vé trong ngày.",
+            "VUOT_HAN_MUC_VE" => "Số vé Online vượt quá hạn mức cho ngày chiếu đã chọn.",
             "PHIEU_HET_HAN" => "Phiếu giữ ghế đã hết hạn hoặc không còn hiệu lực.",
             "PHIEU_DA_THANH_TOAN" => "Phiếu đã thanh toán, không thể thay đổi ghế.",
             "SUAT_DA_DONG_BAN" => "Suất chiếu đã đóng bán.",
@@ -203,6 +203,15 @@ public sealed class DatVeController(DatVeService service, ThanhToanOnlineReposit
         };
     }
 
+    [Authorize(AuthenticationSchemes = AuthController.CustomerScheme)]
+    [HttpGet("phieu/dang-giu")]
+    [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+    public async Task<IActionResult> PhieuDangGiu(CancellationToken ct)
+    {
+        if (!GuestBookingTokenHelper.LayMaKhachHangTuUser(User, out var id)) return Forbid();
+        return Ok(await ThanhToanOnlineRepository.DocMaPhieuDangGiuAsync(id, ct));
+    }
+
     // Tra cứu trên web cần cả phiên gốc và số đã lưu ở bước 3. Không đưa SĐT vào URL.
     [HttpPost("phieu/{maDatVe:int}/tra-cuu-ve")]
     [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
@@ -215,9 +224,9 @@ public sealed class DatVeController(DatVeService service, ThanhToanOnlineReposit
             return BadRequest(new { message = "Số điện thoại cần có 10 chữ số và bắt đầu bằng 0." });
 
         var kq = await service.DocChiTietPhieuDatAsync(maDatVe, null, token, ct);
-        if (kq.MaKetQua != "OK" || kq.PhieuDat?.DienThoai != sdt)
+        if (kq.MaKetQua != "OK" || kq.PhieuDat is null || kq.PhieuDat.DienThoai != sdt)
             return Forbid();
-        return Ok(kq.PhieuDat);
+        return Ok(await BoSungDoiSoatAsync(kq.PhieuDat, null, token, ct));
     }
 
     [HttpGet("phieu/{maDatVe:int}")]
@@ -235,10 +244,20 @@ public sealed class DatVeController(DatVeService service, ThanhToanOnlineReposit
         var ketQua = await service.DocChiTietPhieuDatAsync(maDatVe, maKhachHang, guestTokenHash, cancellationToken);
         return ketQua.MaKetQua switch
         {
-            "OK" => Ok(ketQua.PhieuDat),
+            "OK" when ketQua.PhieuDat is { } phieu => Ok(await BoSungDoiSoatAsync(
+                phieu, maKhachHang, guestTokenHash, cancellationToken)),
             "KHONG_CO_QUYEN" => Forbid(),
             "KHONG_TIM_THAY_PHIEU" => NotFound(new { maKetQua = ketQua.MaKetQua, message = "Không tìm thấy phiếu đặt vé." }),
             _ => Problem("Không thể đọc chi tiết phiếu đặt vé.")
         };
+    }
+
+    // Cả GET chi tiết và POST tra cứu F5 chỉ đọc biên nhận sau khi xác minh chủ phiếu.
+    private async Task<ChiTietPhieuDatDto> BoSungDoiSoatAsync(
+        ChiTietPhieuDatDto phieu, int? maKhachHang, byte[]? token, CancellationToken ct)
+    {
+        if (phieu.TrangThaiPhieu != "Đang giữ chỗ") return phieu;
+        return phieu with { ChoDoiSoat = await thanhToan.ChoDoiSoatAsync(
+            phieu.MaDatVe, maKhachHang, token, ct) };
     }
 }

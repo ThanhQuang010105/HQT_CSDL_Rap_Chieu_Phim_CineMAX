@@ -41,6 +41,30 @@ public sealed partial class ThanhToanOnlineRepository(
         return (reader.GetInt32(0), reader.GetDateTime(1));
     }
 
+    public static async Task<IReadOnlyList<int>> DocMaPhieuDangGiuAsync(int khach, CancellationToken ct)
+    {
+        await using var db = DbHelper.CreateConnection();
+        await using var cmd = new SqlCommand("datve.sp_DanhSachPhieuDangGiuOnline", db)
+            { CommandType = CommandType.StoredProcedure };
+        cmd.Parameters.Add("@MaKhachHang", SqlDbType.Int).Value = khach;
+        await db.OpenAsync(ct);
+        await using var reader = await cmd.ExecuteReaderAsync(ct);
+        var ids = new List<int>();
+        while (await reader.ReadAsync(ct)) ids.Add(reader.GetInt32(0));
+        return ids;
+    }
+
+    public async Task<bool> ChoDoiSoatAsync(int id, int? khach, byte[]? token, CancellationToken ct)
+    {
+        await using var db = DbHelper.CreateConnection();
+        await db.OpenAsync(ct);
+        var phieu = await DocThamChieuAsync(db, id, khach, token, ct);
+        if (phieu is not { } p) return false;
+        using var khoa = await KhoaHoaDonTrongTienTrinh.GiuAsync(p.Hd, ct);
+        var thu = await cong.TimTheoThamChieuAsync(ThamChieuPhieu.Online(id, p.Hd, p.Ngay), ct);
+        return thu is { DaXuLyXong: false } && thu.MaHoaDon == p.Hd;
+    }
+
     // Xác thực trước khi tra cổng, giữ khóa chung qua cả thao tác ghi.
     // Các SP vẫn kiểm tra lại quyền, hạn và trạng thái bên trong giao tác.
     public async Task<T> SuaKhiChuaThuAsync<T>(int id, int? khach, byte[]? token,
@@ -64,6 +88,7 @@ public sealed partial class ThanhToanOnlineRepository(
         int maDatVe, int? maKhachHang, byte[]? tokenHash,
         string phuongThuc, string maYeuCau, CancellationToken ct)
     {
+        var choDoiSoat = false;
         try
         {
             await using var db = DbHelper.CreateConnection();
@@ -78,7 +103,8 @@ public sealed partial class ThanhToanOnlineRepository(
             {
                 if (cu.MaHoaDon != hd || cu.PhuongThuc != phuongThuc ||
                     (cu.MaYeuCau is not null && cu.MaYeuCau != maYeuCau))
-                    return new("GIAO_DICH_KHONG_KHOP");
+                    return new("GIAO_DICH_KHONG_KHOP", ChoDoiSoat: cu.MaHoaDon == hd && !cu.DaXuLyXong);
+                choDoiSoat = !cu.DaXuLyXong;
                 // Biên nhận cũ cũng là tiền đã thu. Đóng tab không được hủy bước chốt.
                 return await ChotAsync(db, maDatVe, ngay, cu, CancellationToken.None);
             }
@@ -106,16 +132,17 @@ public sealed partial class ThanhToanOnlineRepository(
             var thu = await cong.ThuTienAsync(yc, ct);
             if (thu.MaHoaDon != hd || thu.PhuongThuc != phuongThuc || thu.SoTienDaThu != tong ||
                 thu.MaYeuCau != maYeuCau) return new("GIAO_DICH_KHONG_KHOP");
+            choDoiSoat = true;
             // Cổng đã thu. Chốt SQL và xác nhận với cổng độc lập với phiên HTTP.
             return await ChotAsync(db, maDatVe, ngay, thu, CancellationToken.None);
         }
         catch (SqlException ex) when (ex.Number is 1205 or 1222 or 51205 or 51222)
         {
-            return new("THU_LAI");
+            return new("THU_LAI", ChoDoiSoat: choDoiSoat);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.Text.Json.JsonException)
         {
-            return new("THU_LAI");
+            return new("THU_LAI", ChoDoiSoat: choDoiSoat);
         }
     }
 }

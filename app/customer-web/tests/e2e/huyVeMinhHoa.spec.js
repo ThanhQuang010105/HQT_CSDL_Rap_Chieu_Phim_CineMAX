@@ -50,9 +50,10 @@ async function lookup(page, sample, elapsed = 0) {
   await page.goto('/');
   await page.locator('#account-trigger').click();
   await page.locator('#nav-guest-lookup').click();
-  await page.getByLabel('Mã phiếu đặt vé').fill('PD-31');
-  await page.getByLabel('Số điện thoại').fill('0931234567');
-  await page.getByRole('button', { name: 'Xem vé của phiên này' }).click();
+  const lookupForm = page.locator('#live-guest-ticket');
+  await lookupForm.getByLabel('Mã phiếu đặt vé').fill('PD-31');
+  await lookupForm.getByLabel('Số điện thoại').fill('0931234567');
+  await lookupForm.getByRole('button', { name: 'Xem vé của phiên này' }).click();
   return state;
 }
 

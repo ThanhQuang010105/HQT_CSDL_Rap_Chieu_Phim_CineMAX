@@ -10,6 +10,9 @@ namespace CineMax.Api.Modules.DatVe.Services;
 public static class GuestBookingTokenHelper
 {
     public const string GuestHoldCookieName = "cinemax.kh.phieu";
+    public static string TenCookie(int maDatVe) =>
+        string.Create(CultureInfo.InvariantCulture, $"{GuestHoldCookieName}.{maDatVe}");
+
     private const int TokenByteLength = 32;
 
     public static (string Token, byte[] TokenHash) TaoTokenMoi()
@@ -68,10 +71,12 @@ public static class GuestBookingTokenHelper
         if (auth.Succeeded && LayMaKhachHangTuUser(auth.Principal, out var id))
             maKhachHang = id;
 
-        var coGuestCookie = httpContext.Request.Cookies.TryGetValue(GuestHoldCookieName, out var rawGuestCookie)
-            && !string.IsNullOrWhiteSpace(rawGuestCookie);
-        var guestTokenHash = DocVaBamCookie(rawGuestCookie, maDatVe);
-        return (maKhachHang, guestTokenHash, maKhachHang is not null || coGuestCookie);
+        if (maKhachHang.HasValue) return (maKhachHang, null, true);
+        var cookies = httpContext.Request.Cookies;
+        // Chỉ dùng cookie cũ khi chưa có cookie riêng của phiếu.
+        var raw = cookies[TenCookie(maDatVe)] ?? cookies[GuestHoldCookieName];
+        return (null, DocVaBamCookie(raw, maDatVe), raw is not null ||
+            cookies.Keys.Any(key => key.StartsWith(GuestHoldCookieName + ".", StringComparison.Ordinal)));
     }
 
     private static byte[] BamToken(string token) =>

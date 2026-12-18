@@ -56,7 +56,7 @@ export default function CustomerLayout() {
         </summary>
         <div className="account-dropdown">
           <div className="account-links">
-            {booking && <Link id="nav-cart" className="nav-link" to="/gio-hang" onClick={closeMenu}>Giỏ hàng</Link>}
+            {(member || booking) && <Link id="nav-cart" className="nav-link" to="/gio-hang" onClick={closeMenu}>Giỏ hàng</Link>}
             {member ? <><Link id="nav-mytickets" className="nav-link" to="/ve-cua-toi" onClick={closeMenu}>Vé của tôi</Link>
               <Link className="nav-link" to="/ho-so" onClick={closeMenu}>Hồ sơ khách hàng</Link></>
               : <Link id="nav-guest-lookup" className="nav-link" to="/tra-cuu-ve" onClick={closeMenu}>Tra cứu vé</Link>}

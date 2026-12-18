@@ -174,7 +174,7 @@ test('Issue #26 · thành viên và khách vãng lai thêm món qua API, đồng
   const guestCookie = taoVLRes.headers
     .getSetCookie()
     .map((v) => v.split(';', 1)[0])
-    .find((c) => c.startsWith('cinemax.kh.phieu='));
+    .find((c) => /^cinemax\.kh\.phieu\.\d+=/.test(c));
   assert.ok(guestCookie);
   const phieuVL = await readJson(taoVLRes, 200);
   const maDatVL = phieuVL.phieuDat.maDatVe;
@@ -281,7 +281,7 @@ test('bảo mật & chống IDOR (401/403) cho API thêm món và đọc chi ti�
   const guestCookie = resVL.headers
     .getSetCookie()
     .map((v) => v.split(';', 1)[0])
-    .find((c) => c.startsWith('cinemax.kh.phieu='));
+    .find((c) => /^cinemax\.kh\.phieu\.\d+=/.test(c));
   const phieuVL = await readJson(resVL, 200);
   const idVL = phieuVL.phieuDat.maDatVe;
 

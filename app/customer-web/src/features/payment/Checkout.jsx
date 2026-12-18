@@ -2,6 +2,11 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import Dialog from '../../components/ui/Dialog';
 import { dinhDangNgayGio, dinhDangTien } from '../../utils/datVeHelpers';
+import { docChiTietPhieuDat } from '../../api/datVe';
+import { useToast } from '../../components/ui/Toast';
+import { useCatalog } from '../movies/Catalog';
+import { reconcilingMessage } from '../booking/HeldTicket';
+import { coTheXemLichSu } from '../refunds/huyVe';
 import { taoDieuPhoiThanhToan } from './thanhToanController';
 import { useSession } from '../auth/Session';
 import { Detail, HoldClock } from '../booking/BookingSummary';
@@ -20,7 +25,11 @@ function initialAttempt(id) {
 export default function Checkout({ booking }) {
   const { phieu, owner, deadline } = booking;
   const { member } = useSession();
-  const { active, clear, cancel, runExclusive } = useBooking();
+  const { active, clear, cancel, put, runExclusive } = useBooking();
+  const { refresh } = useCatalog();
+  const notify = useToast();
+  const reconciling = phieu.choDoiSoat === true;
+  const check = useRef(null);
   const id = phieu.maDatVe;
   const navigate = useNavigate();
   const remain = useRemaining(deadline);
@@ -34,7 +43,7 @@ export default function Checkout({ booking }) {
   const source = useRef(null);
   const select = useRef(null);
   const [payment] = useState(() => taoDieuPhoiThanhToan(() => source.current));
-  const allowed = Boolean(remain && !busy && phieu.trangThaiPhieu === 'Đang giữ chỗ');
+  const allowed = Boolean(remain && !reconciling && !busy && phieu.trangThaiPhieu === 'Đang giữ chỗ');
   const ready = allowed && Boolean(member || (!editing && phieu.maKhachHang > 0 && phieu.tenKhachHang && phieu.dienThoai));
   const food = phieu.donDichVu?.tongTien ?? 0;
 
@@ -44,13 +53,47 @@ export default function Checkout({ booking }) {
       .then(info => { if (!abort.signal.aborted) setCanSimulateExpiry(info?.moPhongHetHan === true); }).catch(() => {});
     return () => abort.abort();
   }, []);
-  useEffect(() => () => { payment.resetLivePayment(); source.current = null; }, [payment]);
+  useEffect(() => () => { payment.resetLivePayment(); source.current = null; check.current?.abort(); }, [payment]);
 
   function choose() {
     if (!ready || attempt || !active(id, owner)) return;
     const next = { method, requestId: method === 'counter' ? null : crypto.randomUUID() };
     try { sessionStorage.setItem('cinemax.payment.' + id, JSON.stringify(next)); } catch { /* Retained in this checkout. */ }
     setAttempt(next);
+  }
+
+  function forget() {
+    clear(id);
+    try { sessionStorage.removeItem('cinemax.payment.' + id); } catch { /* No persisted attempt. */ }
+  }
+
+  function showTicket() {
+    forget();
+    refresh();
+    navigate('/ve/' + id, { replace: true, state: { back: '/' } });
+  }
+
+  async function checkReceipt() {
+    if (busy) return;
+    const request = new AbortController();
+    check.current = request;
+    setBusy(true);
+    setError('');
+    try {
+      const row = await docChiTietPhieuDat(id, request.signal, owner !== null);
+      if (request.signal.aborted) return;
+      if (coTheXemLichSu(row, id)) { showTicket(); return; }
+      if (row.maDatVe !== id) throw new Error('Chi tiết không khớp mã phiếu.');
+      if (['Hết hạn', 'Đã hủy'].includes(row.trangThaiPhieu)) {
+        forget();
+        refresh();
+        notify('Phiếu ' + row.trangThaiPhieu.toLowerCase() + '. Hãy kiểm tra lịch sử hoàn tiền.');
+        navigate(member ? '/ve-cua-toi' : '/tra-cuu-ve', { replace: true });
+        return;
+      }
+      setError('Chưa có vé đã xuất. Vui lòng kiểm tra lại sau.');
+    } catch (failure) { if (!request.signal.aborted) setError(failure.message); }
+    finally { if (!request.signal.aborted) setBusy(false); }
   }
 
   async function pay() {
@@ -61,11 +104,13 @@ export default function Checkout({ booking }) {
       isLoggedIn: owner !== null,
       setLivePaymentBusy: setBusy,
       showLivePaymentError: setError,
-      completeLivePaymentSuccess() {
-        clear(id);
-        try { sessionStorage.removeItem('cinemax.payment.' + id); } catch { /* No persisted attempt. */ }
-        navigate('/ve/' + id, { replace: true, state: { back: '/' } });
-      },
+      completeLivePaymentSuccess: showTicket,
+      reconciling,
+      markReconciling: () => put({ ...phieu, choDoiSoat: true }, owner),
+      clearBooking: forget,
+      openHome: () => navigate(member ? '/ve-cua-toi' : '/tra-cuu-ve', { replace: true }),
+      refreshLiveShowtimes: refresh,
+      showToast: notify,
     };
     await runExclusive(() => payment.handleLivePaymentResolve(attempt.method, attempt.requestId));
   }
@@ -76,7 +121,8 @@ export default function Checkout({ booking }) {
     setError('');
     try {
       await runExclusive(async () => {
-        await cancel(booking, demo);
+        if (!await cancel(booking, demo)) return;
+        refresh();
         try { sessionStorage.removeItem('cinemax.payment.' + id); } catch { /* No persisted attempt. */ }
         navigate('/', { replace: true });
       });
@@ -89,7 +135,7 @@ export default function Checkout({ booking }) {
       <div className="surface">
         <h2>Xác nhận đơn đặt vé</h2>
         <HoldClock id="countdown" remaining={remain} />
-        {!remain && <><p className="field-error" role="alert">Đã đến hạn giữ chỗ.</p>
+        {!remain && !reconciling && <><p className="field-error" role="alert">Đã đến hạn giữ chỗ.</p>
           <Link id="checkout-reselect" className="btn-action btn-ghost" to={'/dat-ve/' + phieu.maSuatChieu}>Chọn lại ghế</Link></>}
         {member ? <div id="member-contact-box"><h2>Thông tin nhận vé</h2><p>{[member.hoTen, member.dienThoai].filter(Boolean).join(' · ')}</p></div>
           : <GuestContact booking={booking} editable={allowed && !attempt} editing={editing} setEditing={setEditing}
@@ -104,21 +150,22 @@ export default function Checkout({ booking }) {
       </div>
       <aside className="summary-card">
         <h2>Thanh toán</h2>
-        <p className="payment-status" role="status">{!remain ? 'Đã đến hạn giữ chỗ' : attempt ? (attempt.method === 'counter' ? 'Chờ thanh toán tại quầy vé' : 'Chờ xác nhận thanh toán') : 'Đang giữ chỗ · Hóa đơn Chờ thanh toán'}</p>
+        <p id="payment-status" className="payment-status" role="status">{reconciling ? reconcilingMessage : !remain ? 'Đã đến hạn giữ chỗ' : attempt ? (attempt.method === 'counter' ? 'Chờ thanh toán tại quầy vé' : 'Chờ xác nhận thanh toán') : 'Đang giữ chỗ · Hóa đơn Chờ thanh toán'}</p>
         <Detail label="Giá gốc vé">{dinhDangTien(phieu.tongTienGoc)}</Detail>
         {phieu.tongGiam > 0 && <Detail label="Giảm thẻ ưu đãi">{dinhDangTien(phieu.tongGiam)}</Detail>}
         <Detail label="Tiền thực trả vé">{dinhDangTien(phieu.tongThanhToan - food)}</Detail>
         <Detail label="Bắp nước">{dinhDangTien(food)}</Detail>
-        <Detail label="Tổng phải thu" total>{dinhDangTien(phieu.tongThanhToan)}</Detail>
+        <Detail label={<span id="step3-total-label">{reconciling ? 'Cổng đã thu' : 'Tổng phải thu'}</span>} total>{dinhDangTien(phieu.tongThanhToan)}</Detail>
         <label className="field">Phương thức
           <select id="booking-payment" ref={select} disabled={!ready || Boolean(attempt)} value={method} onChange={e => setMethod(e.target.value)}>
             {Object.entries(methods).map(([key, title]) => <option value={key} key={key}>{title}</option>)}
           </select>
         </label>
-        <button id="booking-submit" className="btn-action btn-primary" disabled={!ready} hidden={!remain || Boolean(attempt)} onClick={choose}>
+        <button id="booking-submit" className="btn-action btn-primary" disabled={!ready} hidden={!remain || reconciling || Boolean(attempt)} onClick={choose}>
           {method === 'counter' ? 'Xác nhận giữ chỗ trả tại quầy' : 'Xác nhận thanh toán'}
         </button>
-        {attempt && remain > 0 && <section id="payment-demo-panel" className="payment-demo-panel">
+        {(reconciling || attempt?.method === 'counter') && <button id="check-receipt" className="btn-action btn-ghost" disabled={busy} onClick={checkReceipt}>Kiểm tra trạng thái</button>}
+        {!reconciling && attempt && remain > 0 && <section id="payment-demo-panel" className="payment-demo-panel">
           <h3>{attempt.method === 'counter' ? 'Giữ chỗ để trả tại quầy vé' : 'Cổng thanh toán online (' + methods[attempt.method] + ')'}</h3>
           <Detail label="Mã hóa đơn" id="payment-hold-invoice">HD-{phieu.maHoaDon}</Detail>
           <Detail label="Mã phiếu đặt vé" id="payment-hold-code">PD-{id}</Detail>
@@ -128,11 +175,11 @@ export default function Checkout({ booking }) {
           {canSimulateExpiry && <button className="btn-action btn-ghost" disabled={busy} onClick={() => cancelOrder(true)}>Mô phỏng phiếu hết hạn giữ chỗ</button>}
         </section>}
         {error && <p role="alert" className="field-error">{error}</p>}
-        {!attempt && remain > 0 && <Link id="payment-back" className="btn-action btn-ghost" to={'/bap-nuoc-kem/' + id}>← Quay lại chọn bắp nước</Link>}
-        {remain > 0 && <button className="btn-action btn-ghost" disabled={busy} onClick={() => setCancelOpen(true)}>Hủy phiếu đặt vé</button>}
+        {!reconciling && !attempt && remain > 0 && <Link id="payment-back" className="btn-action btn-ghost" to={'/bap-nuoc-kem/' + id}>← Quay lại chọn bắp nước</Link>}
+        {!reconciling && remain > 0 && <button id="payment-cancel-btn" className="btn-action btn-ghost" disabled={busy} onClick={() => setCancelOpen(true)}>Hủy phiếu đặt vé</button>}
       </aside>
     </div>
-    {cancelOpen && <Dialog title="Hủy phiếu đang giữ?" onClose={() => { if (!busy) setCancelOpen(false); }}>
+    {cancelOpen && !reconciling && <Dialog title="Hủy phiếu đang giữ?" onClose={() => { if (!busy) setCancelOpen(false); }}>
       <p>Hệ thống sẽ trả ghế và các món đang giữ.</p><div className="dialog-actions">
         <button className="btn-action btn-ghost" disabled={busy} onClick={() => setCancelOpen(false)}>Quay lại</button>
         <button className="btn-action btn-primary" disabled={busy} onClick={() => cancelOrder()}>Xác nhận hủy phiếu</button>

@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { before, test } from 'node:test';
 import { readJson, request, runSql } from '../DichVu/test-support.mjs';
@@ -108,7 +109,7 @@ test('SQL · han-muc-ngay-chieu.test.sql kiểm tra hạn mức theo ngày chi�
   assert.match(out, /PASS F1 - ngay chieu, kenh dat, ghe doi, thanh vien, vang lai, token, luu lai/, out);
 });
 
-test('API · hạn mức 6 vé Online tính theo từng ngày chiếu và trả thông báo đúng khi vượt hạn mức', async () => {
+test('API · hạn mức 6 vé Online tính theo từng ngày chiếu và trả thông báo đúng khi vượt hạn mức', async t => {
   // Đặt 6 vé trong cùng ngày chiếu D1 ở suất A, sau đó đặt thêm ở suất B cùng ngày D1 bị từ chối 409.
   const dot6 = await readJson(
     await request('/api/datve/phieu', {
@@ -150,4 +151,31 @@ test('API · hạn mức 6 vé Online tính theo từng ngày chiếu và trả 
   );
   assert.equal(ngayD2.maKetQua, 'OK');
   assert.equal(ngayD2.phieuDat.danhSachVe.length, 2);
+
+  await t.test('F1 và F5 · hủy một vé đã trả chỉ mở lại đúng một chỗ trong hạn mức ngày chiếu', async () => {
+    const { cookie } = khach;
+    const original = dot6.phieuDat;
+    const path = '/api/datve/phieu/' + original.maDatVe;
+    const post = (url, data, status = 200) => request(url, {
+      cookie, body: { ...data, yeuCauDangNhap: true },
+    }).then(response => readJson(response, status));
+    const add = (seat, status) => post('/api/datve/phieu', {
+      maSuatChieu: maSuatD1B, danhSachMaGhe: [seat],
+    }, status);
+    await post(path + '/thanh-toan', { phuongThuc:'QR', maYeuCau:randomUUID() });
+    assert.equal((await add(gheD1B[0], 409)).maKetQua, 'VUOT_HAN_MUC_VE');
+    const danhSachVe = [original.danhSachVe[0].maVe];
+    const quote = await post(path + '/huy-ve/xem-truoc', { danhSachVe });
+    await post(path + '/huy-ve', { danhSachVe, maBaoGia:quote.maBaoGia });
+    const read = url => request(url, { cookie }).then(response => readJson(response, 200));
+    const partial = await read(path + '?yeuCauDangNhap=true');
+    assert.equal(partial.danhSachVe.filter(v => v.trangThai === 'Đã xuất').length, 5);
+    assert.equal(partial.danhSachVe.find(v => v.maVe === danhSachVe[0]).hoanTien.tienHoan,
+      original.danhSachVe[0].tienThucTra * 0.8);
+    const replacement = await add(gheD1B[0], 200);
+    assert.equal((await add(gheD1B[1], 409)).maKetQua, 'VUOT_HAN_MUC_VE');
+    const ids = await read('/api/datve/phieu/dang-giu');
+    assert.ok(!ids.includes(original.maDatVe));
+    assert.ok(ids.includes(replacement.phieuDat.maDatVe) && ids.includes(ngayD2.phieuDat.maDatVe));
+  });
 });

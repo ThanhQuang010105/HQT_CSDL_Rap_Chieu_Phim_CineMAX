@@ -1,3 +1,4 @@
+import { goiKhach } from '../../api/khach.js';
 import { thanhToanOnline } from '../../api/thanhToan.js';
 import { docChiTietPhieuDat } from '../../api/datVe.js';
 
@@ -28,7 +29,7 @@ export function taoDieuPhoiThanhToan(getOrder) {
     const order = getOrder();
     const maDatVe = order?.liveBookingId;
     const phuongThuc = phuongThucTheoKenh[kenh];
-    if (!maDatVe || !phuongThuc || !maYeuCau || dangGui) return;
+    if (!maDatVe || !phuongThuc || !maYeuCau || dangGui || order.reconciling) return;
 
     const phienGui = phien;
     const conHieuLuc = () => phienGui === phien && getOrder()?.liveBookingId === maDatVe;
@@ -42,6 +43,10 @@ export function taoDieuPhoiThanhToan(getOrder) {
     dangGui = true;
     order.setLivePaymentBusy?.(true);
     try {
+      if (!order.isLoggedIn) {
+        await goiKhach('datve/hoan-tre/' + maDatVe + '/chuan-bi', { maYeuCau });
+        if (!conHieuLuc() || getOrder()?.isLoggedIn) return;
+      }
       const ketQua = await thanhToanOnline(maDatVe, {
         phuongThuc, maYeuCau, yeuCauDangNhap: Boolean(order.isLoggedIn),
       });
@@ -51,11 +56,26 @@ export function taoDieuPhoiThanhToan(getOrder) {
       }
     } catch (err) {
       if (!conHieuLuc()) return;
+      if (err.chiTiet?.choDoiSoat) {
+        order.markReconciling();
+        return;
+      }
+      if (err.maKetQua === 'DA_CHUYEN_HOAN') {
+        order.clearBooking();
+        order.openHome();
+        order.refreshLiveShowtimes();
+        order.showToast(err.message);
+        return;
+      }
       // Mất phản hồi sau commit: đọc lại phiếu trước khi báo lỗi và giữ nguyên mã khi thử lại.
       if (!err.status || err.status >= 500) {
         try {
           const phieu = await docChiTietPhieuDat(maDatVe, undefined, Boolean(order.isLoggedIn));
           if (!conHieuLuc() || xuLyThanhCong(phieu)) return;
+          if (phieu.choDoiSoat) {
+            order.markReconciling();
+            return;
+          }
         } catch {
           // Không suy diễn trạng thái thanh toán khi không đọc được phiếu.
         }

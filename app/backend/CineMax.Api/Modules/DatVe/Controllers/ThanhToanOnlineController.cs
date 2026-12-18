@@ -36,7 +36,11 @@ public sealed class ThanhToanOnlineController(ThanhToanOnlineService service) : 
             "DU_LIEU_KHONG_HOP_LE" => BadRequest(new { ketQua.MaKetQua, message = "Phương thức hoặc mã giao dịch không hợp lệ." }),
             "CHUA_LUU_THONG_TIN_KHACH" => Conflict(new { ketQua.MaKetQua, message = "Vui lòng lưu thông tin nhận vé trước khi thanh toán." }),
             "CONTRACT_CHUA_SAN_SANG" => StatusCode(503, new { ketQua.MaKetQua, message = "Chức năng thanh toán chưa sẵn sàng." }),
-            "PHIEU_HET_HAN" or "PHIEU_DA_HUY" or "PHIEU_DA_THANH_TOAN" or "THU_LAI" or "GIAO_DICH_KHONG_KHOP" or "DA_CHUYEN_HOAN" =>
+            "DA_CHUYEN_HOAN" => Conflict(new { ketQua.MaKetQua,
+                message = "Khoản đã thu đã được chuyển sang xử lý hoàn. Không thanh toán lại. Xem Lịch sử hoàn tiền hoặc Tra cứu vé." }),
+            _ when ketQua.ChoDoiSoat => Conflict(new { ketQua.MaKetQua, ketQua.ChoDoiSoat,
+                message = "Cổng đã thu tiền. CineMax đang đối soát. Không thanh toán thêm. Hãy kiểm tra lại trạng thái phiếu." }),
+            "PHIEU_HET_HAN" or "PHIEU_DA_HUY" or "PHIEU_DA_THANH_TOAN" or "THU_LAI" or "GIAO_DICH_KHONG_KHOP" =>
                 Conflict(new { ketQua.MaKetQua, message = "Chưa thể hoàn tất thanh toán. Vui lòng kiểm tra lại trạng thái phiếu." }),
             _ => Problem("Không thể xử lý thanh toán.")
         };

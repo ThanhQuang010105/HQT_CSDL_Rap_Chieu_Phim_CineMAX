@@ -1,11 +1,32 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import customerFetch from '../../api/customerFetch';
 import { traCuuVeVangLai } from '../../api/datVe';
 import { coTheXemLichSu } from '../refunds/huyVe';
 import { useSession } from '../auth/Session';
 
+import { docMaPhieu } from '../../utils/maPhieu';
+import { useBooking } from '../booking/BookingState';
+import HeldTicket, { isHeld } from '../booking/HeldTicket';
+import LateRefunds from '../refunds/LateRefunds';
+
 export function GuestLookup() {
+  const { member } = useSession();
+  if (member) return <TicketHistory />;
+  return <LookupForm />;
+}
+
+function LookupForm() {
+  const [held, setHeld] = useState(null);
+  const { put, clear } = useBooking();
+  const version = useRef(0);
+  useEffect(() => () => { version.current++; }, []);
+  function reset() {
+    version.current++;
+    setHeld(null);
+    setBusy(false);
+    setError('');
+  }
   const navigate = useNavigate();
   const [booking, setBooking] = useState(() => {
     try { return sessionStorage.getItem('cinemax.lastGuestBooking') ?? ''; }
@@ -15,29 +36,44 @@ export function GuestLookup() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   async function lookup(event) {
-    event.preventDefault();
+    event?.preventDefault();
     if (busy) return;
-    const raw = booking.trim().replace(/^(PD|DV)-/i, '');
-    const id = Number(raw);
-    if (!/^[1-9]\d*$/.test(raw) || !Number.isSafeInteger(id)) { setError('Nhập mã phiếu hợp lệ.'); return; }
+    const id = docMaPhieu(booking);
+    if (!id) { setError('Nhập mã phiếu hợp lệ.'); return; }
+    const request = ++version.current;
+    setHeld(null);
     setBusy(true);
     setError('');
     try {
       const ticket = await traCuuVeVangLai(id, phone.trim());
+      if (request !== version.current) return;
+      if (ticket.maDatVe !== id) throw new Error('Chi tiết không khớp mã phiếu.');
+      if (isHeld(ticket)) {
+        put(ticket, null);
+        setHeld(ticket);
+        return;
+      }
+      clear(id);
+      if (!coTheXemLichSu(ticket, id) && ['Hết hạn', 'Đã hủy'].includes(ticket.trangThaiPhieu)) {
+        setError('PD-' + id + ' · ' + ticket.trangThaiPhieu + '. Nếu đã trả tiền, hãy tra cứu hoàn tiền.');
+        return;
+      }
       if (!coTheXemLichSu(ticket, id)) throw new Error('Phiếu chưa có vé đã xuất để xem.');
       setPhone('');
       navigate('/ve/' + id + '?khach=vang-lai', { state: { back: '/tra-cuu-ve' } });
-    } catch (failure) { setError(failure.message); }
-    finally { setBusy(false); }
+    } catch (failure) { if (request === version.current) setError(failure.message); }
+    finally { if (request === version.current) setBusy(false); }
   }
   return <section id="view-guest-lookup" className="view-panel active">
     <h1>Tra cứu vé</h1>
-    <div className="surface"><form id="live-guest-ticket" className="lookup-form" onSubmit={lookup}>
+    <div className="surface"><form id="live-guest-ticket" className="lookup-form" onSubmit={lookup} onInput={reset}>
       <label className="field">Mã phiếu đặt vé<input name="booking" placeholder="PD-123" required value={booking} onChange={e => setBooking(e.target.value)} /></label>
       <label className="field">Số điện thoại<input type="tel" name="phone" required value={phone} onChange={e => setPhone(e.target.value)} /></label>
       <button className="btn-action btn-primary" disabled={busy}>{busy ? 'Đang tra cứu…' : 'Xem vé của phiên này'}</button>
       <p role="status" className="field-error">{error}</p>
-    </form></div>
+    </form>
+    {held && <HeldTicket row={held} owner={null} reload={() => lookup()} />}</div>
+    <LateRefunds />
   </section>;
 }
 
@@ -81,5 +117,6 @@ export function TicketHistory() {
               </Link>)}
           </div>}
       </div>}
+    {member && <LateRefunds key={member.maKhachHang} member />}
   </section>;
 }

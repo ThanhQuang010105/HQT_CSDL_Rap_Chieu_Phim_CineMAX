@@ -1,11 +1,12 @@
 import React, { useEffect, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, Navigate, useLocation, useParams } from 'react-router-dom';
 import { docChiTietPhieuDat } from '../../api/datVe';
 import { useSession } from '../auth/Session';
 import { useBooking } from './BookingState';
 
 export default function ActiveBooking({ page: Page }) {
   const id = Number(useParams().id);
+  const { pathname } = useLocation();
   const { member } = useSession();
   const { booking, restoring, restoreError, restore } = useBooking();
   const [lookupError, setLookupError] = useState('');
@@ -32,5 +33,6 @@ export default function ActiveBooking({ page: Page }) {
     <p role="alert">{restoreError || lookupError || 'Không tìm thấy phiếu đang giữ trong phiên này.'}</p>
     <Link className="btn-action btn-ghost" to="/">Chọn suất chiếu</Link>
   </div></section>;
+  if (booking.phieu.choDoiSoat && !pathname.startsWith('/thanh-toan/')) return <Navigate to={'/thanh-toan/' + id} replace />;
   return <Page key={id} booking={booking} />;
 }

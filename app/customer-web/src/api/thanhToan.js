@@ -10,6 +10,7 @@ export async function thanhToanOnline(maDatVe, payload) {
   if (!response.ok) {
     throw new ApiError(body?.message || 'Không thể xác nhận thanh toán.', {
       status: response.status,
+      chiTiet: { choDoiSoat: body?.choDoiSoat === true },
       maKetQua: body?.maKetQua ?? null,
     });
   }

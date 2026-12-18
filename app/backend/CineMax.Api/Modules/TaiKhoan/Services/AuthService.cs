@@ -11,7 +11,13 @@ public enum KetQuaDangNhap { ThanhCong, SaiThongTin, TaiKhoanBiKhoa, DaNghiViec,
 public record NguoiDungDto(int MaNhanVien, string HoTen, VaiTro VaiTro, int? MaCumRap, string? TenCumRap, int? MaPhanCong, Guid DauPhienTaiKhoan);
 
 // Thông tin khách hàng đưa vào cookie riêng cinemax.kh (GET /api/auth/khach-hang/me).
-public sealed record KhachHangDto(int MaKhachHang, string HoTen, string TenDangNhap, string? DienThoai, string? Email);
+public sealed record KhachHangDto(int MaKhachHang, string HoTen, string TenDangNhap, string? DienThoai, string? Email)
+{
+    [System.Text.Json.Serialization.JsonIgnore]
+    public string DauPhien { get; init; } = string.Empty;
+    internal static string TaoDau(string bam) =>
+        Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(Encoding.UTF8.GetBytes(bam)));
+}
 
 public partial class AuthService(TaiKhoanRepository repository)
 {
@@ -68,7 +74,8 @@ public partial class AuthService(TaiKhoanRepository repository)
         if (Chuan(kh.TrangThaiTaiKhoan) == "Khóa") return (KetQuaDangNhap.TaiKhoanBiKhoa, null);
 
         return (KetQuaDangNhap.ThanhCong,
-            new KhachHangDto(kh.MaKhachHang, kh.HoTen, kh.TenDangNhap, kh.DienThoai, kh.Email));
+            new KhachHangDto(kh.MaKhachHang, kh.HoTen, kh.TenDangNhap, kh.DienThoai, kh.Email)
+            { DauPhien = KhachHangDto.TaoDau(kh.MatKhauMaHoa) });
     }
 
     public static VaiTro? LayVaiTro(string loaiNghiepVu) => Chuan(loaiNghiepVu) switch
@@ -94,7 +101,7 @@ public partial class AuthService(TaiKhoanRepository repository)
         _ => vaiTro.ToString()
     };
 
-    private static bool KiemTraMatKhau(string matKhau, string daLuu)
+    internal static bool KiemTraMatKhau(string matKhau, string daLuu)
     {
         try
         {

@@ -13,7 +13,8 @@ import AddConcessions from '../features/concessions/AddConcessions';
 import Checkout from '../features/payment/Checkout';
 import IssuedTicket from '../features/tickets/IssuedTicket';
 import { GuestLookup, TicketHistory } from '../features/tickets/TicketLookup';
-import { LoginPage, Profile, Registration, StandaloneConcessions } from '../features/profile/AccountPages';
+import StandaloneConcessions from '../features/concessions/StandaloneConcessions';
+import { LoginPage, AccountPage } from '../features/profile/AccountPages';
 
 function AppRoutes() {
   const { pathname, search } = useLocation();
@@ -32,8 +33,8 @@ function AppRoutes() {
       <Route path="gio-hang" element={<Cart />} />
       <Route path="bap-nuoc" element={<StandaloneConcessions />} />
       <Route path="dang-nhap" element={<LoginPage />} />
-      <Route path="dang-ky" element={<Registration />} />
-      <Route path="ho-so" element={<Profile />} />
+      {['dang-ky', 'ho-so', 'quen-mat-khau', 'doi-mat-khau'].map(mode =>
+        <Route key={mode} path={mode} element={<AccountPage key={mode} mode={mode} />} />)}
       <Route path="*" element={<section className="view-panel active"><h1>Không tìm thấy trang</h1><Link to="/">Về trang chủ</Link></section>} />
     </Route>
   </Routes>;

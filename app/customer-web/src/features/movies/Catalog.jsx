@@ -1,4 +1,5 @@
 import React, { createContext, useContext, useEffect, useState } from 'react';
+import { goiKhach } from '../../api/khach';
 import { docPhimSapChieu } from '../../api/phim';
 import { docDanhSachSuatMoBan } from '../../api/datVe';
 
@@ -7,6 +8,8 @@ const Catalog = createContext(null);
 export function CatalogProvider({ children }) {
   const [rows, setRows] = useState(null);
   const [error, setError] = useState('');
+  const [published, setPublished] = useState([]);
+  const [catalogError, setCatalogError] = useState('');
   const [upcoming, setUpcoming] = useState(null);
   const [upcomingError, setUpcomingError] = useState('');
   const [revision, revise] = useState(0);
@@ -47,7 +50,16 @@ export function CatalogProvider({ children }) {
     const timer = setInterval(() => { if (!document.hidden) load(); }, 60_000);
     return () => { request?.abort(); clearInterval(timer); };
   }, [revision]);
-  return <Catalog.Provider value={{ rows, error, upcoming, upcomingError, refresh: () => revise(n => n + 1) }}>{children}</Catalog.Provider>;
+  useEffect(() => {
+    let active = true;
+    goiKhach('datve/phim').then(data => {
+      if (!active) return;
+      setPublished(Array.isArray(data) ? data : []);
+      setCatalogError('');
+    }).catch(() => { if (active) { setCatalogError('Không tải được danh mục phim.'); setPublished([]); } });
+    return () => { active = false; };
+  }, [revision]);
+  return <Catalog.Provider value={{ rows, error, published, catalogError, upcoming, upcomingError, refresh: () => revise(n => n + 1) }}>{children}</Catalog.Provider>;
 }
 
 export function useCatalog() { return useContext(Catalog); }

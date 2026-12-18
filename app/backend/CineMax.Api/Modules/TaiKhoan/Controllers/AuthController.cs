@@ -22,7 +22,7 @@ namespace CineMax.Api.Modules.TaiKhoan.Controllers
         internal const string ClaimMaCumRap = "cinemax:ma_cum_rap";
         internal const string ClaimMaPhanCong = "cinemax:ma_phan_cong";
         internal const string ClaimDauPhien = "cinemax:dau_phien";
-        private const string ClaimTenDangNhap = "cinemax:ten_dang_nhap";
+        internal const string ClaimTenDangNhap = "cinemax:ten_dang_nhap";
         private const string ClaimDienThoai = "cinemax:dien_thoai";
         private const string ClaimEmail = "cinemax:email";
 
@@ -98,6 +98,7 @@ namespace CineMax.Api.Modules.TaiKhoan.Controllers
                 new(ClaimTypes.NameIdentifier, khachHang.MaKhachHang.ToString(CultureInfo.InvariantCulture)),
                 new(ClaimTypes.Name, khachHang.HoTen),
                 new(ClaimTenDangNhap, khachHang.TenDangNhap),
+                new(ClaimDauPhien, khachHang.DauPhien),
             };
             if (khachHang.DienThoai is not null) claims.Add(new Claim(ClaimDienThoai, khachHang.DienThoai));
             if (khachHang.Email is not null) claims.Add(new Claim(ClaimEmail, khachHang.Email));

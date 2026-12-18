@@ -13,7 +13,7 @@ import UpcomingMovies from './UpcomingMovies';
 import Trailer from './Trailer';
 
 export function Home() {
-  const { rows, error, refresh, upcoming } = useCatalog();
+  const { rows, error, refresh, upcoming, published, catalogError } = useCatalog();
   const [params] = useSearchParams();
   const location = useLocation();
   const upcomingOnly = location.pathname === '/phim-sap-chieu';
@@ -21,13 +21,40 @@ export function Home() {
   const quickBooking = location.hash === '#dat-ve-nhanh';
   const search = (params.get('tim') ?? '').trim().toLocaleLowerCase('vi');
   const bookableRows = (rows ?? []).filter(movie => !upcoming?.some(row => row.maPhim === movie.maPhim));
-  const list = [...new Map(bookableRows.map(row => [movieKey(row), row])).values()];
+  const [filters, setFilters] = useState({});
+  const movies = new Map(published.filter(p => !upcoming?.some(u => u.maPhim === p.maPhim))
+    .map(p => [movieKey(p), { ...p, noShow: true }]));
+  for (const row of bookableRows) {
+    const key = movieKey(row);
+    movies.set(key, { ...movies.get(key), ...row, noShow: false });
+  }
+  const genres = movie => (movie.theLoai ?? '').split(',').map(s => s.trim()).filter(Boolean);
+  const list = [...movies.values()].filter(movie => {
+    if (filters.genre && !genres(movie).includes(filters.genre)) return false;
+    if (!filters.city && !filters.cinema && !filters.date) return true;
+    return bookableRows.some(r => movieKey(r) === movieKey(movie)
+      && (!filters.city || r.thanhPho === filters.city)
+      && (!filters.cinema || String(r.maCumRap) === filters.cinema)
+      && (!filters.date || showDate(r.thoiGianBatDau) === filters.date));
+  });
   const visible = list.filter(movie => !search || [movie.tenPhim, movie.theLoai, movie.daoDien]
     .some(text => text?.toLocaleLowerCase('vi').includes(search)));
   return <section id="view-home" className="view-panel active">
     {!allMovies && <>{!quickBooking && <HomeBanner />}<QuickBooking rows={bookableRows} /></>}
     {!upcomingOnly && <>
     <div className="movie-list-heading"><h1>Phim đang chiếu</h1></div>
+    {catalogError && <p id="catalog-status" role="status">{catalogError} <button className="btn-action btn-ghost" onClick={refresh}>Thử lại</button></p>}
+    {movies.size > 0 && <details className="catalog-filters"><summary>Lọc theo khu vực, rạp, ngày chiếu và thể loại</summary>
+      <div>{[
+        ['city', 'Khu vực', options(bookableRows, r => r.thanhPho, r => r.thanhPho)],
+        ['cinema', 'Rạp', options(bookableRows.filter(r => !filters.city || r.thanhPho === filters.city), r => r.maCumRap, r => r.tenCumRap)],
+        ['date', 'Ngày chiếu', options(bookableRows, r => showDate(r.thoiGianBatDau), r => dayLabel(showDate(r.thoiGianBatDau)))],
+        ['genre', 'Thể loại', [...new Set([...movies.values()].flatMap(genres))].map(g => [g,g])],
+      ].map(([key,title,items]) => <label key={key} className="field">{title}
+        <select id={'home-filter-' + key} value={filters[key] || ''} onChange={e => setFilters({
+          ...filters, ...(key === 'city' ? {cinema: ''} : {}), [key]: e.target.value,
+        })}><option value="">Tất cả</option>{items.map(([id,name]) => <option key={id} value={id}>{name}</option>)}</select>
+      </label>)}</div></details>}
     {error ? <div className="surface empty" role="alert"><p>{error}</p><button className="btn-action btn-ghost" onClick={refresh}>Thử lại</button></div>
       : !rows ? <p role="status">Đang tải phim và suất chiếu…</p>
       : !visible.length ? <div className="surface empty"><h2>{search ? 'Không tìm thấy phim' : 'Chưa có suất mở bán từ hệ thống'}</h2>
@@ -46,12 +73,13 @@ export function Home() {
 export function MovieDetail() {
   const [bookingParams] = useSearchParams();
   const { id } = useParams();
-  const { rows, error, refresh, upcoming, upcomingError } = useCatalog();
+  const { rows, error, refresh, upcoming, upcomingError, published } = useCatalog();
   const [city, setCity] = useState('');
   const [day, setDay] = useState('');
   const all = (rows ?? []).filter(row => String(movieKey(row)) === id);
   const upcomingMovie = upcoming?.find(row => String(movieKey(row)) === id);
-  const movie = upcomingMovie ?? all[0];
+  const metadata = published.find(row => String(movieKey(row)) === id);
+  const movie = upcomingMovie ?? (all.length ? { ...metadata, ...all[0] } : metadata);
   const requestedShow = (upcoming !== null || upcomingError) && !upcomingMovie
     && all.find(row => row.maSuatChieu === Number(bookingParams.get('suat')));
   const matching = all.filter(row => !city || row.thanhPho === city);

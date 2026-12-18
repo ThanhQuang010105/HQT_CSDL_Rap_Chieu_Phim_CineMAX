@@ -28,7 +28,8 @@ public sealed partial class ThanhToanOnlineRepository
         var ma = kq.Value as string ?? "THU_LAI";
         if (ma is "OK" or "DA_GHI_NHAN" or "DA_CHUYEN_HOAN")
             await cong.GhiKetQuaXuLyAsync(thu.MaGiaoDich, true, ma, ct);
-        return new(ma, tt.Value as int?);
+        return new(ma, tt.Value as int?, ChoDoiSoat: !thu.DaXuLyXong &&
+            ma is not ("OK" or "DA_GHI_NHAN" or "DA_CHUYEN_HOAN"));
     }
 
     [LoggerMessage(Level = LogLevel.Warning,
