@@ -38,4 +38,3 @@ export default function MovieCard({ movie, upcoming = false }) {
     </div></div>
   </article>;
 }
-
