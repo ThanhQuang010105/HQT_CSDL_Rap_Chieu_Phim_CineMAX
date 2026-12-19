@@ -68,7 +68,7 @@
 .issued-actions .btn-primary { background-color: var(--brand-yellow); color: #191a26; }
 .issued-page .issued-actions .btn-primary { --cta-background: var(--brand-yellow); }
 .issued-page .issued-actions .issued-home { --cta-background: #43345f; --cta-gradient: linear-gradient(to right, #7544a5, #4962ad); }
-.issued-page .issued-actions .cinema-cta { transition: background-size .8s ease-in-out, color .8s ease-in-out; }
+.issued-page .issued-actions .cinema-cta { transition: background-size var(--cta-duration) ease-in-out, color var(--cta-duration) ease-in-out; }
 .issued-home { background-color: #43345f; border-color: transparent; color: #fff; }
 .issued-actions .issued-cancel { padding: 8px 12px; border: 0; border-radius: 6px; background: transparent; color: var(--danger-text); }
 .issued-cancel:hover { background: color-mix(in srgb, var(--danger-text) 8%, var(--bg-card)); }

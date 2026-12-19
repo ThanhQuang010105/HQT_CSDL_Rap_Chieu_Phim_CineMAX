@@ -1,0 +1,31 @@
+.cinema-price-formats { display:flex; justify-content:center; flex-wrap:wrap; gap:12px; margin:0 auto 28px; }
+.cinema-price-formats button { min-width:112px; min-height:48px; padding:8px 24px; border:0; border-bottom:3px solid transparent; border-radius:0; background:transparent; color:#c7cbe0; font:400 22px/1.3 var(--font-heading); transition:color .2s,border-color .2s; }
+.cinema-price-formats button[aria-pressed=true],.cinema-price-formats button:hover { color:var(--brand-yellow); }
+.cinema-price-formats button[aria-pressed=true] { border-bottom-color:var(--brand-yellow); }
+.cinema-price-poster { padding:clamp(20px,3vw,40px); border:1px solid #ffffff5c; border-radius:12px; background:radial-gradient(ellipse at top left,#d8e5ff,transparent 65%),linear-gradient(115deg,#f3edff,#ffe1f0); color:#421478; }
+.cinema-price-heading { display:flex; align-items:flex-end; justify-content:space-between; flex-wrap:wrap; gap:16px; margin-bottom:24px; }
+.cinema-price-heading p { margin:0 0 6px; color:#674784; font:500 16px/1.5 var(--font-body); }
+.cinema-price-heading h3 { margin:0; color:#421478; font:400 clamp(26px,3vw,38px)/1.3 var(--font-heading); text-transform:uppercase; }
+.cinema-price-heading > span { font:400 13px/1.5 var(--font-body); color:#674784; }
+.cinema-price-scroll { max-width:100%; overflow-x:auto; border:1px solid #b59acb; border-radius:18px; background:#f7f5fa; }
+.cinema-price-matrix { width:100%; min-width:max(430px,var(--price-table-min-width)); border-collapse:collapse; table-layout:fixed; font:400 17px/1.5 var(--font-body); color:#421478; }
+.cinema-price-matrix th,.cinema-price-matrix td { padding:26px 20px; border-right:1px solid #bea6cf; border-bottom:1px solid #bea6cf; text-align:center; overflow-wrap:anywhere; }
+.cinema-price-matrix tr > :last-child { border-right:0; }
+.cinema-price-matrix tbody tr:last-child > * { border-bottom:0; }
+.cinema-price-matrix thead { background:linear-gradient(135deg,#4b1186,#2f0d61); color:#fff1a5; }
+.cinema-price-matrix thead th { font:400 20px/1.4 var(--font-heading); text-transform:uppercase; }
+.cinema-price-matrix tbody th { width:30%; background:#ece5f3; font-weight:600; text-transform:uppercase; }
+.cinema-price-values { display:flex; flex-direction:column; align-items:center; gap:6px; }
+.cinema-price-values strong { color:#45127c; font:400 clamp(28px,3.2vw,42px)/1.3 var(--font-heading); font-variant-numeric:tabular-nums; white-space:nowrap; }
+.cinema-price-missing { color:#7e6c8d; font-size:14px; }
+.cinema-price-footnote { display:block; margin:22px 0 0; padding:0; border:0; color:#674784; font:400 14px/1.7 var(--font-body); }
+.cinema-price-footnote strong { color:#421478; font:600 14px/1.7 var(--font-body); }
+.cinema-price-footnote p { margin:4px 0 0; }
+@media(max-width:640px) {
+  .cinema-price-formats { gap:6px; margin-bottom:20px; }.cinema-price-formats button { min-width:82px; padding:8px 18px; font-size:19px; }
+  .cinema-price-poster { padding:18px 12px; border-radius:8px; }.cinema-price-heading { gap:10px; margin-bottom:18px; padding-inline:4px; }
+  .cinema-price-heading p { font-size:14px; }.cinema-price-heading > span { font-size:12px; }
+  .cinema-price-scroll { border-radius:10px; }.cinema-price-matrix { min-width:var(--price-table-min-width); font-size:14px; }
+  .cinema-price-matrix th,.cinema-price-matrix td { padding:22px 8px; }.cinema-price-matrix thead th { font-size:16px; }.cinema-price-values strong { font-size:26px; }
+  .cinema-price-footnote { padding-inline:4px; font-size:13px; }
+}

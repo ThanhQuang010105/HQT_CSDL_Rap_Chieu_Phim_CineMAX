@@ -1,0 +1,57 @@
+.cinema-page { min-width:0; color:var(--text-main,#f8fafc); }
+.cinema-hero { display:grid; grid-template-columns:minmax(0,.35fr) minmax(0,.65fr); min-height:210px; background:linear-gradient(110deg,#663399,#325fc0); }
+.cinema-hero-image { min-width:0; background:#171d36; }
+.cinema-hero-image img { display:block; width:100%; height:100%; max-height:280px; object-fit:cover; }
+.cinema-hero-placeholder { height:100%; min-height:210px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:12px; color:#a8b6d0; background:#1c2440; font:400 16px var(--font-body); }
+.cinema-hero-placeholder svg { width:52px; height:52px; }
+.cinema-hero-info { display:flex; flex-direction:column; justify-content:center; padding:32px 40px; gap:20px; min-width:0; }
+.cinema-hero-info h1 { font:400 clamp(28px,3.4vw,46px)/1.3 var(--font-heading); text-transform:uppercase; overflow-wrap:anywhere; margin:0; }
+.cinema-hero-info p { display:flex; align-items:flex-start; gap:9px; margin:0; font:400 16px/1.7 var(--font-body); }
+.cinema-hero-info svg { width:20px; height:22px; margin-top:3px; color:var(--brand-yellow); flex-shrink:0; }
+.cinema-page-tabs { position:sticky; top:var(--customer-header-height,120px); z-index:10; display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); background:rgb(23 33 59 / 70%); }
+.cinema-page-tabs button { padding:20px 8px 16px; min-height:64px; border:0; border-bottom:4px solid transparent; border-radius:0; background:transparent; color:#f8fafc; font:400 18px/1.4 var(--font-heading); text-transform:uppercase; }
+.cinema-page-tabs button[aria-current],.cinema-page-tabs button:hover { color:var(--brand-yellow); }
+.cinema-page-tabs button[aria-current] { border-bottom-color:var(--brand-yellow); background:#ffffff04; }
+.cinema-page-tabs button:focus-visible { outline:2px solid var(--brand-yellow); outline-offset:-5px; }
+.cinema-page-content { padding-top:42px; }
+.cinema-page-content > h2 { font:400 clamp(26px,3vw,36px)/1.4 var(--font-heading); text-align:center; text-transform:uppercase; margin:0 0 36px; }
+.cinema-film-list { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:32px 24px; }
+.cinema-film { display:grid; grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr); gap:14px; align-items:start; min-width:0; }
+.cinema-film-art,.cinema-film-info { min-width:0; }
+.cinema-film-art > a:first-child { display:block; aspect-ratio:2/3; overflow:hidden; border-radius:8px; border:1px solid #ffffff1f; }
+.cinema-film-art img,.cinema-film-art .missing-poster { display:block; width:100%; height:100%; object-fit:cover; }
+.cinema-film-art .missing-poster { display:grid; place-items:center; background:#232d48; color:#b6c2e2; font:400 14px var(--font-body); }
+.cinema-film-info h3 { margin:0 0 16px; font:400 20px/1.45 var(--font-heading); text-transform:uppercase; display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:3; overflow:hidden; }
+.cinema-film-info h3 a { color:inherit; text-decoration:none; }
+.cinema-film-info h3 a:hover { color:var(--brand-yellow); }
+.cinema-film .movie-detail-facts { display:flex; flex-wrap:wrap; align-items:flex-start; gap:8px 10px; margin:0 0 16px; }
+.cinema-film .movie-detail-facts p { display:flex; align-items:flex-start; gap:6px; margin:0; font:400 13px/1.65 var(--font-body); }
+.cinema-film .movie-detail-facts p:first-child,.cinema-film .movie-age-guidance { flex-basis:100%; }
+.cinema-film .movie-info-icon { width:18px; height:20px; color:var(--brand-yellow); flex-shrink:0; margin-top:1px; }
+.cinema-film .movie-age-guidance mark { background:transparent; color:inherit; padding:0; font:inherit; }
+.cinema-film-days { display:grid; gap:8px; }
+.cinema-film-days details { border:1px solid #8995b0; border-radius:6px; background:#ffffff05; padding:10px; min-width:0; }
+.cinema-film-days summary { display:flex; align-items:center; justify-content:space-between; gap:6px; list-style:none; cursor:pointer; font:500 12px/1.6 var(--font-body); }
+.cinema-film-days summary::-webkit-details-marker { display:none; }
+.cinema-film-days summary svg { width:15px; height:15px; flex-shrink:0; }
+.cinema-film-days details:not([open]) summary svg { transform:rotate(180deg); }
+.cinema-day-format { margin-top:10px; }
+.cinema-day-format h4 { margin:0 0 7px; font:400 11px/1.5 var(--font-body); text-transform:uppercase; color:#cdd5e9; }
+.cinema-hours { display:flex; flex-wrap:wrap; gap:6px; }
+.cinema-show-hour { display:inline-flex; align-items:center; justify-content:center; min-width:52px; min-height:36px; padding:6px 8px; border:1px solid #8995b0; border-radius:4px; color:#f8fafc; background:transparent; font:500 12px/1.5 var(--font-body); text-decoration:none; font-variant-numeric:tabular-nums; }
+.cinema-show-hour:hover,.cinema-show-hour:focus-visible { border-color:var(--brand-yellow); color:var(--brand-yellow); outline-offset:3px; }
+.cinema-show-hour.is-unavailable { color:#8290ac; border-color:#4b566d; cursor:default; }
+.cinema-more-days { justify-self:start; background:none; border:0; padding:6px 0; color:var(--brand-yellow); font:500 13px/1.6 var(--font-body); text-decoration:underline; text-underline-offset:3px; min-height:36px; }
+.cinema-release { color:#bcc9e4; font:400 13px/1.65 var(--font-body); margin-bottom:18px; }
+.cinema-page-empty { padding:48px 20px; text-align:center; color:#c1cbe2; display:grid; justify-items:center; gap:16px; font:400 16px/1.6 var(--font-body); }
+.cinema-page-empty h1 { font-family:var(--font-heading); }
+@media(max-width:1000px) { .cinema-film-list { grid-template-columns:minmax(0,1fr); }.cinema-film { grid-template-columns:minmax(180px,.4fr) minmax(0,.6fr); gap:24px; }.cinema-hero-info { padding:24px; } }
+@media(max-width:640px) {
+  .cinema-hero { grid-template-columns:1fr; }.cinema-hero-image img { max-height:220px; }.cinema-hero-placeholder { min-height:130px; }
+  .cinema-hero-info { gap:12px; padding:22px 18px; }.cinema-hero-info p { font-size:14px; }
+  .cinema-page-tabs { grid-template-columns:repeat(2,minmax(0,1fr)); }.cinema-page-tabs button { min-height:52px; font-size:15px; padding:12px 6px 8px; }
+  .cinema-page-content { padding-top:28px; }.cinema-page-content > h2 { margin-bottom:24px; }
+  .cinema-film { grid-template-columns:minmax(0,.43fr) minmax(0,.57fr); gap:12px; }.cinema-film-info h3 { font-size:17px; }
+  .cinema-film .movie-detail-facts p { font-size:12px; }.cinema-film .movie-info-icon { width:16px; }
+  .cinema-film-days details { padding:8px; }.cinema-show-hour { min-width:48px; min-height:38px; }
+}

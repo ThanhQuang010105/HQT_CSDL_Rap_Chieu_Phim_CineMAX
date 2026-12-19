@@ -570,7 +570,9 @@ dialog.dialog-shell.trailer-dialog[open]{width:min(calc(100% - 32px),960px)}
 
 .upcoming-card .film-body{padding-top:14px}
 .upcoming-card .film-body h3{margin-bottom:20px}
-.upcoming-card .film-actions .btn-primary{height:50px;min-height:50px}
+.film-actions .btn-primary,.cinema-film-info .movie-learn-more{width:150px;max-width:100%;height:44px;min-height:44px;padding:0 12px;border-radius:4px;background-color:#f9ed32;color:#191a26;font:400 16px/1 var(--font-heading);letter-spacing:.02em;text-transform:uppercase}
+.film-actions .btn-primary{justify-self:end}
+@media(max-width:680px){.film-actions .btn-primary,.cinema-film-info .movie-learn-more{font-size:15px;padding-inline:10px}}
 .customer-toast{position:fixed;top:24px;right:24px;z-index:50;display:flex;align-items:flex-start;gap:12px;width:min(420px,calc(100vw - 32px));padding:16px;background:#202849;color:#fafaff;border:1px solid #4c587a;border-left:3px solid #f9ed32;border-radius:8px;box-shadow:0 8px 24px #0003}
 .customer-toast p{margin:0;flex:1;min-width:0;font:400 15px/1.5 var(--font-body);overflow-wrap:anywhere}
 .customer-toast-icon{display:grid;place-items:center;flex:none;width:21px;height:21px;border:1.5px solid #f9ed32;border-radius:50%;color:#f9ed32;font:600 14px/1 var(--font-body);margin-top:2px}
@@ -581,6 +583,7 @@ dialog.dialog-shell.trailer-dialog[open]{width:min(calc(100% - 32px),960px)}
 @media(max-width:680px){.customer-toast{top:16px;right:16px}}
 
 /* Shared cinematic CTA sweep, matching the NovaCinema reference. */
+:root{--cta-duration:.4s}
 :is(.main-nav .header-booking-action,.film-actions .btn-primary,.movie-view-more .btn-action,.quick-booking-submit,.booking-dock-checkout .btn-primary,.cinema-cta){
   --cta-background:#f9ed32;
   --cta-gradient:linear-gradient(to right,#6d28d9,#2563eb);
@@ -588,7 +591,7 @@ dialog.dialog-shell.trailer-dialog[open]{width:min(calc(100% - 32px),960px)}
   background-repeat:no-repeat;
   background-position:left center;
   background-size:0% 100%;
-  transition:background-size .8s ease-in-out,color .8s ease-in-out;
+  transition:background-size var(--cta-duration) ease-in-out,color var(--cta-duration) ease-in-out;
 }
 .main-nav .snack-trigger,.quick-booking .quick-booking-submit{--cta-background:#64349a}
 .main-nav .snack-trigger{--cta-gradient:linear-gradient(to right,#ff7900,#ffb900)}
@@ -602,6 +605,6 @@ dialog.dialog-shell.trailer-dialog[open]{width:min(calc(100% - 32px),960px)}
   color:#fff;
 }
 .trailer-link{
-  transition:color .8s ease-in-out;
+  transition:color var(--cta-duration) ease-in-out;
 }
 .trailer-link:is(:hover,:focus-visible){color:#f9ed32}

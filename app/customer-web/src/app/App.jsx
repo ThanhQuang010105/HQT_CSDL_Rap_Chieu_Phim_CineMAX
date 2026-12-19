@@ -5,6 +5,7 @@ import CustomerLayout from '../layouts/CustomerLayout';
 import { SessionProvider } from '../features/auth/Session';
 import { CatalogProvider } from '../features/movies/Catalog';
 import { Home, MovieDetail } from '../features/movies/Movies';
+import CinemaPage from '../features/cinemas/CinemaPage';
 import { BookingProvider } from '../features/booking/BookingState';
 import ActiveBooking from '../features/booking/ActiveBooking';
 import SelectSeats from '../features/booking/SelectSeats';
@@ -24,6 +25,7 @@ function AppRoutes() {
       <Route path="phim" element={<Home />} />
       <Route path="phim-sap-chieu" element={<Home />} />
       <Route path="phim/:id" element={<MovieDetail />} />
+      <Route path="rap/:id" element={<CinemaPage key={pathname} />} />
       <Route path="dat-ve/:showId" element={<SelectSeats key={pathname} />} />
       <Route path="bap-nuoc-kem/:id" element={<ActiveBooking page={AddConcessions} key={pathname} />} />
       <Route path="thanh-toan/:id" element={<ActiveBooking page={Checkout} key={pathname} />} />

@@ -4,6 +4,7 @@ import { LoginDialog, useSession } from '../features/auth/Session';
 import { useBooking } from '../features/booking/BookingState';
 import { useToast } from '../components/ui/Toast';
 import './customerHeader.css';
+import CinemaPicker from './CinemaPicker';
 
 export default function CustomerLayout() {
   const [loginOpen, setLoginOpen] = useState(false);
@@ -15,10 +16,18 @@ export default function CustomerLayout() {
   const location = useLocation();
   const [params] = useSearchParams();
   const details = useRef(null);
+  const header = useRef(null);
   const main = useRef(null);
   const accountTrigger = useRef(null);
   const bookingPages = /^\/(dat-ve|bap-nuoc-kem|thanh-toan|ve)\//;
   const step = ['dat-ve', 'bap-nuoc-kem', 'thanh-toan', 've'].indexOf(location.pathname.split('/')[1]);
+  useEffect(() => {
+    const observer = new ResizeObserver(() => {
+      if (header.current) document.documentElement.style.setProperty('--customer-header-height', header.current.getBoundingClientRect().height + 'px');
+    });
+    if (header.current) observer.observe(header.current);
+    return () => observer.disconnect();
+  }, []);
   useEffect(() => {
     window.scrollTo(0, 0);
     main.current?.focus({ preventScroll: true });
@@ -39,7 +48,7 @@ export default function CustomerLayout() {
 
   return <>
     <a className="skip-link" href="#main-content">Đến nội dung chính</a>
-    <header className="masthead"><div className="mast-inner">
+    <header className="masthead" ref={header}><div className="mast-inner">
       <Link className="wordmark" to="/" aria-label="CineMax · Trang chủ"><img className="brand-logo" src="/cinemax-logo.svg" alt="CineMax" width="160" height="30" /></Link>
       <nav className="main-nav" aria-label="Điều hướng chính">
         <NavLink className="nav-link quick-trigger header-booking-action" to="/#dat-ve-nhanh" end><svg className="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><g transform="rotate(19 12 12)"><path d="M7 3h10v5a3 3 0 0 0 0 6v7H7v-7a3 3 0 0 0 0-6z"/><path d="M10 17h4m-4-2h4"/></g></svg>Đặt vé ngay</NavLink>
@@ -70,7 +79,8 @@ export default function CustomerLayout() {
       </details></div>
     </div>
       <nav className="header-cinema-nav" aria-label="Rạp và lịch chiếu">
-        {['Chọn rạp', 'Lịch chiếu'].map(label => <button key={label} type="button" className="header-cinema-button"
+        <CinemaPicker />
+        {['Lịch chiếu'].map(label => <button key={label} type="button" className="header-cinema-button"
           onClick={() => notify('Chức năng ' + label.toLowerCase() + ' sẽ được cập nhật sau.')}>
           <svg className="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.7"/></svg>
           {label}
