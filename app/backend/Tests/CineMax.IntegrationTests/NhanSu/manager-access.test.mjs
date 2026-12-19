@@ -17,7 +17,7 @@ test('quản lý truy cập không cần ca, giới hạn đúng rạp và thu h
     INSERT dbo.NHAN_VIEN(LoaiNV,HoTen,NgaySinh,GioiTinh,CMND_CCCD,DienThoai,LuongCoBan,MaCumRapQuanLy,TenDangNhap,MatKhauMaHoa,TrangThaiTaiKhoan)
     VALUES(N'Quản lý',N'CI Quản lý ngoài ca','19900101',N'Nam','${String(Date.now()).slice(-12)}','0900000001',15000000,@Rap,'${managerName}',@Hash,N'Hoạt động'),
           (N'Bán vé',N'CI Bán vé ngoài ca','20000101',N'Nữ','${String(Date.now() + 1).slice(-12)}','0900000002',8000000,@Rap,'${staffName}',@Hash,N'Hoạt động');
-    SELECT @Rap, (SELECT MAX(MaCumRap) FROM dbo.CUM_RAP WHERE MaCumRap<>@Rap);`).split('|').map(Number);
+    SELECT CONCAT(@Rap, '|', (SELECT MAX(MaCumRap) FROM dbo.CUM_RAP WHERE MaCumRap<>@Rap));`).split('|').map(Number);
   assert.ok(cinema && other && cinema !== other);
   const session = await login(managerName, 'QuanLy');
   for (const endpoint of ['/api/rap/lich-chieu/du-lieu', '/api/nhan-su/nhan-vien', '/api/dichvu/kho/kiem-ke']) {
@@ -27,7 +27,7 @@ test('quản lý truy cập không cần ca, giới hạn đúng rạp và thu h
   const scope = runSql(`SET NOCOUNT ON; ${lookup}
     SELECT MaCumRap FROM dv.fn_QuyenNhanVienTrongCa(@Manager, '2040-01-01');
     EXEC rap.sp_DocDuLieuLapLich @MaNhanVien=@Manager, @MaCumRap=${other};`);
-  assert.deepEqual(scope.split(/\r?\n/), [String(cinema), 'KHONG_CO_QUYEN']);
+  assert.deepEqual(scope.split(/\r?\n/).map(line => line.trim()).filter(Boolean), [String(cinema), 'KHONG_CO_QUYEN']);
   const noShift = await readJson(await request('/api/auth/nhan-vien/login', { body: { tenDangNhap: staffName, matKhau: 'CineMax@123' } }), 403);
   assert.match(noShift.message, /ca trực/);
 

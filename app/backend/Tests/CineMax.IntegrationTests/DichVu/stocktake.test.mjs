@@ -80,7 +80,7 @@ test('tồn giảm rồi tăng về số cũ vẫn bị phát hiện, gửi lạ
   `, /TON_DA_THAY_DOI\s+0\s+0[\s\S]*OK\s+1\s+1[\s\S]*TON_DA_THAY_DOI\s+0\s+0/);
 });
 
-test('sai vai trò, tài khoản khóa, ca hủy và rạp khác đều không được ghi', () => {
+test('sai vai trò, tài khoản khóa, chưa phân công rạp và rạp khác đều không được ghi', () => {
   kiemTra(`
     INSERT @Dong VALUES (@Bap, 15, @PhienBanBap, NULL);
     UPDATE dbo.NHAN_VIEN SET LoaiNV = N'Dịch vụ' WHERE MaNhanVien = @QuanLy;
@@ -90,12 +90,28 @@ test('sai vai trò, tài khoản khóa, ca hủy và rạp khác đều không �
     UPDATE dbo.NHAN_VIEN SET TrangThaiTaiKhoan = N'Hoạt động' WHERE MaNhanVien = @QuanLy;
     EXEC dv.sp_LuuKiemKe @RapKhac, @QuanLy, @Dong;
     EXEC dv.sp_DocKhoKiemKe @RapKhac, @QuanLy;
-    UPDATE dbo.PHAN_CONG_CA SET TrangThai = N'Hủy' WHERE MaNhanVien = @QuanLy;
+    UPDATE dbo.NHAN_VIEN SET MaCumRapQuanLy = NULL WHERE MaNhanVien = @QuanLy;
     EXEC dv.sp_LuuKiemKe @Rap, @QuanLy, @Dong;
     EXEC dv.sp_DocKhoKiemKe @Rap, @QuanLy;
     IF EXISTS (SELECT 1 FROM dbo.BIEN_DONG_KHO WHERE MaCumRap IN (@Rap, @RapKhac))
         THROW 51000, N'Ghi kho khi không có quyền', 1;
   `, /(?:KHONG_CO_QUYEN(?:\s+0\s+0)?\s*){6}/);
+});
+
+test('quản lý vẫn đọc và ghi kiểm kê tại rạp được phân công khi không còn ca trực', () => {
+  kiemTra(`
+    UPDATE dbo.PHAN_CONG_CA SET TrangThai = N'Hủy' WHERE MaNhanVien = @QuanLy;
+    EXEC dv.sp_DocKhoKiemKe @Rap, @QuanLy;
+    INSERT @Dong VALUES (@Bap, 15, @PhienBanBap, N'Kiểm kê ngoài ca');
+    EXEC dv.sp_LuuKiemKe @Rap, @QuanLy, @Dong;
+    IF NOT EXISTS (SELECT 1 FROM dbo.TON_KHO WHERE MaSanPham = @Bap AND MaCumRap = @Rap AND SoLuongTon = 15)
+        THROW 51000, N'Quản lý được phân công không lưu được kiểm kê ngoài ca', 1;
+    IF NOT EXISTS (SELECT 1 FROM dbo.BIEN_DONG_KHO WHERE MaSanPham = @Bap AND MaCumRap = @Rap
+        AND MaNhanVien = @QuanLy AND LoaiBienDong = N'Kiểm kê tăng' AND SoLuong = 5 AND GhiChu = N'Kiểm kê ngoài ca')
+        THROW 51000, N'Không ghi đúng người thực hiện kiểm kê ngoài ca', 1;
+    IF NOT EXISTS (SELECT 1 FROM dbo.TON_KHO WHERE MaSanPham = @Bap AND MaCumRap = @RapKhac AND SoLuongTon = 80)
+        THROW 51000, N'Kiểm kê ngoài ca đã sửa rạp khác', 1;
+  `, /OK[\s\S]*CI Kiểm kê bắp[\s\S]*OK\s+1\s+1/);
 });
 
 test('không tự khởi tạo tồn khi kiểm kê, từ chối danh sách trống', () => {
