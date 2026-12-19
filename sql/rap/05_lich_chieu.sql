@@ -4,8 +4,8 @@
      rap.sp_TaoSuatChieu      : tao suat, tinh gio ket thuc, sinh so do ghe.
      rap.sp_DocDuLieuLapLich  : phim, phong, bang gia, tham so cho form.
      rap.sp_DocLichChieuNgay  : cac suat cua mot ngay tai cum rap.
-   Quyen: nhan vien Quan ly dang trong ca tai cum rap
-   (dung dv.fn_CaHienTaiHoacSapToi, chay sau dv/01).
+   Quyen: Quan ly tai cum rap duoc phan cong, khong phu thuoc ca
+   (dung dv.fn_QuyenNhanVienTrongCa, chay sau dv/16).
    ===================================================================== */
 USE CineMaxDB;
 GO
@@ -91,25 +91,29 @@ BEGIN
 
         IF NOT EXISTS (
             SELECT 1 FROM dbo.NHAN_VIEN nv
-            CROSS APPLY dv.fn_CaHienTaiHoacSapToi(nv.MaNhanVien, @LucNay) ca
+            CROSS APPLY dv.fn_QuyenNhanVienTrongCa(nv.MaNhanVien, @LucNay) ca
             WHERE nv.MaNhanVien = @MaNhanVien AND nv.LoaiNV = N'Quản lý'
               AND nv.TrangThai = N'Đang làm' AND nv.TrangThaiTaiKhoan = N'Hoạt động'
-              AND ca.MaCumRap = @MaCumRap AND ca.BatDau <= @LucNay
+              AND ca.MaCumRap = @MaCumRap AND ca.LoaiNghiepVu = N'Quản lý'
         )
             SET @MaKetQua = 'KHONG_CO_QUYEN';
 
         -- Khoa dong phong den het giao tac: hai quan ly tao suat cung phong phai
         -- xep hang, tranh ca hai cung thay "khong trung" roi cung chen (phantom).
-        DECLARE @LoaiPhong NVARCHAR(20), @TrangThaiPhong NVARCHAR(20), @ThoiLuong INT;
+        DECLARE @LoaiPhong NVARCHAR(20), @TrangThaiPhong NVARCHAR(20), @ThoiLuong INT, @KhoiChieu DATE;
         SELECT @LoaiPhong = LoaiPhong, @TrangThaiPhong = TrangThai
         FROM dbo.PHONG_CHIEU WITH (UPDLOCK, HOLDLOCK)
         WHERE MaPhong = @MaPhong AND MaCumRap = @MaCumRap;
 
-        SELECT @ThoiLuong = ThoiLuong FROM dbo.PHIM WITH (HOLDLOCK)
+        SELECT @ThoiLuong = ThoiLuong, @KhoiChieu = NgayKhoiChieu FROM dbo.PHIM WITH (HOLDLOCK)
         WHERE MaPhim = @MaPhim AND DangSuDung = 1 AND DaLuuTru = 0;
 
         IF @MaKetQua = 'OK' AND (@LoaiPhong IS NULL OR @ThoiGianBatDau IS NULL)
             SET @MaKetQua = 'DU_LIEU_KHONG_HOP_LE';
+        IF @MaKetQua = 'OK' AND @KhoiChieu > CAST(@LucNay AS DATE)
+            SET @MaKetQua = 'CHUA_TOI_NGAY_KHOI_CHIEU';
+        IF @MaKetQua = 'OK' AND CAST(@ThoiGianBatDau AS DATE) < @KhoiChieu
+            SET @MaKetQua = 'TRUOC_NGAY_KHOI_CHIEU';
         IF @MaKetQua = 'OK' AND (@ThoiLuong IS NULL OR NOT EXISTS (
             SELECT 1 FROM dbo.PHIM_CUM_RAP WITH (UPDLOCK, HOLDLOCK)
             WHERE MaCumRap = @MaCumRap AND MaPhim = @MaPhim AND DangKhaiThac = 1
@@ -208,10 +212,10 @@ BEGIN
     DECLARE @LucNay DATETIME2(7) = CONVERT(DATETIME2(7), SYSUTCDATETIME() AT TIME ZONE 'UTC' AT TIME ZONE 'SE Asia Standard Time');
     IF NOT EXISTS (
         SELECT 1 FROM dbo.NHAN_VIEN nv
-        CROSS APPLY dv.fn_CaHienTaiHoacSapToi(nv.MaNhanVien, @LucNay) ca
+        CROSS APPLY dv.fn_QuyenNhanVienTrongCa(nv.MaNhanVien, @LucNay) ca
         WHERE nv.MaNhanVien = @MaNhanVien AND nv.LoaiNV = N'Quản lý'
           AND nv.TrangThai = N'Đang làm' AND nv.TrangThaiTaiKhoan = N'Hoạt động'
-          AND ca.MaCumRap = @MaCumRap AND ca.BatDau <= @LucNay
+          AND ca.MaCumRap = @MaCumRap AND ca.LoaiNghiepVu = N'Quản lý'
     )
     BEGIN
         SELECT 'KHONG_CO_QUYEN' AS MaKetQua;
@@ -230,6 +234,7 @@ BEGIN
     FROM dbo.PHIM p JOIN dbo.PHIM_CUM_RAP k ON k.MaPhim = p.MaPhim
     LEFT JOIN dbo.TEP_ANH a ON a.MaAnh = p.MaAnhPoster
     WHERE k.MaCumRap = @MaCumRap AND p.DangSuDung = 1 AND p.DaLuuTru = 0 AND k.DangKhaiThac = 1 AND k.NgayBatDauKhaiThac IS NOT NULL
+      AND (p.NgayKhoiChieu IS NULL OR p.NgayKhoiChieu <= CAST(@LucNay AS DATE))
       AND (k.NgayKetThucDuKien IS NULL OR k.NgayKetThucDuKien >= CAST(@LucNay AS DATE))
       AND (@Ngay IS NULL OR (k.NgayBatDauKhaiThac <= @Ngay
            AND (k.NgayKetThucDuKien IS NULL OR k.NgayKetThucDuKien >= @Ngay)))
@@ -265,10 +270,10 @@ BEGIN
     DECLARE @LucNay DATETIME2(7) = CONVERT(DATETIME2(7), SYSUTCDATETIME() AT TIME ZONE 'UTC' AT TIME ZONE 'SE Asia Standard Time');
     IF NOT EXISTS (
         SELECT 1 FROM dbo.NHAN_VIEN nv
-        CROSS APPLY dv.fn_CaHienTaiHoacSapToi(nv.MaNhanVien, @LucNay) ca
+        CROSS APPLY dv.fn_QuyenNhanVienTrongCa(nv.MaNhanVien, @LucNay) ca
         WHERE nv.MaNhanVien = @MaNhanVien AND nv.LoaiNV = N'Quản lý'
           AND nv.TrangThai = N'Đang làm' AND nv.TrangThaiTaiKhoan = N'Hoạt động'
-          AND ca.MaCumRap = @MaCumRap AND ca.BatDau <= @LucNay
+          AND ca.MaCumRap = @MaCumRap AND ca.LoaiNghiepVu = N'Quản lý'
     )
     BEGIN
         SELECT 'KHONG_CO_QUYEN' AS MaKetQua;
@@ -300,7 +305,7 @@ BEGIN
     SET XACT_ABORT ON;
     SET LOCK_TIMEOUT 5000;
     DECLARE @Nay DATETIME2(7) = DATEADD(HOUR, 7, SYSUTCDATETIME()),
-            @Phong INT, @Phim INT, @Ngay DATE, @Han DATETIME2(0), @Kq VARCHAR(32) = 'OK';
+            @Phong INT, @Phim INT, @Ngay DATE, @Han DATETIME2(0), @Kq VARCHAR(32) = 'OK', @KhoiChieu DATE;
     BEGIN TRY
         BEGIN TRANSACTION;
         IF rap.fn_QuanLyPhimTaiRap(@MaNhanVien, @MaCumRap, @Nay) = 0
@@ -314,7 +319,12 @@ BEGIN
         END;
         IF @Kq = 'OK' AND @MoBan = 1
         BEGIN
-            IF NOT EXISTS (SELECT 1 FROM dbo.PHONG_CHIEU WITH (UPDLOCK, HOLDLOCK)
+            SELECT @KhoiChieu = NgayKhoiChieu FROM dbo.PHIM WITH (HOLDLOCK) WHERE MaPhim = @Phim;
+            IF @KhoiChieu > CAST(@Nay AS DATE)
+                SET @Kq = 'CHUA_TOI_NGAY_KHOI_CHIEU';
+            ELSE IF @Ngay < @KhoiChieu
+                SET @Kq = 'TRUOC_NGAY_KHOI_CHIEU';
+            ELSE IF NOT EXISTS (SELECT 1 FROM dbo.PHONG_CHIEU WITH (UPDLOCK, HOLDLOCK)
                            WHERE MaPhong = @Phong AND TrangThai <> N'Bảo trì')
                 SET @Kq = 'PHONG_BAO_TRI';
             ELSE IF NOT EXISTS (SELECT 1 FROM dbo.PHIM WITH (HOLDLOCK) WHERE MaPhim = @Phim AND DangSuDung = 1 AND DaLuuTru = 0)

@@ -55,6 +55,8 @@ public sealed class PhimTaiRapController : ControllerBase
             "PHONG_BAO_TRI" => Conflict(new { message = "Phòng đang bảo trì." }),
             "PHONG_CHUA_CO_GHE" => Conflict(new { message = "Phòng chiếu chưa được khai báo ghế." }),
             "PHIM_KHONG_KHAI_THAC" => Conflict(new { message = "Phim không còn đủ điều kiện khai thác." }),
+            "CHUA_TOI_NGAY_KHOI_CHIEU" => Conflict(new { maKetQua = "CHUA_TOI_NGAY_KHOI_CHIEU", message = "Phim chưa tới ngày khởi chiếu, chưa thể mở bán suất chiếu." }),
+            "TRUOC_NGAY_KHOI_CHIEU" => Conflict(new { maKetQua = "TRUOC_NGAY_KHOI_CHIEU", message = "Ngày chiếu không được trước ngày khởi chiếu của phim." }),
             "SUAT_DA_KET_THUC" => Conflict(new { message = "Đã qua hạn đăng ký của suất chiếu." }),
             _ => Conflict(new { message = "Suất chiếu đã thay đổi. Hãy tải lại lịch." })
         };
@@ -130,8 +132,11 @@ public sealed class PhimTaiRapController : ControllerBase
             "KHONG_CO_QUYEN" => Forbid(),
             "KHONG_TIM_THAY" => NotFound(new { message = "Không tìm thấy hồ sơ phim." }),
             "NGAY_KHONG_HOP_LE" => BadRequest(new { message = "Chọn ngày bắt đầu và ngày kết thúc hợp lệ." }),
+            "CHUA_TOI_NGAY_KHOI_CHIEU" => Conflict(new { maKetQua = kq, message = "Phim chưa tới ngày khởi chiếu, chưa thể khai thác tại rạp." }),
+            "TRUOC_NGAY_KHOI_CHIEU" => BadRequest(new { maKetQua = kq, message = "Ngày bắt đầu khai thác không được trước ngày khởi chiếu của phim." }),
             "CON_SUAT_CHIEU" => Conflict(new { soSuat, message = $"Còn {soSuat} suất chiếu cần xử lý trong Lịch chiếu." }),
             "PHIM_NGUNG_SU_DUNG" => Conflict(new { message = "Phim đã lưu trữ hoặc ngừng sử dụng toàn hệ thống." }),
+            "PHIM_CHUA_CONG_BO" => Conflict(new { maKetQua = kq, message = "Phim chưa được công bố hoặc chưa tới thời điểm công bố, chưa thể khai thác tại rạp." }),
             "DA_CO" => Conflict(new { message = "Phim đã có tại rạp. Hãy tải lại danh sách." }),
             _ => Conflict(new { message = "Hồ sơ đang thay đổi. Hãy tải lại trước khi thử lại." })
         };

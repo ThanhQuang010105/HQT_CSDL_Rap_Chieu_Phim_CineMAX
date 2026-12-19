@@ -5,7 +5,7 @@ import { login, readJson, request, runSql } from '../DichVu/test-support.mjs';
 
 const root = '/api/quan-tri/tai-khoan-nhan-vien';
 const cinemaRoot = '/api/quan-tri/cum-rap';
-test('quản trị tạo hồ sơ quản lý, cấp tài khoản và phân công độc lập, không bỏ kiểm tra ca', async () => {
+test('quản trị tạo hồ sơ quản lý, cấp tài khoản và phân công độc lập, quản lý đăng nhập không cần ca', async () => {
   const { cookie } = await login('admin', 'QuanTri');
   const hour = Number(new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Ho_Chi_Minh', hour: '2-digit', hourCycle: 'h23' }).format(new Date()));
   const manager = await login(hour < 12 ? 'ql.nam01' : 'ql.linh02', 'QuanLy');
@@ -38,7 +38,7 @@ test('quản trị tạo hồ sơ quản lý, cấp tài khoản và phân công
   };
   const cinema = await assign(id, 'CI Onboarding ' + randomUUID());
   assert.equal(cinema.maQuanLy, id); assert.equal(cinema.quanLyHopLe, true);
-  await readJson(await request('/api/auth/nhan-vien/login', { body: { tenDangNhap: username, matKhau: 'CineMax@123' } }), 403);
+  await login(username, 'QuanLy');
   const second = await readJson(await create(profileBody()), 201);
   const prep = await assign(second.maNhanVien, 'CI Chưa cấp tài khoản ' + randomUUID());
   assert.equal(prep.maQuanLy, second.maNhanVien); assert.equal(prep.quanLyHopLe, false);

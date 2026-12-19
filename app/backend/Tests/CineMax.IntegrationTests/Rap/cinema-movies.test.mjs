@@ -17,7 +17,8 @@ test('phim tại rạp: danh mục chung, phân quyền, phiên bản và giao t
     login(account(nvA), 'QuanLy'), login(account(nvB), 'QuanLy'), login('admin', 'QuanTri'),
   ]);
   const ten = 'CI Cinema ' + randomUUID();
-  const ma = Number(sql(`INSERT dbo.PHIM (TenPhim,ThoiLuong) VALUES (N'${ten}',105); SELECT SCOPE_IDENTITY();`));
+  const ma = Number(sql(`INSERT dbo.PHIM (TenPhim,ThoiLuong,NgayKhoiChieu,ChoPhepCongBo,NgayCongBo)
+    VALUES (N'${ten}',105,CONVERT(DATE,quay.fn_BayGio()),1,DATEADD(DAY,-1,quay.fn_BayGio())); SELECT SCOPE_IDENTITY();`));
   const ngay = sql('SELECT CONVERT(DATE,DATEADD(DAY,21,quay.fn_BayGio()));');
   const ngaySau = sql('SELECT CONVERT(DATE,DATEADD(DAY,22,quay.fn_BayGio()));');
   const phim = `/api/rap/phim/${ma}`;
@@ -44,7 +45,7 @@ test('phim tại rạp: danh mục chung, phân quyền, phiên bản và giao t
   assert.deepEqual(them.map(response => response.status).sort(), [200, 409]);
   const banDau = await doc();
   assert.equal(banDau.tinhTrang, 'Sắp chiếu');
-  assert.equal(banDau.trangThaiCongBo, 0);
+  assert.equal(banDau.trangThaiCongBo, 2);
   assert.equal((await doc(b)).phienBan, undefined);
   assert.equal((await post(phim + '/sua', { ...muc, phienBan: banDau.phienBan }, b)).status, 404);
   await readJson(await post(phim + '/them', { batDau: ngaySau }, b), 200);

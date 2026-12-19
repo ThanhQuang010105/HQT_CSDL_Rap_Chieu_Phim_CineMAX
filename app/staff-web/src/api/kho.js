@@ -13,7 +13,7 @@ async function goiKho(duongDan, { method = 'GET', cacDong, body = cacDong ? { ca
   const message = response.status === 401
     ? 'Phiên đăng nhập đã hết hiệu lực.'
     : response.status === 403
-      ? 'Bạn cần quyền quản lý trong ca tại cụm rạp để thao tác.'
+      ? 'Bạn cần quyền quản lý tại cụm rạp được phân công để thao tác.'
       : data?.message ?? 'Máy chủ chưa xử lý được yêu cầu.';
   throw Object.assign(new Error(message), { status: response.status, maKetQua: data?.maKetQua });
 }

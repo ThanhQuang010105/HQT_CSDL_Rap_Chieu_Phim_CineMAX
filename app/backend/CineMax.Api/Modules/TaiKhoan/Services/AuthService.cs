@@ -44,7 +44,10 @@ public partial class AuthService(TaiKhoanRepository repository)
         if (Chuan(tk.TrangThai) == "Nghỉ việc") return (KetQuaDangNhap.DaNghiViec, null, null);
 
         var isAdmin = Chuan(tk.LoaiNV) == "Quản trị hệ thống";
-        if (!isAdmin && tk.MaPhanCong is null)
+        var isManager = Chuan(tk.LoaiNV) == "Quản lý";
+        if (isManager && (tk.MaCumRap is null || LayVaiTro(tk.LoaiNghiepVu ?? "") != VaiTro.QuanLy))
+            return (KetQuaDangNhap.NgoaiCa, null, "Bạn chưa được phân công quản lý rạp. Vui lòng liên hệ quản trị viên.");
+        if (!isAdmin && !isManager && tk.MaPhanCong is null)
         {
             var message = tk.BatDauSapToi is DateTime start && tk.KetThucSapToi is DateTime end
                 ? FormattableString.Invariant($"Chưa tới ca. Lịch trực sắp tới của bạn: {start:HH:mm}–{end:HH:mm} ngày {start:dd/MM/yyyy} tại {tk.RapSapToi}.")

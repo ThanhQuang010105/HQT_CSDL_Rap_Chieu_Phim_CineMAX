@@ -37,7 +37,7 @@ const cacTab = [
   ['su-co', 'Sự cố suất chiếu', 'Xử lý sự cố suất chiếu'],
 ];
 
-// Quản lý chỉ thao tác tại cụm rạp của ca trực nên danh sách có một lựa chọn.
+// Quản lý thao tác tại cụm rạp được phân công nên danh sách có một lựa chọn.
 function ChonCumRap({ tenCumRap }) {
   return (
     <label className="block">
@@ -300,6 +300,9 @@ export default function LichChieu({ user }) {
           <h3 className="text-base font-semibold">Lịch chiếu trong ngày · {ngay.split('-').reverse().join('/')}</h3>
           <button className={kieuNutChinh} disabled={ngay < homNayVietNam()} onClick={() => moTao()}><Plus size={17} /> Tạo suất chiếu</button>
         </div>
+        {duLieu.phong.some(room => room.trangThai === 'Bảo trì') && <p role="note" className="mb-4 rounded-lg border border-warning/20 bg-warning/10 px-3 py-2 text-sm text-ink">
+          Phòng đang bảo trì chưa thể xếp lịch. Phòng mới cần được kỹ thuật kiểm tra và chuyển sang Sẵn sàng; sau đó nhấn Làm mới lịch để cập nhật.
+        </p>}
         <div className="mb-4 flex flex-wrap items-end gap-2">
           <button className={kieuNutPhu} aria-label="Ngày trước" onClick={() => setNgay(dichNgay(ngay, -1))}><ChevronLeft size={17} /></button>
           <label className="block w-44">

@@ -25,9 +25,10 @@ const coTrang = 24;
 const ngayVn = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Ho_Chi_Minh' }).format(new Date());
 const ngayHienThi = ngay => ngay?.slice(0, 10).split('-').reverse().join('/') ?? 'Chưa thiết lập';
 const tuoi = phim => phim.gioiHanTuoi ? `T${phim.gioiHanTuoi}` : 'P';
-const coTheMoLai = phim => phim.phienBan && phim.dangSuDung && !phim.daLuuTru && tinhTrangCu.includes(phim.tinhTrang);
-const coTheLap = phim => !phim.daLuuTru && phim.dangSuDung && phim.dangKhaiThac && phim.batDau && (!phim.ketThuc || phim.ketThuc >= ngayVn());
-const coTheThem = phim => !phim.phienBan && phim.dangSuDung && !phim.daLuuTru;
+const chuaKhoiChieu = phim => phim.ngayKhoiChieu?.slice(0, 10) > ngayVn();
+const coTheMoLai = phim => phim.trangThaiCongBo === 2 && !chuaKhoiChieu(phim) && phim.phienBan && phim.dangSuDung && !phim.daLuuTru && tinhTrangCu.includes(phim.tinhTrang);
+const coTheLap = phim => !chuaKhoiChieu(phim) && !phim.daLuuTru && phim.dangSuDung && phim.dangKhaiThac && phim.batDau && (!phim.ketThuc || phim.ketThuc >= ngayVn());
+const coTheThem = phim => phim.trangThaiCongBo === 2 && !chuaKhoiChieu(phim) && !phim.phienBan && phim.dangSuDung && !phim.daLuuTru;
 const dangKhaiThac = phim => phim.dangKhaiThac && !phim.daLuuTru && !tinhTrangCu.includes(phim.tinhTrang);
 const urlLich = (phim, tao = false, ngaySuat) => {
   const ngay = tao ? [ngayVn(), phim.batDau].sort().at(-1) : ngaySuat?.slice(0, 10) ?? ngayVn();
@@ -42,7 +43,7 @@ async function goi(duongDan, { body, signal } = {}) {
   });
   const data = await response.json().catch(() => null);
   if (response.ok) return data;
-  throw new Error(data?.message ?? (response.status === 403 ? 'Bạn cần quyền quản lý trong ca tại cụm rạp.' : 'Không xử lý được yêu cầu.'));
+  throw new Error(data?.message ?? (response.status === 403 ? 'Bạn cần quyền quản lý tại cụm rạp được phân công.' : 'Không xử lý được yêu cầu.'));
 }
 
 function TrangThai({ phim, chung, lichSu = false }) {
@@ -57,6 +58,7 @@ function TrangThai({ phim, chung, lichSu = false }) {
     {!lichSu && phim.canKiemTraLich && <div className="text-warning">Đã qua kỳ khai thác và còn suất cần kiểm tra</div>}
     {!lichSu && phim.deXuatKetThuc && <MovieStatusBadge>Đề xuất kết thúc</MovieStatusBadge>}
     {!phim.dangSuDung && <MovieStatusBadge>Ngừng sử dụng toàn hệ thống</MovieStatusBadge>}
+    {chuaKhoiChieu(phim) && <p className="text-sm text-muted">Chưa thể khai thác hoặc tạo suất. Khởi chiếu {ngayHienThi(phim.ngayKhoiChieu)}.</p>}
   </div>;
 }
 
@@ -66,7 +68,7 @@ function danhSachThaoTac(phim, { onDetail, onEdit, onStop, chiLichSu = false }) 
   if (coTheThem(phim)) actions.push({ label: 'Thêm vào rạp', Icon: Plus, run: () => onEdit(phim, 'them') });
   const canEdit = !chiLichSu && dangKhaiThac(phim);
   if (canEdit) {
-    actions.push({ label: 'Chỉnh sửa khai thác', Icon: Pencil, run: () => onEdit(phim, 'sua') });
+    if (phim.trangThaiCongBo === 2 && !chuaKhoiChieu(phim)) actions.push({ label: 'Chỉnh sửa khai thác', Icon: Pencil, run: () => onEdit(phim, 'sua') });
     if (coTheLap(phim)) actions.push({ label: 'Lập lịch chiếu', Icon: CalendarPlus, href: urlLich(phim, true) });
     actions.push({ label: 'Xem lịch chiếu', Icon: CalendarDays, href: urlLich(phim) });
   }
@@ -171,7 +173,7 @@ function KhaiThacDrawer({ phim, tacVu, tenRap, onDismiss, onSaved }) {
         </div>
         <fieldset disabled={busy} className="space-y-4">
           <label className="block text-sm">Cụm rạp<input readOnly className={kieuOQuanLy + ' mt-1 w-full'} value={tenRap ?? ''} /></label>
-          <label className="block text-sm">Ngày bắt đầu khai thác<input required type="date" className={kieuOQuanLy + ' mt-1 w-full'} value={batDau} onChange={e => setBatDau(e.target.value)} /></label>
+          <label className="block text-sm">Ngày bắt đầu khai thác<input required type="date" min={phim.ngayKhoiChieu?.slice(0, 10)} className={kieuOQuanLy + ' mt-1 w-full'} value={batDau} onChange={e => setBatDau(e.target.value)} /></label>
           <label className="block text-sm">Ngày kết thúc dự kiến<input type="date" min={batDau || undefined} aria-invalid={saiNgay} className={kieuOQuanLy + ' mt-1 w-full'} value={ketThuc} onChange={e => setKetThuc(e.target.value)} /></label>
           {saiNgay && <InlineError>Ngày kết thúc không được trước ngày bắt đầu.</InlineError>}
           <label className="block text-sm">Ghi chú nội bộ<textarea maxLength={500} rows={3} className={kieuOQuanLy + ' mt-1 w-full'} value={ghiChu} onChange={e => setGhiChu(e.target.value)} /></label>

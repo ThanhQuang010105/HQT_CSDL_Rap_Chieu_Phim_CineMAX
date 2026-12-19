@@ -26,10 +26,10 @@ BEGIN
 
     SELECT @TenCumRap = ca.TenCumRap
     FROM dbo.NHAN_VIEN nv
-    CROSS APPLY dv.fn_CaHienTaiHoacSapToi(nv.MaNhanVien, @LucNay) ca
+    CROSS APPLY dv.fn_QuyenNhanVienTrongCa(nv.MaNhanVien, @LucNay) ca
     WHERE nv.MaNhanVien = @MaNhanVien AND nv.LoaiNV = N'Quản lý'
       AND nv.TrangThai = N'Đang làm' AND nv.TrangThaiTaiKhoan = N'Hoạt động'
-      AND ca.MaCumRap = @MaCumRap AND ca.BatDau <= @LucNay;
+      AND ca.MaCumRap = @MaCumRap AND ca.LoaiNghiepVu = N'Quản lý';
 
     IF @TenCumRap IS NULL
     BEGIN

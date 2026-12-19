@@ -87,3 +87,27 @@ test('timeline, phòng chiếu, khoảng trống và suất qua nửa đêm tron
   await page.getByRole('button', { name: 'Ngày tiếp theo' }).click();
   await expect(page.getByText('Ngày này chưa có suất chiếu.')).toBeVisible();
 });
+
+test('phòng mới lấy động theo mã phòng, nêu lý do bảo trì và cho xếp lịch sau khi sẵn sàng', async ({ page }) => {
+  await mockApi(page);
+  let ready = false;
+  const rooms = Array.from({ length: 12 }, (_, index) => ({ maPhong: 100 + index, tenPhong: 'Phòng mới ' + (index + 1), loaiPhong: '3D', trangThai: 'Sẵn sàng' }));
+  await page.route('**/api/rap/lich-chieu/du-lieu?*', route => route.fulfill({ json: {
+    phim: [phim], phong: [...phong, ...rooms, { maPhong: 999, tenPhong: 'Phòng đang kiểm tra', loaiPhong: '3D', trangThai: ready ? 'Sẵn sàng' : 'Bảo trì' }],
+    bangGia: [], thamSo: { gioMoCua: 480, gioDongCua: 1440, gioBatDauSuatToi: 1020, phutDonDep: 15, phutDongBanTruocGio: 15 },
+  } }));
+  await page.goto('/#quan-ly/lich-chieu?ngay=' + ngay);
+  await expect(page.getByRole('button', { name: 'Tạo suất tại Phòng mới 12', exact: true })).toBeEnabled();
+  await page.getByRole('button', { name: 'Tạo suất tại Phòng mới 12', exact: true }).click();
+  await expect(page.getByRole('dialog').getByLabel('Phòng chiếu', { exact: true })).toHaveValue('111');
+  await page.getByRole('button', { name: 'Đóng form', exact: true }).click();
+  const pending = page.getByRole('button', { name: 'Tạo suất tại Phòng đang kiểm tra', exact: true });
+  await expect(pending).toBeDisabled();
+  await expect(pending).toHaveAttribute('title', /Kỹ thuật cần kiểm tra/);
+  await expect(page.getByRole('note')).toContainText('chuyển sang Sẵn sàng');
+  ready = true;
+  await page.getByRole('button', { name: 'Làm mới lịch', exact: true }).click();
+  await expect(pending).toBeEnabled();
+  await pending.click();
+  await expect(page.getByRole('dialog').getByLabel('Phòng chiếu', { exact: true })).toHaveValue('999');
+});
