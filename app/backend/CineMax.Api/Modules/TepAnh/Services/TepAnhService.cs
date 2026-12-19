@@ -15,7 +15,7 @@ public sealed partial class TepAnhService(TepAnhRepository repository, KhoAnhR2 
 
     public async Task<KetQuaTaiAnh> TaiAnhAsync(
         LoaiDoiTuongAnh loai, int ma, IFormFile? tep, CancellationToken cancellationToken,
-        BannerRequest? banner = null, byte[]? phienBanPhim = null)
+        BannerRequest? banner = null, byte[]? phienBanPhim = null, int? maNguoiThucHien = null)
     {
         if (tep is null || tep.Length == 0) return new(MaKetQuaTaiAnh.ThieuTep);
         if (tep.Length > GioiHanTep) return new(MaKetQuaTaiAnh.TepQuaLon);
@@ -64,6 +64,7 @@ public sealed partial class TepAnhService(TepAnhRepository repository, KhoAnhR2 
             LoaiDoiTuongAnh.Combo => "dich-vu/combo",
             LoaiDoiTuongAnh.Phim => "phim/poster",
             LoaiDoiTuongAnh.Banner => "banner",
+            LoaiDoiTuongAnh.CumRap => "cinemas",
             _ => throw new ArgumentOutOfRangeException(nameof(loai))
         };
         var objectKey = $"{thuMuc}/{ma}/{Guid.NewGuid():N}.webp";
@@ -88,12 +89,13 @@ public sealed partial class TepAnhService(TepAnhRepository repository, KhoAnhR2 
 
         try
         {
-            var maAnh = await repository.GhiVaGanAnhAsync(loai, ma, metadata, cancellationToken, banner, phienBanPhim);
+            var maAnh = await repository.GhiVaGanAnhAsync(loai, ma, metadata, cancellationToken, banner, phienBanPhim, maNguoiThucHien);
             if (maAnh is null)
             {
                 await ThuXoaAnhAsync(objectKey);
                 return new(MaKetQuaTaiAnh.KhongTimThay);
             }
+            if (loai == LoaiDoiTuongAnh.CumRap) await DonAnhCumRapAsync(ma);
             return new(MaKetQuaTaiAnh.Ok, new AnhDaTaiDto(maAnh.Value, objectKey, khoAnh.LayUrlAnh(objectKey),
                 LoaiMimeLuu, metadata.DungLuongByte, chieuRong, chieuCao));
         }
@@ -176,5 +178,17 @@ public sealed partial class TepAnhService(TepAnhRepository repository, KhoAnhR2 
         {
             GhiLoiDonDep(logger, objectKey, error.GetType().Name);
         }
+    }
+
+    public async Task DonAnhCumRapAsync(int ma)
+    {
+        if (!khoAnh.DaCauHinh) return;
+        try
+        {
+            using var ct = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+            foreach (var key in await repository.AnhCuCumRapAsync(ma, khoAnh.Bucket, ct.Token)) await ThuXoaAnhAsync(key);
+        }
+        catch (Exception error) when (error is SqlException or OperationCanceledException)
+        { GhiLoiDonDep(logger, "cinemas/" + ma, error.GetType().Name); }
     }
 }

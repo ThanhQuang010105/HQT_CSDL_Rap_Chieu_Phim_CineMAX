@@ -71,7 +71,7 @@ BEGIN
         JOIN dbo.GHE g ON g.MaGhe = ttg.MaGhe
         WHERE ttg.MaSuatChieu = sc.MaSuatChieu
     ) ghe
-    WHERE sc.TrangThai = N'Mở bán' AND p.DaLuuTru = 0
+    WHERE sc.TrangThai = N'Mở bán' AND p.DaLuuTru = 0 AND cr.TrangThai=N'Đang hoạt động'
       AND pc.TrangThai <> N'Bảo trì'
       AND @LucNay < moc.MocDongBan
       AND (@MaCumRap IS NULL OR cr.MaCumRap = @MaCumRap)
@@ -112,6 +112,7 @@ BEGIN
 
     -- Tap ket qua 1: Thong tin suat chieu & tham so tinh gia PA2
     SELECT CASE
+               WHEN cr.TrangThai <> N'Đang hoạt động' THEN 'SUAT_DA_DONG_BAN'
                WHEN sc.TrangThai <> N'Mở bán' THEN 'SUAT_DA_HUY'
                WHEN pc.TrangThai = N'Bảo trì' THEN 'PHONG_BAO_TRI'
                WHEN @LucNay >= moc.MocDongBan THEN 'SUAT_DA_DONG_BAN'
@@ -129,7 +130,7 @@ BEGIN
            @HeSoGheDoi AS HeSoGheDoi,
            @ThoiGianGiuGhe AS ThoiGianGiuGhePhut,
            @VeToiDaMoiNgay AS VeToiDaMoiNgay,
-           CAST(CASE WHEN sc.TrangThai = N'Mở bán' AND pc.TrangThai <> N'Bảo trì' AND @LucNay < moc.MocDongBan THEN 1 ELSE 0 END AS BIT) AS DangMoBan
+           CAST(CASE WHEN cr.TrangThai=N'Đang hoạt động' AND sc.TrangThai = N'Mở bán' AND pc.TrangThai <> N'Bảo trì' AND @LucNay < moc.MocDongBan THEN 1 ELSE 0 END AS BIT) AS DangMoBan
     FROM dbo.SUAT_CHIEU sc
     JOIN dbo.PHIM p ON p.MaPhim = sc.MaPhim
     JOIN dbo.PHONG_CHIEU pc ON pc.MaPhong = sc.MaPhong

@@ -6,7 +6,7 @@ SET XACT_ABORT ON;
 SET NOCOUNT ON;
 
 DECLARE @LucNay DATETIME2(0) = quay.fn_BayGio();
-INSERT dbo.CUM_RAP (TenCumRap, ThanhPho, DiaChi) VALUES (N'CineMax CI Quầy', N'TP.HCM', N'Rạp thử quầy vé');
+INSERT dbo.CUM_RAP (TrangThai, TenCumRap, ThanhPho, DiaChi) VALUES (N'Đang hoạt động', N'CineMax CI Quầy', N'TP.HCM', N'Rạp thử quầy vé');
 DECLARE @Rap INT = SCOPE_IDENTITY();
 
 DECLARE @MatKhau VARCHAR(255) = (SELECT MatKhauMaHoa FROM dbo.NHAN_VIEN WHERE TenDangNhap = 'ql.nam01');
@@ -22,6 +22,15 @@ FROM (VALUES (@QuanLy), (@BanVe)) nv (Ma)
 CROSS JOIN dbo.CA_LAM ca
 CROSS JOIN (VALUES (-1), (0), (1)) ngay (DoLech)
 WHERE ca.TenCa IN (N'Demo 00–12', N'Demo 12–24');
+
+-- Quản lý thử nghiệm được phân công vào cụm rạp của ca, như hồ sơ vận hành thật.
+UPDATE n SET MaCumRapQuanLy=q.MaCumRap
+FROM dbo.NHAN_VIEN n JOIN (
+    SELECT MaNhanVien,MIN(MaCumRap) MaCumRap FROM dbo.PHAN_CONG_CA
+    WHERE TrangThai<>N'Hủy' GROUP BY MaNhanVien HAVING COUNT(DISTINCT MaCumRap)=1
+) q ON q.MaNhanVien=n.MaNhanVien
+WHERE n.LoaiNV=N'Quản lý' AND n.MaCumRapQuanLy IS NULL;
+
 
 INSERT dbo.PHIM (TenPhim, ThoiLuong) VALUES (N'Phim CI quầy', 100);
 DECLARE @Phim INT = SCOPE_IDENTITY();

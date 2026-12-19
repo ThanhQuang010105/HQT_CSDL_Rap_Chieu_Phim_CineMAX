@@ -18,7 +18,7 @@ GO
 DECLARE @Rap INT = (SELECT MIN(MaCumRap) FROM dbo.CUM_RAP WHERE TenCumRap = N'CineMax TP.HCM');
 IF @Rap IS NULL
 BEGIN
-    INSERT dbo.CUM_RAP (TenCumRap, ThanhPho, DiaChi) VALUES (N'CineMax TP.HCM', N'TP.HCM', N'Địa chỉ minh họa, TP.HCM');
+    INSERT dbo.CUM_RAP (TrangThai, TenCumRap, ThanhPho, DiaChi) VALUES (N'Đang hoạt động', N'CineMax TP.HCM', N'TP.HCM', N'Địa chỉ minh họa, TP.HCM');
     SET @Rap = SCOPE_IDENTITY();
 END;
 

@@ -50,6 +50,7 @@ RETURN (
     ) v
     WHERE nv.MaNhanVien = @MaNhanVien AND nv.TrangThai = N'Đang làm' AND nv.TrangThaiTaiKhoan = N'Hoạt động'
       AND nv.LoaiNV <> N'Quản trị hệ thống' AND ca.BatDau <= @LucNay
+      AND (nv.LoaiNV <> N'Quản lý' OR nv.MaCumRapQuanLy = ca.MaCumRap)
 );
 GO
 

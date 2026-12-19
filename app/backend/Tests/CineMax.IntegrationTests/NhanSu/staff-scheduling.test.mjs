@@ -15,8 +15,8 @@ DECLARE @CaDong int = (SELECT MaCa FROM dv.v_CaPhanCongCoDinh WHERE ThuTu = 3);
 DECLARE @CaCaoDiem int = (SELECT MaCa FROM dv.v_CaPhanCongCoDinh WHERE ThuTu = 4);
 DECLARE @DaTai dv.DanhSachNhanVienPhanCa, @ToanBo dv.DanhSachNhanVienPhanCa, @ViTri dv.ViTriPhanCa;
 
-INSERT dbo.CUM_RAP (TenCumRap, ThanhPho, DiaChi)
-VALUES (N'TEST_OTHER_CINEMA', N'TP.HCM', N'Địa chỉ kiểm thử');
+INSERT dbo.CUM_RAP (TrangThai, TenCumRap, ThanhPho, DiaChi)
+VALUES (N'Đang hoạt động', N'TEST_OTHER_CINEMA', N'TP.HCM', N'Địa chỉ kiểm thử');
 DECLARE @RapKhac int = CONVERT(int, SCOPE_IDENTITY());
 INSERT dbo.NHAN_VIEN (LoaiNV, HoTen, NgaySinh, GioiTinh, CMND_CCCD, DienThoai, LuongCoBan, MaCumRapQuanLy)
 VALUES (N'Bán vé', N'TEST_SAME_CINEMA', '20000101', N'Nam', '099800000001', '0900898001', 8000000, @Rap);

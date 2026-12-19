@@ -13,7 +13,7 @@ test('tự xếp lịch theo điều kiện nhân sự, giữ ô đã phân và 
     DECLARE @CaMo int = (SELECT MaCa FROM dv.v_CaPhanCongCoDinh WHERE ThuTu = 1);
     DECLARE @CaDong int = (SELECT MaCa FROM dv.v_CaPhanCongCoDinh WHERE ThuTu = 3);
     DECLARE @QuanLy int = (SELECT MaNhanVien FROM dbo.NHAN_VIEN WHERE TenDangNhap = 'ql.nam01');
-    INSERT dbo.CUM_RAP(TenCumRap, ThanhPho, DiaChi) VALUES (N'TEST_LICH_TU_DONG', N'TP.HCM', N'Dữ liệu kiểm thử');
+    INSERT dbo.CUM_RAP(TrangThai, TenCumRap, ThanhPho, DiaChi) VALUES (N'Đang hoạt động', N'TEST_LICH_TU_DONG', N'TP.HCM', N'Dữ liệu kiểm thử');
     DECLARE @Rap int = CONVERT(int, SCOPE_IDENTITY());
 
     INSERT dbo.NHAN_VIEN(LoaiNV, HoTen, NgaySinh, GioiTinh, CMND_CCCD, DienThoai, LuongCoBan, MaCumRapQuanLy)

@@ -6,7 +6,7 @@ namespace CineMax.Api.Modules.DatVe.Repositories;
 
 public sealed record PhimCongKhai(int MaPhim, string TenPhim, int ThoiLuong, int GioiHanTuoi, string? TheLoai,
     string? ObjectKey, string? LinkTrailer, string? MoTa, string? DaoDien, string? DienVien, string? NgonNgu, string? QuocGia);
-public sealed record RapCongKhai(int MaCumRap, string TenCumRap);
+public sealed record RapCongKhai(int MaCumRap, string TenCumRap, string? ObjectKey);
 
 internal static class DanhMucKhachRepository
 {
@@ -32,7 +32,7 @@ internal static class DanhMucKhachRepository
         await db.OpenAsync(ct);
         await using var r = await cmd.ExecuteReaderAsync(ct);
         var ds = new List<RapCongKhai>();
-        while (await r.ReadAsync(ct)) ds.Add(new(r.GetInt32(0), r.GetString(1)));
+        while (await r.ReadAsync(ct)) ds.Add(new(r.GetInt32(0), r.GetString(1), r.IsDBNull(2) ? null : r.GetString(2)));
         return ds;
     }
 }

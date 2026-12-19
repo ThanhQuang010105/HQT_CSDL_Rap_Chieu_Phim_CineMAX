@@ -13,6 +13,7 @@ BEGIN
         WHEN @LoaiDoiTuong = 2 AND EXISTS (SELECT 1 FROM dbo.COMBO WHERE MaCombo = @MaDoiTuong) THEN 1
         WHEN @LoaiDoiTuong = 3 AND EXISTS (SELECT 1 FROM dbo.PHIM WHERE MaPhim = @MaDoiTuong) THEN 1
         WHEN @LoaiDoiTuong = 4 AND (@MaDoiTuong = 0 OR EXISTS (SELECT 1 FROM dbo.BANNER WHERE MaBanner = @MaDoiTuong)) THEN 1
+        WHEN @LoaiDoiTuong = 5 AND EXISTS (SELECT 1 FROM dbo.CUM_RAP WHERE MaCumRap = @MaDoiTuong) THEN 1
         ELSE 0 END) AS TonTai;
 END;
 GO

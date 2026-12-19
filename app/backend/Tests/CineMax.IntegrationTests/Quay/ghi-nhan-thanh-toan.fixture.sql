@@ -9,9 +9,9 @@ DECLARE @LucNay DATETIME2(0) = quay.fn_BayGio();
 DECLARE @Hau VARCHAR(8) = RIGHT(CONCAT('00000000', ABS(CHECKSUM(NEWID())) % 100000000), 8);
 
 /* ===== Dựng dữ liệu ===== */
-INSERT dbo.CUM_RAP (TenCumRap, ThanhPho, DiaChi) VALUES (CONCAT(N'CI TT cổng 1 ', @Hau), N'TP.HCM', N'Rạp thử thanh toán');
+INSERT dbo.CUM_RAP (TrangThai, TenCumRap, ThanhPho, DiaChi) VALUES (N'Đang hoạt động', CONCAT(N'CI TT cổng 1 ', @Hau), N'TP.HCM', N'Rạp thử thanh toán');
 DECLARE @Rap INT = SCOPE_IDENTITY();
-INSERT dbo.CUM_RAP (TenCumRap, ThanhPho, DiaChi) VALUES (CONCAT(N'CI TT cổng 2 ', @Hau), N'TP.HCM', N'Rạp thử thanh toán');
+INSERT dbo.CUM_RAP (TrangThai, TenCumRap, ThanhPho, DiaChi) VALUES (N'Đang hoạt động', CONCAT(N'CI TT cổng 2 ', @Hau), N'TP.HCM', N'Rạp thử thanh toán');
 DECLARE @Rap2 INT = SCOPE_IDENTITY();
 
 DECLARE @MatKhau VARCHAR(255) = (SELECT MatKhauMaHoa FROM dbo.NHAN_VIEN WHERE TenDangNhap = 'ql.nam01');
@@ -32,6 +32,15 @@ FROM (VALUES (@QuanLy, @Rap), (@BanVe, @Rap), (@BanVeRap2, @Rap2)) nv (Ma, Rap)
 CROSS JOIN dbo.CA_LAM ca
 CROSS JOIN (VALUES (-1), (0), (1)) ngay (DoLech)
 WHERE ca.TenCa IN (N'Demo 00–12', N'Demo 12–24');
+
+-- Quản lý thử nghiệm được phân công vào cụm rạp của ca, như hồ sơ vận hành thật.
+UPDATE n SET MaCumRapQuanLy=q.MaCumRap
+FROM dbo.NHAN_VIEN n JOIN (
+    SELECT MaNhanVien,MIN(MaCumRap) MaCumRap FROM dbo.PHAN_CONG_CA
+    WHERE TrangThai<>N'Hủy' GROUP BY MaNhanVien HAVING COUNT(DISTINCT MaCumRap)=1
+) q ON q.MaNhanVien=n.MaNhanVien
+WHERE n.LoaiNV=N'Quản lý' AND n.MaCumRapQuanLy IS NULL;
+
 
 DECLARE @Gia INT, @LoaiPhong NVARCHAR(20);
 SELECT TOP (1) @Gia = MaGia, @LoaiPhong = LoaiPhong FROM dbo.BANG_GIA ORDER BY MaGia;

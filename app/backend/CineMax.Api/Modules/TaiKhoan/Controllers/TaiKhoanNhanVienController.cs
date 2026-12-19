@@ -3,6 +3,7 @@ using System.Data;
 using System.Globalization;
 using System.Security.Claims;
 using CineMax.Api.Core.Database;
+using CineMax.Api.Modules.TaiKhoan.DTOs;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
@@ -32,6 +33,40 @@ public sealed record CapLaiMatKhauRequest(
 [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
 public sealed class TaiKhoanNhanVienController : ControllerBase
 {
+    [HttpPost("ho-so-quan-ly")]
+    public async Task<IActionResult> TaoHoSoQuanLy(TaoHoSoQuanLyRequest r, CancellationToken ct)
+    {
+        if (Request.Headers["Sec-Fetch-Site"].ToString() is "cross-site" or "same-site") return Forbid();
+        await using var db = DbHelper.CreateConnection();
+        await using var cmd = Lenh(db, "dv.sp_TaoHoSoQuanLy");
+        cmd.Parameters.Add("@KhoaTao", SqlDbType.UniqueIdentifier).Value = r.KhoaTao!.Value;
+        cmd.Parameters.Add("@HoTen", SqlDbType.NVarChar, 100).Value = r.HoTen;
+        cmd.Parameters.Add("@NgaySinh", SqlDbType.Date).Value = r.NgaySinh!.Value.ToDateTime(TimeOnly.MinValue);
+        cmd.Parameters.Add("@GioiTinh", SqlDbType.NVarChar, 5).Value = r.GioiTinh;
+        cmd.Parameters.Add("@CmndCccd", SqlDbType.VarChar, 12).Value = r.CmndCccd;
+        cmd.Parameters.Add("@DienThoai", SqlDbType.VarChar, 10).Value = r.DienThoai;
+        cmd.Parameters.Add(new SqlParameter("@LuongCoBan", SqlDbType.Decimal) { Precision = 18, Scale = 2, Value = r.LuongCoBan!.Value });
+        cmd.Parameters.Add("@DiaChi", SqlDbType.NVarChar, 200).Value = (object?)r.DiaChi ?? DBNull.Value;
+        cmd.Parameters.Add("@ChucVu", SqlDbType.NVarChar, 50).Value = (object?)r.ChucVu ?? DBNull.Value;
+        cmd.Parameters.Add("@LoaiHinhLamViec", SqlDbType.VarChar, 12).Value = r.LoaiHinhLamViec;
+        cmd.Parameters.Add("@HinhThucLuong", SqlDbType.NVarChar, 20).Value = r.HinhThucLuong;
+        try
+        {
+            await db.OpenAsync(ct);
+            var ma = await cmd.ExecuteScalarAsync(ct);
+            return StatusCode(201, new { maNhanVien = ma });
+        }
+        catch (SqlException ex) when (ex.Number == 51301) { return Forbid(); }
+        catch (SqlException ex) when (ex.Number == 51302) { return BadRequest(new { message = ex.Message }); }
+        catch (SqlException ex) when (ex.Number is 51303 or 2601 or 2627)
+        {
+            const string message = "CMND / CCCD đã được sử dụng trong hồ sơ nhân viên khác.";
+            return Conflict(new { maKetQua = "CCCD_DA_TON_TAI", message, errors = new Dictionary<string, string[]> { ["CmndCccd"] = [message] } });
+        }
+        catch (SqlException ex) when (ex.Number is 1205 or 1222)
+        { return Conflict(new { message = "Hồ sơ đang được tạo ở phiên khác. Vui lòng thử lại." }); }
+    }
+
     [HttpGet]
     public async Task<IActionResult> DanhSach([FromQuery, StringLength(100)] string? tuKhoa,
         [FromQuery, StringLength(20)] string? trangThaiTaiKhoan, CancellationToken ct)

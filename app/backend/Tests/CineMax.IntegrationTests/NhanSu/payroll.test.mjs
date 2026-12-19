@@ -7,7 +7,7 @@ test('chốt lương khóa số đã xem, chặn dữ liệu thiếu và lưu l�
     SET NOCOUNT ON;
     SET XACT_ABORT ON;
     BEGIN TRANSACTION;
-    INSERT dbo.CUM_RAP(TenCumRap, ThanhPho, DiaChi) VALUES (N'CineMax Test Chốt lương', N'TP.HCM', N'Địa chỉ kiểm thử');
+    INSERT dbo.CUM_RAP(TrangThai, TenCumRap, ThanhPho, DiaChi) VALUES (N'Đang hoạt động', N'CineMax Test Chốt lương', N'TP.HCM', N'Địa chỉ kiểm thử');
     DECLARE @Rap INT = SCOPE_IDENTITY();
     INSERT dbo.NHAN_VIEN(LoaiNV, HoTen, NgaySinh, GioiTinh, CMND_CCCD, DienThoai, LuongCoBan, TenDangNhap,
         MatKhauMaHoa, TrangThaiTaiKhoan, MaCumRapQuanLy, LoaiHinhLamViec, HinhThucLuong)

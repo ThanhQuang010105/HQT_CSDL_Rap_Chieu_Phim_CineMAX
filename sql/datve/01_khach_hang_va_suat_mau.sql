@@ -66,8 +66,8 @@ END;
 GO
 
 /* ---------- 2. Cum rap, phong chieu, ghe, phim, bang gia mau ---------- */
-INSERT INTO dbo.CUM_RAP (TenCumRap, ThanhPho, DiaChi)
-SELECT r.TenCumRap, r.ThanhPho, r.DiaChi
+INSERT INTO dbo.CUM_RAP (TenCumRap, ThanhPho, DiaChi, TrangThai)
+SELECT r.TenCumRap, r.ThanhPho, r.DiaChi, N'Đang hoạt động'
 FROM (VALUES
     (N'CineMax TP.HCM',  N'TP.HCM', N'126 Hùng Vương, Quận 5, TP.HCM'),
     (N'CineMax Quận 1',  N'TP.HCM', N'72 Lê Thánh Tôn, Quận 1, TP.HCM'),

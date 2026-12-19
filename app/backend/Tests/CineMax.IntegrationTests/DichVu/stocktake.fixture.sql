@@ -3,11 +3,11 @@ SET NOCOUNT ON;
 SET XACT_ABORT ON;
 BEGIN TRANSACTION;
 
-INSERT dbo.CUM_RAP (TenCumRap, ThanhPho, DiaChi)
-VALUES (N'CI Kiểm kê', N'TP.HCM', N'Rạp kiểm thử kiểm kê');
+INSERT dbo.CUM_RAP (TrangThai, TenCumRap, ThanhPho, DiaChi)
+VALUES (N'Đang hoạt động', N'CI Kiểm kê', N'TP.HCM', N'Rạp kiểm thử kiểm kê');
 DECLARE @Rap INT = SCOPE_IDENTITY();
-INSERT dbo.CUM_RAP (TenCumRap, ThanhPho, DiaChi)
-VALUES (N'CI Rạp khác kiểm kê', N'TP.HCM', N'Rạp khác');
+INSERT dbo.CUM_RAP (TrangThai, TenCumRap, ThanhPho, DiaChi)
+VALUES (N'Đang hoạt động', N'CI Rạp khác kiểm kê', N'TP.HCM', N'Rạp khác');
 DECLARE @RapKhac INT = SCOPE_IDENTITY();
 
 INSERT dbo.NHAN_VIEN (LoaiNV, HoTen, NgaySinh, GioiTinh, CMND_CCCD, DienThoai,
@@ -26,6 +26,15 @@ INSERT dbo.PHAN_CONG_CA (MaNhanVien, NguoiPhanCa, MaCumRap, MaCa, NgayLam)
 SELECT @QuanLy, @QuanLy, @Rap, ca.MaCa, DATEADD(DAY, ngay.DoLech, @HomNay)
 FROM (VALUES (@CaDau), (@CaSau)) ca(MaCa)
 CROSS JOIN (VALUES (-1), (0), (1)) ngay(DoLech);
+
+-- Quản lý thử nghiệm được phân công vào cụm rạp của ca, như hồ sơ vận hành thật.
+UPDATE n SET MaCumRapQuanLy=q.MaCumRap
+FROM dbo.NHAN_VIEN n JOIN (
+    SELECT MaNhanVien,MIN(MaCumRap) MaCumRap FROM dbo.PHAN_CONG_CA
+    WHERE TrangThai<>N'Hủy' GROUP BY MaNhanVien HAVING COUNT(DISTINCT MaCumRap)=1
+) q ON q.MaNhanVien=n.MaNhanVien
+WHERE n.LoaiNV=N'Quản lý' AND n.MaCumRapQuanLy IS NULL;
+
 
 DECLARE @Mon TABLE (MaSanPham INT);
 INSERT dbo.SAN_PHAM (TenSanPham, LoaiSanPham, DonViTinh, DonGia)

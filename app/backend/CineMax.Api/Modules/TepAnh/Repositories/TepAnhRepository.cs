@@ -21,12 +21,12 @@ public sealed class TepAnhRepository
 
     public async Task<int?> GhiVaGanAnhAsync(
         LoaiDoiTuongAnh loai, int ma, MetadataTepAnh anh, CancellationToken cancellationToken,
-        BannerRequest? banner = null, byte[]? phienBanPhim = null)
+        BannerRequest? banner = null, byte[]? phienBanPhim = null, int? maNguoiThucHien = null)
     {
         await using var connection = DbHelper.CreateConnection();
         await connection.OpenAsync(cancellationToken);
         await using var transaction = (SqlTransaction)await connection.BeginTransactionAsync(cancellationToken);
-        await using var command = new SqlCommand("dbo.sp_GanTepAnh", connection, transaction)
+        await using var command = new SqlCommand(loai == LoaiDoiTuongAnh.CumRap ? "dbo.sp_GanAnhCumRap" : "dbo.sp_GanTepAnh", connection, transaction)
         {
             CommandType = CommandType.StoredProcedure
         };
@@ -41,6 +41,7 @@ public sealed class TepAnhRepository
 
         if (banner is not null) banner.AddParameters(command);
         if (phienBanPhim is not null) command.Parameters.Add("@PhienBanPhim", SqlDbType.Binary, 8).Value = phienBanPhim;
+        if (loai == LoaiDoiTuongAnh.CumRap) command.Parameters.Add("@MaQuanTri", SqlDbType.Int).Value = (object?)maNguoiThucHien ?? DBNull.Value;
 
         var ketQua = await command.ExecuteScalarAsync(cancellationToken);
         if (ketQua is DBNull)
@@ -66,6 +67,19 @@ public sealed class TepAnhRepository
     {
         command.Parameters.Add("@LoaiDoiTuong", SqlDbType.TinyInt).Value = (byte)loai;
         command.Parameters.Add("@MaDoiTuong", SqlDbType.Int).Value = ma;
+    }
+
+    public async Task<List<string>> AnhCuCumRapAsync(int ma, string bucket, CancellationToken ct)
+    {
+        await using var db = DbHelper.CreateConnection();
+        await using var cmd = new SqlCommand("dbo.sp_AnhCuCumRap", db) { CommandType = CommandType.StoredProcedure };
+        cmd.Parameters.Add("@MaCumRap", SqlDbType.Int).Value = ma;
+        cmd.Parameters.Add("@Bucket", SqlDbType.VarChar, 63).Value = bucket;
+        await db.OpenAsync(ct);
+        await using var reader = await cmd.ExecuteReaderAsync(ct);
+        var keys = new List<string>();
+        while (await reader.ReadAsync(ct)) keys.Add(reader.GetString(0));
+        return keys;
     }
 }
 

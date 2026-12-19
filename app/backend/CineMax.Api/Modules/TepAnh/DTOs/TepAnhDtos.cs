@@ -5,7 +5,8 @@ public enum LoaiDoiTuongAnh : byte
     SanPham = 1,
     Combo = 2,
     Phim = 3,
-    Banner = 4
+    Banner = 4,
+    CumRap = 5
 }
 
 public sealed record MetadataTepAnh(

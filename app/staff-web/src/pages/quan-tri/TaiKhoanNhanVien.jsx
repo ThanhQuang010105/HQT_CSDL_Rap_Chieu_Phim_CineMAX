@@ -9,6 +9,9 @@ import BangTaiKhoan from './tai-khoan/BangTaiKhoan';
 import { cacTrangThai } from './tai-khoan/giaoDienTaiKhoan';
 import { boDau } from '../quan-ly/kho/giaoDienKho';
 import { maNhanVien } from '../quan-ly/nhan-su/GiaoDienNhanSu';
+import { Plus } from 'lucide-react';
+import { dialogPrimary } from '../../components/ui/Dialog';
+import ManagerOnboardingDrawer from './tai-khoan/ManagerOnboardingDrawer';
 
 export default function TaiKhoanNhanVien({ docBanNhap }) {
   const [data, setData] = useState(null);
@@ -20,6 +23,7 @@ export default function TaiKhoanNhanVien({ docBanNhap }) {
   const [status, setStatus] = useState('');
   const [filters, setFilters] = useState({ loai: '', rap: '', lamViec: '' });
   const [dirty, setDirty] = useState(false);
+  const [creatingManager, setCreatingManager] = useState(false);
   const [pending, setPending] = useState(null);
   const [toast, setToast] = useState('');
   const dismissToast = useCallback(() => setToast(''), []);
@@ -46,8 +50,9 @@ export default function TaiKhoanNhanVien({ docBanNhap }) {
     else { setSelected(id); setToast(''); }
   }
   return <div className="space-y-4">
-    <header><h1 className="text-2xl font-semibold tracking-tight">Tài khoản nhân viên</h1>
-      <p className="mt-1 text-sm text-muted">Quản lý tài khoản và quyền truy cập hệ thống của nhân viên.</p></header>
+    <header className="flex flex-wrap items-center justify-between gap-3"><div><h1 className="text-2xl font-semibold tracking-tight">Tài khoản nhân viên</h1>
+      <p className="mt-1 text-sm text-muted">Quản lý tài khoản và quyền truy cập hệ thống của nhân viên.</p></div>
+      <button className={dialogPrimary + ' gap-2'} onClick={() => setCreatingManager(true)}><Plus size={17} />Thêm hồ sơ quản lý</button></header>
     <section className="min-w-0 overflow-hidden rounded-xl border border-line bg-white" aria-busy={loading}>
       <BoLocTaiKhoan query={query} onQuery={setQuery} status={status} onStatus={setStatus}
         filters={filters} onFilter={(name, value) => setFilters(old => ({ ...old, [name]: value }))}
@@ -71,5 +76,10 @@ export default function TaiKhoanNhanVien({ docBanNhap }) {
       description="Thông tin tài khoản đang nhập sẽ bị bỏ khi đóng form." confirmLabel="Bỏ thay đổi" cancelLabel="Tiếp tục nhập"
       onDismiss={() => setPending(null)} onConfirm={() => { setSelected(pending.id); setDirty(false); setPending(null); setToast(''); }} />
     {!choice && <Toast message={toast} onDismiss={dismissToast} />}
+    {creatingManager && <ManagerOnboardingDrawer docBanNhap={docBanNhap} onDismiss={() => setCreatingManager(false)} onDone={profile => {
+      setCreatingManager(false); setQuery(''); setStatus(''); setFilters({ loai: '', rap: '', lamViec: '' });
+      setData(old => [...(old ?? []).filter(person => person.maNhanVien !== profile.maNhanVien), profile]); setRevision(value => value + 1);
+      setToast(profile.trangThaiTaiKhoan === 'Hoạt động' ? 'Đã lưu hồ sơ và tài khoản quản lý. Có thể phân công tại Quản lý cụm rạp.' : 'Đã lưu hồ sơ quản lý. Bạn có thể cấp tài khoản và phân công sau.');
+    }} />}
   </div>;
 }

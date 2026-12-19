@@ -9,7 +9,7 @@ import useUnsavedChanges from '../../../components/ui/useUnsavedChanges';
 import { goiTaiKhoan } from '../../../api/taiKhoanNhanVien';
 import { kieuOQuanLy } from '../../quan-ly/kho/giaoDienKho';
 
-export default function FormTaoTaiKhoan({ nhanVien, docBanNhap, onDirty, onSaved, onReload, onCancel, notification }) {
+export default function FormTaoTaiKhoan({ nhanVien, docBanNhap, onDirty, onSaved, onReload, onCancel, notification, intro, cancelLabel }) {
   const [ten, setTen] = useState('');
   const [matKhau, setMatKhau] = useState('');
   const [hien, setHien] = useState(false);
@@ -101,6 +101,7 @@ export default function FormTaoTaiKhoan({ nhanVien, docBanNhap, onDirty, onSaved
     busy={busy} onDismiss={onCancel} notification={notification}>
     <form onSubmit={submit} noValidate aria-busy={busy} className="flex min-h-0 flex-1 flex-col">
       <div className="min-h-0 flex-1 space-y-5 overflow-y-auto overscroll-contain px-6 py-5">
+        {intro}
         <div className="rounded-xl border border-line/70 bg-canvas p-4">
           <div className="flex items-center gap-3">
             <span aria-hidden="true" className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-white text-sm font-semibold text-muted">{chuVietTat(nhanVien.hoTen)}</span>
@@ -168,7 +169,7 @@ export default function FormTaoTaiKhoan({ nhanVien, docBanNhap, onDirty, onSaved
         {loi?.maKetQua === 'TAI_KHOAN_DA_THAY_DOI' && <button type="button" className={dialogSecondary + ' w-full'} disabled={busy} onClick={taiLai}>Tải lại hồ sơ</button>}
       </div>
       <div className="flex shrink-0 justify-end gap-2 border-t border-line bg-white px-6 py-4">
-        <button type="button" className={dialogSecondary} disabled={busy} onClick={nhapMatKhau ? huyNhap : onCancel}>{nhapMatKhau ? 'Hủy' : 'Đóng'}</button>
+        <button type="button" className={dialogSecondary} disabled={busy} onClick={nhapMatKhau ? huyNhap : onCancel}>{cancelLabel ?? (nhapMatKhau ? 'Hủy' : 'Đóng')}</button>
         {nhapMatKhau && <button type="submit" className={dialogPrimary + ' gap-2'} disabled={nutBiKhoa}>
           <Icon name={busy ? 'loader' : 'key'} className={'h-4 w-4 ' + (busy ? 'motion-safe:animate-spin' : '')} />
           {busy ? reset ? 'Đang cấp mật khẩu…' : 'Đang tạo tài khoản…' : reset ? 'Cấp lại mật khẩu' : 'Tạo tài khoản'}

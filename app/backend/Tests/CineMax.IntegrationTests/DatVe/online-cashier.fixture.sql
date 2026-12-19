@@ -15,4 +15,13 @@ CROSS JOIN dbo.CA_LAM ca
 CROSS JOIN (VALUES (-1), (0), (1)) ngay (DoLech)
 WHERE ca.TenCa IN (N'Demo 00–12', N'Demo 12–24');
 
+-- Quản lý thử nghiệm được phân công vào cụm rạp của ca, như hồ sơ vận hành thật.
+UPDATE n SET MaCumRapQuanLy=q.MaCumRap
+FROM dbo.NHAN_VIEN n JOIN (
+    SELECT MaNhanVien,MIN(MaCumRap) MaCumRap FROM dbo.PHAN_CONG_CA
+    WHERE TrangThai<>N'Hủy' GROUP BY MaNhanVien HAVING COUNT(DISTINCT MaCumRap)=1
+) q ON q.MaNhanVien=n.MaNhanVien
+WHERE n.LoaiNV=N'Quản lý' AND n.MaCumRapQuanLy IS NULL;
+
+
 SELECT CONCAT('ci.f3.nv', @Hau, '|', @QuanLy);
