@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 
 const movie = { maPhim: 1, tenPhim: 'Phim kiểm thử tên dài tại rạp', thoiLuong: 120, gioiHanTuoi: 13, theLoai: 'Hành động', quocGia: 'Việt Nam', ngonNgu: 'Tiếng Việt' };
-async function setup(page, fail = false) {
+async function setup(page, fail = false, upcomingRoute) {
   await page.route(url => url.pathname.startsWith('/api/'), route => {
     const path = new URL(route.request().url()).pathname;
     if (path.endsWith('/me')) return route.fulfill({ status: 401, json: {} });
@@ -13,7 +13,8 @@ async function setup(page, fail = false) {
           { loaiPhong: '2D Standard', loaiNgay: 'Cuối tuần', khungGio: 'Suất sớm', giaVe: 85000 },
           { loaiPhong: '3D', loaiNgay: 'Ngày thường', khungGio: 'Suất sớm', giaVe: 100000 },
         ] } });
-    if (path === '/api/phim/sap-chieu') return route.fulfill({ json: [{ ...movie, maPhim: 3, tenPhim: 'Phim sắp chiếu chung từ trang chủ', ngayKhoiChieu: '2030-02-01' }] });
+    if (path === '/api/phim/sap-chieu') return upcomingRoute ? upcomingRoute(route)
+      : route.fulfill({ json: [{ ...movie, maPhim: 3, tenPhim: 'Phim sắp chiếu chung từ trang chủ', ngayKhoiChieu: '2030-02-01' }] });
     if (path === '/api/datve/suat-chieu') return route.fulfill({ json: [
       ...[1,2,3].map((day, i) => ({ ...movie, maCumRap: 1, maSuatChieu: 10 + i, loaiPhong: '2D Standard', tenPhong: 'Phòng 01', thoiGianBatDau: `2030-01-0${day}T10:00:00`, soGheTrong: 50 })),
       { ...movie, maCumRap: 1, maSuatChieu: 20, loaiPhong: '3D', tenPhong: 'Phòng 02', thoiGianBatDau: '2030-01-01T12:00:00', soGheTrong: 0 },
@@ -52,11 +53,18 @@ test('responsive và thanh tab cố định dưới header không tràn trang', 
   await setup(page);
   for (const width of [1440,1280,768,390]) {
     await page.setViewportSize({ width, height: 850 });
+    await expect.poll(() => page.evaluate(() => {
+      const header = globalThis.document.querySelector('header.masthead');
+      const offset = parseFloat(globalThis.getComputedStyle(globalThis.document.documentElement).getPropertyValue('--customer-header-height'));
+      return Math.abs(offset - header.getBoundingClientRect().height);
+    })).toBeLessThanOrEqual(1);
     expect(await page.evaluate(() => globalThis.document.documentElement.scrollWidth <= globalThis.innerWidth)).toBe(true);
     await page.evaluate(() => globalThis.scrollTo(0, 700));
-    const nav = await page.locator('.cinema-page-tabs').boundingBox();
-    const header = await page.locator('header.masthead').boundingBox();
-    expect(nav.y).toBeGreaterThanOrEqual(header.height - 2);
+    await expect.poll(() => page.evaluate(() => {
+      const nav = globalThis.document.querySelector('.cinema-page-tabs').getBoundingClientRect();
+      const header = globalThis.document.querySelector('header.masthead').getBoundingClientRect();
+      return nav.top - header.bottom;
+    })).toBeGreaterThanOrEqual(-2);
     await page.evaluate(() => globalThis.scrollTo(0, 0));
   }
 });
@@ -68,11 +76,9 @@ test('rạp ngừng hoạt động/không tồn tại không hiển thị dữ l
 });
 
 test('phim sắp chiếu dùng API trang chủ, có lỗi/thử lại và trạng thái rỗng', async ({ page }) => {
-  await setup(page);
   let attempts = 0;
-  await page.route('**/api/phim/sap-chieu', route => ++attempts === 1
+  await setup(page, false, route => ++attempts === 1
     ? route.fulfill({ status: 503, json: {} }) : route.fulfill({ json: [] }));
-  await page.reload();
   await page.getByRole('button', { name: 'Phim sắp chiếu', exact: true }).click();
   await expect(page.getByRole('alert')).toContainText('Không thể tải phim sắp chiếu');
   await page.getByRole('button', { name: 'Thử lại', exact: true }).click();
