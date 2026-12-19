@@ -1,7 +1,10 @@
 import assert from 'node:assert/strict';
 import { randomInt, randomUUID } from 'node:crypto';
 import { test } from 'node:test';
-import { login, readJson, request, runSql } from '../DichVu/test-support.mjs';
+import { login, readJson, request, runSql as executeSql } from '../DichVu/test-support.mjs';
+
+// sqlcmd emits row-count messages unless NOCOUNT is enabled in each connection.
+const runSql = sql => executeSql('SET NOCOUNT ON;\n' + sql);
 
 test('quản trị khởi tạo phòng/ghế nguyên tử, xóa phòng chưa dùng và giữ dữ liệu nghiệp vụ', async () => {
   const { cookie } = await login('admin', 'QuanTri');
