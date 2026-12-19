@@ -23,8 +23,8 @@ SET ANSI_NULLS ON;
       VALUES (@MaKh1, @MaLoaiSV, DATEADD(DAY, -10, @HomNay), DATEADD(DAY, 300, @HomNay), N'Còn hiệu lực');
 
     IF NOT EXISTS (SELECT 1 FROM dbo.CUM_RAP WHERE TenCumRap = N'CineMax CI MonKem')
-      INSERT INTO dbo.CUM_RAP (TenCumRap, ThanhPho, DiaChi)
-      VALUES (N'CineMax CI MonKem', N'TP.HCM', N'Địa chỉ CI Món Kèm');
+      INSERT INTO dbo.CUM_RAP (TrangThai, TenCumRap, ThanhPho, DiaChi)
+      VALUES (N'Đang hoạt động', N'CineMax CI MonKem', N'TP.HCM', N'Địa chỉ CI Món Kèm');
     DECLARE @Rap INT = (SELECT MIN(MaCumRap) FROM dbo.CUM_RAP WHERE TenCumRap = N'CineMax CI MonKem');
 
     IF NOT EXISTS (SELECT 1 FROM dbo.PHONG_CHIEU WHERE MaCumRap = @Rap AND TenPhong = N'Phòng CI MonKem')

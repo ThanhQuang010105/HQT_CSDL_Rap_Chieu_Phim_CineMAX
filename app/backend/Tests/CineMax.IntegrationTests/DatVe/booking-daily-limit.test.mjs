@@ -38,7 +38,7 @@ before(async () => {
     WHERE NOT EXISTS (SELECT 1 FROM dbo.KHACH_HANG WHERE TenDangNhap = 'ci.kh.ngay');
 
     IF NOT EXISTS (SELECT 1 FROM dbo.CUM_RAP WHERE TenCumRap = N'CineMax CI HanMuc')
-      INSERT INTO dbo.CUM_RAP (TenCumRap, ThanhPho, DiaChi) VALUES (N'CineMax CI HanMuc', N'TP.HCM', N'Địa chỉ CI Hạn Mức');
+      INSERT INTO dbo.CUM_RAP (TrangThai, TenCumRap, ThanhPho, DiaChi) VALUES (N'Đang hoạt động', N'CineMax CI HanMuc', N'TP.HCM', N'Địa chỉ CI Hạn Mức');
     DECLARE @Rap INT = (SELECT MIN(MaCumRap) FROM dbo.CUM_RAP WHERE TenCumRap = N'CineMax CI HanMuc');
 
     IF NOT EXISTS (SELECT 1 FROM dbo.PHONG_CHIEU WHERE MaCumRap = @Rap AND TenPhong = N'Phòng CI HanMuc')

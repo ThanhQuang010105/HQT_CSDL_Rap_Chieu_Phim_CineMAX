@@ -33,11 +33,13 @@ BEGIN
 
     IF @MaCumRap IS NULL
     BEGIN
-        SELECT MaCumRap, TenCumRap FROM dbo.CUM_RAP ORDER BY TenCumRap, MaCumRap;
+        SELECT c.MaCumRap, c.TenCumRap, a.ObjectKey FROM dbo.CUM_RAP c
+        LEFT JOIN dbo.TEP_ANH a ON a.MaAnh=c.MaAnhDaiDien
+        WHERE c.TrangThai=N'Đang hoạt động' ORDER BY c.TenCumRap, c.MaCumRap;
         RETURN;
     END;
 
-    SELECT 'OK' AS MaKetQua, MaCumRap, TenCumRap FROM dbo.CUM_RAP WHERE MaCumRap = @MaCumRap;
+    SELECT 'OK' AS MaKetQua, MaCumRap, TenCumRap FROM dbo.CUM_RAP WHERE MaCumRap = @MaCumRap AND TrangThai=N'Đang hoạt động';
     IF @@ROWCOUNT = 0 RETURN;
     EXEC dv.sp_LayDanhMucBanTaiQuay @MaCumRap = @MaCumRap;
 END;

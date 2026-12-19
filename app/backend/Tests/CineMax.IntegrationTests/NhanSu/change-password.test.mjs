@@ -23,9 +23,12 @@ function seed(loai = 'Quản trị hệ thống') {
     IF N'${loai}' <> N'Quản trị hệ thống'
     BEGIN
       DECLARE @Today DATE = CONVERT(DATE, SYSDATETIMEOFFSET() AT TIME ZONE 'SE Asia Standard Time');
+      DECLARE @Rap INT = (SELECT MIN(MaCumRap) FROM dbo.CUM_RAP);
+      IF N'${loai}' = N'Quản lý'
+        UPDATE dbo.NHAN_VIEN SET MaCumRapQuanLy=@Rap WHERE MaNhanVien=@Ma;
       INSERT dbo.PHAN_CONG_CA (MaNhanVien, NguoiPhanCa, MaCumRap, MaCa, NgayLam)
       SELECT @Ma, (SELECT MaNhanVien FROM dbo.NHAN_VIEN WHERE TenDangNhap='admin'),
-        (SELECT MIN(MaCumRap) FROM dbo.CUM_RAP), c.MaCa, @Today
+        @Rap, c.MaCa, @Today
       FROM dbo.CA_LAM c WHERE c.TenCa IN (N'Demo 00–12', N'Demo 12–24');
     END
   `);

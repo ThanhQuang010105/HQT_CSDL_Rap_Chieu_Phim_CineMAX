@@ -5,7 +5,7 @@ SET XACT_ABORT ON;
 SET NOCOUNT ON;
 
 DECLARE @LucNay DATETIME2(0) = CONVERT(DATETIME2(0), SYSUTCDATETIME() AT TIME ZONE 'UTC' AT TIME ZONE 'SE Asia Standard Time');
-INSERT dbo.CUM_RAP (TenCumRap, ThanhPho, DiaChi) VALUES (N'CineMax CI Ghế', N'TP.HCM', N'Rạp thử bảo trì ghế');
+INSERT dbo.CUM_RAP (TrangThai, TenCumRap, ThanhPho, DiaChi) VALUES (N'Đang hoạt động', N'CineMax CI Ghế', N'TP.HCM', N'Rạp thử bảo trì ghế');
 DECLARE @Rap INT = SCOPE_IDENTITY();
 
 INSERT dbo.NHAN_VIEN (LoaiNV, HoTen, NgaySinh, GioiTinh, CMND_CCCD, DienThoai, LuongCoBan, TenDangNhap, MatKhauMaHoa, TrangThaiTaiKhoan)

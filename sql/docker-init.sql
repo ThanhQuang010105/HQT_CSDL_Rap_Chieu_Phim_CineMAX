@@ -70,6 +70,7 @@ GO
 :r /sql/rap/12_phim_cum_rap.sql
 
 :r /sql/00_contracts/16_phim_sap_chieu_cong_khai.sql
+:r /sql/rap/14_trang_thai_cum_rap.sql
 
 COMMIT TRANSACTION;
 GO

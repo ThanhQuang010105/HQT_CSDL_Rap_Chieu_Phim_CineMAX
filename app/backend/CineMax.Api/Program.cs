@@ -30,6 +30,7 @@ var builder = WebApplication.CreateBuilder(args);
 if (builder.Configuration["DataProtection:KeyPath"] is { Length: > 0 } keyPath)
     builder.Services.AddDataProtection().PersistKeysToFileSystem(new DirectoryInfo(keyPath));
 builder.Services.AddControllers();
+builder.Services.AddScoped<CineMax.Api.Modules.CumRap.CumRapRepository>();
 builder.Services.AddSignalR();
 if (builder.Environment.IsDevelopment())
 {

@@ -30,8 +30,8 @@ IF NOT EXISTS (SELECT 1 FROM dbo.THE_UU_DAI WHERE MaKhachHang = @MaKh1 AND MaLoa
 
 -- 2. Cum rap, phong, ghe, phim, bang gia, suat chieu rieng cho CI DatVe
 IF NOT EXISTS (SELECT 1 FROM dbo.CUM_RAP WHERE TenCumRap = N'CineMax CI DatVe')
-    INSERT INTO dbo.CUM_RAP (TenCumRap, ThanhPho, DiaChi)
-    VALUES (N'CineMax CI DatVe', N'TP.HCM', N'Địa chỉ CI DatVe');
+    INSERT INTO dbo.CUM_RAP (TrangThai, TenCumRap, ThanhPho, DiaChi)
+    VALUES (N'Đang hoạt động', N'CineMax CI DatVe', N'TP.HCM', N'Địa chỉ CI DatVe');
 
 DECLARE @MaCumRap INT = (SELECT MIN(MaCumRap) FROM dbo.CUM_RAP WHERE TenCumRap = N'CineMax CI DatVe');
 

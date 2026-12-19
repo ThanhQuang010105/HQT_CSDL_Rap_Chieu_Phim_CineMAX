@@ -3,9 +3,9 @@ SET XACT_ABORT ON;
 SET NOCOUNT ON;
 BEGIN TRANSACTION;
 
-INSERT dbo.CUM_RAP (TenCumRap, ThanhPho, DiaChi)
-VALUES (N'CineMax CI Dịch vụ A', N'TP.HCM', N'Rạp thử dịch vụ A'),
-       (N'CineMax CI Dịch vụ B', N'Đà Nẵng', N'Rạp thử dịch vụ B');
+INSERT dbo.CUM_RAP (TrangThai, TenCumRap, ThanhPho, DiaChi)
+VALUES (N'Đang hoạt động', N'CineMax CI Dịch vụ A', N'TP.HCM', N'Rạp thử dịch vụ A'),
+       (N'Đang hoạt động', N'CineMax CI Dịch vụ B', N'Đà Nẵng', N'Rạp thử dịch vụ B');
 
 DECLARE @RapA INT = (SELECT MaCumRap FROM dbo.CUM_RAP WHERE TenCumRap = N'CineMax CI Dịch vụ A');
 DECLARE @RapB INT = (SELECT MaCumRap FROM dbo.CUM_RAP WHERE TenCumRap = N'CineMax CI Dịch vụ B');

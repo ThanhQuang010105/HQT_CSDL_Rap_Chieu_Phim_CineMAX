@@ -5,7 +5,7 @@ import AnhSanPham from './AnhSanPham';
 
 const huongDanTep = 'JPG, PNG, WebP · Tối đa 5 MiB';
 
-export default function TaiAnhDanhMuc({ item, busy, onUpload, file, onRemove, onRetry }) {
+export default function TaiAnhDanhMuc({ item, busy, onUpload, file, onRemove, onRetry, widePreview = false }) {
   const input = useRef(null);
   const [dangKeo, setDangKeo] = useState(false);
   const [loi, setLoi] = useState('');
@@ -47,9 +47,9 @@ export default function TaiAnhDanhMuc({ item, busy, onUpload, file, onRemove, on
           event.currentTarget.value = '';
         }} />
       {coAnh ? (
-        <div className="flex items-center gap-3">
-          {file && preview ? <img src={preview} alt="Ảnh đại diện đã chọn" className="h-16 w-16 shrink-0 rounded-lg border border-line object-cover" />
-            : <AnhSanPham objectKey={item?.objectKey} className="h-16 w-16" />}
+        <div className={'flex gap-3 ' + (widePreview ? 'flex-col' : 'items-center')}>
+          {file && preview ? <img src={preview} alt="Ảnh đại diện đã chọn" className={(widePreview ? 'aspect-video w-full' : 'h-16 w-16') + ' shrink-0 rounded-lg border border-line object-cover'} />
+            : <AnhSanPham objectKey={item?.objectKey} className={widePreview ? 'aspect-video w-full' : 'h-16 w-16'} />}
           <div>
             <button type="button" disabled={busy} onClick={chonAnh} className={dialogSecondary}>
               Thay ảnh
