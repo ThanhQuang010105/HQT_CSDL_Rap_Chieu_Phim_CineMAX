@@ -19,6 +19,12 @@ public sealed class DanhMucKhachController : ControllerBase
     public async Task<IActionResult> Rap(CancellationToken ct) =>
         Ok(await DanhMucKhachRepository.RapAsync(ct));
 
+    [HttpGet("rap/{maCumRap:int:min(1)}")]
+    [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+    public async Task<IActionResult> ChiTietRap(int maCumRap, CancellationToken ct) =>
+        await DanhMucKhachRepository.ChiTietRapAsync(maCumRap, ct) is { Length: > 0 } json
+            ? Content(json, "application/json") : NotFound(new { message = "Rạp không tồn tại hoặc hiện chưa hoạt động." });
+
     [HttpGet("mon-rieng/rap/{maCumRap:int}")]
     public async Task<IActionResult> Mon(int maCumRap, CancellationToken ct)
     {

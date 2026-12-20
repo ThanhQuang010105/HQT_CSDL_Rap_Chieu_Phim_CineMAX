@@ -24,7 +24,8 @@ RETURN (
 );
 GO
 
--- Loại nhân viên nằm trên hồ sơ, quyền nghiệp vụ lấy từ vị trí của ca đang trực.
+-- Quản lý có quyền tại rạp được phân công, độc lập với lịch ca.
+-- Các nhân viên khác lấy quyền nghiệp vụ từ vị trí của ca đang trực.
 -- Ca cũ chưa có vị trí tiếp tục dùng loại nhân viên để duy trì các lịch đã công bố.
 CREATE OR ALTER FUNCTION dv.fn_QuyenNhanVienTrongCa(@MaNhanVien INT, @LucNay DATETIME2(7))
 RETURNS TABLE
@@ -49,8 +50,15 @@ RETURN (
         WHERE q.MaViTri = ca.MaViTri
     ) v
     WHERE nv.MaNhanVien = @MaNhanVien AND nv.TrangThai = N'Đang làm' AND nv.TrangThaiTaiKhoan = N'Hoạt động'
-      AND nv.LoaiNV <> N'Quản trị hệ thống' AND ca.BatDau <= @LucNay
-      AND (nv.LoaiNV <> N'Quản lý' OR nv.MaCumRapQuanLy = ca.MaCumRap)
+      AND nv.LoaiNV NOT IN (N'Quản trị hệ thống', N'Quản lý') AND ca.BatDau <= @LucNay
+
+    UNION ALL
+
+    SELECT nv.MaNhanVien, nv.HoTen, c.MaCumRap, c.TenCumRap, CAST(NULL AS INT), N'Quản lý'
+    FROM dbo.NHAN_VIEN nv
+    JOIN dbo.CUM_RAP c ON c.MaCumRap = nv.MaCumRapQuanLy
+    WHERE nv.MaNhanVien = @MaNhanVien AND nv.LoaiNV = N'Quản lý'
+      AND nv.TrangThai = N'Đang làm' AND nv.TrangThaiTaiKhoan = N'Hoạt động'
 );
 GO
 
@@ -92,6 +100,8 @@ BEGIN
     WHERE nv.MaNhanVien = @MaNhanVien AND nv.TrangThai = N'Đang làm' AND nv.TrangThaiTaiKhoan = N'Hoạt động'
       AND nv.DauPhienTaiKhoan = @DauPhienTaiKhoan
       AND (nv.LoaiNV = N'Quản trị hệ thống'
-           OR (q.MaCumRap = @MaCumRap AND q.MaPhanCong = @MaPhanCong AND q.LoaiNghiepVu IS NOT NULL));
+           OR (q.MaCumRap = @MaCumRap AND q.LoaiNghiepVu IS NOT NULL
+               AND (q.MaPhanCong = @MaPhanCong
+                    OR (nv.LoaiNV = N'Quản lý' AND q.MaPhanCong IS NULL AND @MaPhanCong IS NULL))));
 END;
 GO

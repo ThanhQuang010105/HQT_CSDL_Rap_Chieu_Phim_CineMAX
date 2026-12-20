@@ -28,7 +28,7 @@ for (const member of [false, true]) {
         expect(Math.max(...centers) - Math.min(...centers)).toBeLessThan(3);
         expect(boxes[1].x - (boxes[0].x + boxes[0].width)).toBeGreaterThan(40);
       }
-      if ([1920, 1440, 390].includes(width)) await page.screenshot({ path: testInfo.outputPath('header-' + width + '.png'), fullPage: true });
+      if ([1920, 1440, 390].includes(width)) await page.locator('header.masthead').screenshot({ path: testInfo.outputPath('header-' + width + '.png'), animations: 'disabled' });
     }
     for (const width of [1440, 390]) {
       await page.setViewportSize({ width, height: 480 });
@@ -40,7 +40,8 @@ for (const member of [false, true]) {
     }
     await expect(page.locator('header.masthead')).toHaveCSS('background-color', 'rgb(15, 23, 42)');
     await page.getByRole('button', { name: 'Chọn rạp', exact: true }).click();
-    await expect(page.getByRole('status')).toHaveText('Chức năng chọn rạp sẽ được cập nhật sau.');
+    await expect(page.getByText('Hiện chưa có rạp đang hoạt động.', { exact: true })).toBeVisible();
+    await page.keyboard.press('Escape');
     await page.getByRole('button', { name: 'Lịch chiếu', exact: true }).click();
     await expect(page.getByRole('status')).toHaveText('Chức năng lịch chiếu sẽ được cập nhật sau.');
     await page.locator('#account-trigger').focus();

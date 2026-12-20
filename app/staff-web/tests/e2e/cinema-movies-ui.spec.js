@@ -1,11 +1,11 @@
 import { expect, test } from '@playwright/test';
 
 const baseFilm = { thoiLuong: 110, gioiHanTuoi: 13, dangSuDung: true, dangKhaiThac: true,
-  batDau: '2025-01-01', phienBan: 'AAAAAAAAAAA=', trangThaiCongBo: 0 };
+  batDau: '2025-01-01', phienBan: 'AAAAAAAAAAA=', trangThaiCongBo: 2 };
 const films = [
   { ...baseFilm, maPhim: 71, tenPhim: 'Tên phim rất dài để xác nhận tối đa hai dòng và menu vẫn nổi phía trên nội dung bên cạnh', tinhTrang: 'Đang chiếu', soSuat: 3 },
   { ...baseFilm, maPhim: 72, tenPhim: 'Chưa lên lịch', tinhTrang: 'Chưa có lịch chiếu', soSuat: 0, deXuatKetThuc: true },
-  { ...baseFilm, maPhim: 73, tenPhim: 'Phim tuần sau', tinhTrang: 'Sắp chiếu', batDau: '2099-01-01', soSuat: 0 },
+  { ...baseFilm, maPhim: 73, tenPhim: 'Phim tuần sau', tinhTrang: 'Sắp chiếu', ngayKhoiChieu: '2099-01-01', batDau: '2099-01-01', soSuat: 0 },
   { ...baseFilm, maPhim: 74, tenPhim: 'Phim đã kết thúc', tinhTrang: 'Đã ngừng khai thác', dangKhaiThac: false,
     ketThucThucTe: '2025-06-03T12:00:00', chieuGanNhat: '2025-06-02T15:00:00', soSuatCu: 4 },
 ];
@@ -89,7 +89,8 @@ test('lọc, phân trang và thao tác nhanh của Phim tại rạp', async ({ p
   await expect(cards.first().getByText('3 suất còn hiệu lực')).toBeVisible();
   await expect(cards.first().getByRole('link', { name: 'Xem lịch chiếu' })).toHaveAttribute('href', /lich-chieu\?phim=71/);
   await expect(cards.nth(1).getByRole('link', { name: 'Lập lịch chiếu' })).toHaveAttribute('href', /phim=72.*tao=1/);
-  await expect(cards.last().getByRole('link', { name: 'Lập lịch chiếu' })).toHaveAttribute('href', /ngay=2099-01-01.*tao=1/);
+  await expect(cards.last().getByRole('link', { name: 'Lập lịch chiếu' })).toHaveCount(0);
+  await expect(cards.last().getByText(/Chưa thể khai thác hoặc tạo suất/)).toBeVisible();
   await expect(cards.first().getByText(/Chưa có ngày kết thúc/)).toBeVisible();
   await page.getByRole('button', { name: 'Sau', exact: true }).click();
   await expect.poll(() => queries.at(-1)).toMatchObject({ trang: '2' });

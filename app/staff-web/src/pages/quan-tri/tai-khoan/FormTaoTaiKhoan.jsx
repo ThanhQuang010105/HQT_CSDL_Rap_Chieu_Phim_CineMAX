@@ -151,8 +151,8 @@ export default function FormTaoTaiKhoan({ nhanVien, docBanNhap, onDirty, onSaved
         </fieldset>}
         <div className="flex items-start gap-2.5 rounded-lg bg-canvas p-3.5">
           <Icon name="shieldCheck" className="mt-0.5 h-4 w-4 shrink-0 text-muted" />
-          <div><p className="text-xs font-medium">Quyền theo ca làm việc</p>
-            <p className="mt-1 text-xs leading-5 text-muted">Quyền truy cập được xác định theo vị trí được phân công trong ca đang trực.</p></div>
+          <div><p className="text-xs font-medium">Quyền truy cập</p>
+            <p className="mt-1 text-xs leading-5 text-muted">Quản lý truy cập theo rạp được phân công; nhân viên khác truy cập theo vị trí trong ca đang trực.</p></div>
         </div>
         {!daCo && !duocTao && <p className="text-sm text-muted">Không cấp tài khoản cho nhân viên đã nghỉ việc.</p>}
         {daCo && !reset && <div className="space-y-3 border-t border-line pt-5">
@@ -180,7 +180,7 @@ export default function FormTaoTaiKhoan({ nhanVien, docBanNhap, onDirty, onSaved
       title={confirm === 'reset' ? 'Cấp lại mật khẩu?' : nhanVien.trangThaiTaiKhoan === 'Khóa' ? 'Mở khóa tài khoản?' : 'Khóa tài khoản?'}
       description={confirm === 'reset'
         ? 'Nhân viên ' + nhanVien.hoTen + ' sẽ sử dụng mật khẩu mới. Các phiên đăng nhập cũ sẽ mất hiệu lực.'
-        : nhanVien.trangThaiTaiKhoan === 'Khóa' ? 'Cho phép ' + nhanVien.hoTen + ' đăng nhập trở lại theo ca làm việc.'
+        : nhanVien.trangThaiTaiKhoan === 'Khóa' ? 'Cho phép ' + nhanVien.hoTen + ' đăng nhập trở lại theo quyền được phân công.'
           : 'Ngăn ' + nhanVien.hoTen + ' đăng nhập và thu hồi các phiên đang sử dụng.'}
       confirmLabel={confirm === 'reset' ? 'Cấp lại mật khẩu' : nhanVien.trangThaiTaiKhoan === 'Khóa' ? 'Mở khóa' : 'Khóa tài khoản'}
       tone={confirm === 'status' && nhanVien.trangThaiTaiKhoan !== 'Khóa' ? 'danger' : undefined}

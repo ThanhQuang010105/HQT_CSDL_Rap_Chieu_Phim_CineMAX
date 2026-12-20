@@ -123,7 +123,7 @@ export default function CinemaFormDrawer({ item, managers, onDismiss, onSaved, d
             <option value="">Chưa phân công — bổ sung sau</option>
             {managerOptions.filter(manager => !manager.maCumRapQuanLy || manager.maCumRapQuanLy === persisted?.maCumRap).map(manager =>
               <option key={manager.maNhanVien} value={manager.maNhanVien}>{manager.hoTen} · NV-{manager.maNhanVien}{manager.trangThaiTaiKhoan !== 'Hoạt động' ? ' · Chưa có tài khoản hoạt động' : ''}</option>)}
-          </select></label><p className="text-xs text-muted">Dùng hồ sơ quản lý hiện có. Phân công rạp không tự tạo ca trực; quản lý vẫn cần ca hợp lệ. Thay đổi phân công yêu cầu đăng nhập lại.</p>
+          </select></label><p className="text-xs text-muted">Quản lý có tài khoản hoạt động được đăng nhập và quản lý rạp đã phân công mà không cần chờ tới ca. Thay đổi phân công yêu cầu đăng nhập lại.</p>
           {!managerOptions.some(person => !person.maCumRapQuanLy || person.maCumRapQuanLy === persisted?.maCumRap) && <p className="text-xs text-muted">Chưa có quản lý phù hợp để phân công. Bạn có thể tạo hồ sơ mới ngay tại đây.</p>}
           <div className="flex flex-wrap gap-2"><button type="button" className={dialogSecondary + ' gap-2'} onClick={() => setManagerFlow({ profile: null })}><Plus size={16} />Thêm hồ sơ quản lý</button>
             {selectedManager && selectedManager.trangThaiTaiKhoan !== 'Hoạt động' && <button type="button" className={dialogSecondary} disabled={managerLoading} onClick={openManagerAccount}>

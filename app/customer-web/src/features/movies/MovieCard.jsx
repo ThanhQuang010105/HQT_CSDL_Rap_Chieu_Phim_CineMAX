@@ -34,7 +34,7 @@ export default function MovieCard({ movie, upcoming = false }) {
       {upcoming && <p className="upcoming-release">{movie.ngayKhoiChieu ? 'Khởi chiếu: ' + new Date(movie.ngayKhoiChieu).toLocaleDateString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' }) : 'Chưa công bố ngày khởi chiếu'}</p>}
       <h3 title={title}>{title}</h3><div className="film-actions">
       <Trailer movie={movie} className="trailer-link" />
-      <Link className="btn-action btn-primary" to={link}>{upcoming || movie.noShow ? 'Tìm hiểu thêm' : 'Đặt vé'}</Link>
+      <Link className={'btn-action btn-primary' + (upcoming || movie.noShow ? ' movie-learn-more' : '')} to={link}>{upcoming || movie.noShow ? 'Tìm hiểu thêm' : 'Đặt vé'}</Link>
     </div></div>
   </article>;
 }

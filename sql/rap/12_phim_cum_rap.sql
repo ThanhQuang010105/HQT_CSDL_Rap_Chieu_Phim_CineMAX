@@ -100,7 +100,7 @@ BEGIN
            CASE WHEN k.MaPhim IS NULL THEN N'Chưa bổ sung'
                 WHEN k.DangKhaiThac = 0 THEN N'Đã ngừng khai thác'
                 WHEN k.NgayKetThucDuKien < CAST(@Nay AS DATE) AND s.SoSuat = 0 THEN N'Đã kết thúc khai thác'
-                WHEN k.NgayBatDauKhaiThac > CAST(@Nay AS DATE) THEN N'Sắp chiếu'
+                WHEN p.NgayKhoiChieu > CAST(@Nay AS DATE) OR k.NgayBatDauKhaiThac > CAST(@Nay AS DATE) THEN N'Sắp chiếu'
                 WHEN s.SoSuat > 0 THEN N'Đang chiếu'
                 ELSE N'Chưa có lịch chiếu' END AS tinhTrang,
            p.TheLoai AS theLoai, p.DaoDien AS daoDien, p.DienVien AS dienVien,
@@ -126,12 +126,12 @@ BEGIN
       AND (@Tim IS NULL OR CHARINDEX(@Tim, p.TenPhim) > 0 OR CHARINDEX(@Tim, p.TenGoc) > 0
            OR CHARINDEX(@Tim, CONCAT('PH', p.MaPhim)) > 0);
 
-    DECLARE @TongChung INT = (SELECT COUNT(*) FROM #Phim WHERE daLuuTru = 0 AND dangSuDung = 1);
+    DECLARE @TongChung INT = (SELECT COUNT(*) FROM #Phim WHERE daLuuTru = 0 AND dangSuDung = 1 AND trangThaiCongBo = 2);
     DECLARE @TongCu INT = (SELECT COUNT(*) FROM #Phim WHERE maDotTruoc IS NOT NULL OR tinhTrang IN (N'Đã kết thúc khai thác', N'Đã ngừng khai thác'));
     DECLARE @TongHienHanh INT = (SELECT COUNT(*) FROM #Phim
         WHERE phienBan IS NOT NULL AND tinhTrang NOT IN (N'Đã kết thúc khai thác', N'Đã ngừng khai thác'));
     IF @Ma IS NULL AND @Chung = 0 DELETE #Phim WHERE phienBan IS NULL;
-    IF @Ma IS NULL AND @Chung = 1 DELETE #Phim WHERE daLuuTru = 1 OR dangSuDung = 0;
+    IF @Ma IS NULL AND @Chung = 1 DELETE #Phim WHERE daLuuTru = 1 OR dangSuDung = 0 OR trangThaiCongBo <> 2;
     IF @Ma IS NULL AND @Chung = 0 AND @LichSu = 1 DELETE #Phim WHERE maDotTruoc IS NULL AND tinhTrang NOT IN (N'Đã kết thúc khai thác', N'Đã ngừng khai thác');
     IF @Ma IS NULL AND @Chung = 0 AND @LichSu = 0 DELETE #Phim WHERE tinhTrang IN (N'Đã kết thúc khai thác', N'Đã ngừng khai thác');
     IF @TrangThai IS NOT NULL DELETE #Phim WHERE tinhTrang <> @TrangThai
@@ -184,7 +184,7 @@ BEGIN
 
     DECLARE @Nay DATETIME2(7) = DATEADD(HOUR, 7, SYSUTCDATETIME()),
             @Kq VARCHAR(32) = 'OK', @SuDung BIT, @DangKhaiThac BIT, @DaLuuTru BIT, @NgayCu DATE,
-            @Cu BINARY(8), @SoSuat INT = 0;
+            @Cu BINARY(8), @SoSuat INT = 0, @KhoiChieu DATE, @CongBo BIT, @NgayCongBo DATETIME2(0);
 
     BEGIN TRY
         BEGIN TRANSACTION;
@@ -193,7 +193,9 @@ BEGIN
         ELSE
         BEGIN
             -- Same lock order as show creation: global film, then cinema assignment.
-            SELECT @SuDung = DangSuDung, @DaLuuTru = DaLuuTru FROM dbo.PHIM WITH (HOLDLOCK) WHERE MaPhim = @Ma;
+            SELECT @SuDung = DangSuDung, @DaLuuTru = DaLuuTru, @KhoiChieu = NgayKhoiChieu,
+                   @CongBo = ChoPhepCongBo, @NgayCongBo = NgayCongBo
+            FROM dbo.PHIM WITH (HOLDLOCK) WHERE MaPhim = @Ma;
             SELECT @Cu = PhienBan, @DangKhaiThac = DangKhaiThac, @NgayCu = NgayKetThucDuKien
             FROM dbo.PHIM_CUM_RAP WITH (UPDLOCK, HOLDLOCK)
             WHERE MaCumRap = @Rap AND MaPhim = @Ma;
@@ -206,11 +208,17 @@ BEGIN
                 SET @Kq = 'XUNG_DOT';
             ELSE IF @TacVu IN ('them', 'mo-lai', 'sua') AND (@DaLuuTru = 1 OR (@TacVu <> 'sua' AND @SuDung = 0))
                 SET @Kq = 'PHIM_NGUNG_SU_DUNG';
+            ELSE IF @TacVu IN ('them', 'mo-lai', 'sua') AND (@CongBo = 0 OR @NgayCongBo IS NULL OR @NgayCongBo > @Nay)
+                SET @Kq = 'PHIM_CHUA_CONG_BO';
             ELSE IF (@TacVu = 'mo-lai' AND @DangKhaiThac = 1 AND (@NgayCu IS NULL OR @NgayCu >= CAST(@Nay AS DATE)))
                  OR (@TacVu IN ('sua', 'ngung') AND @DangKhaiThac = 0)
                 SET @Kq = 'XUNG_DOT';
             ELSE IF @TacVu IN ('them', 'sua', 'mo-lai') AND (@BatDau IS NULL OR @KetThuc < @BatDau)
                 SET @Kq = 'NGAY_KHONG_HOP_LE';
+            ELSE IF @TacVu IN ('them', 'sua', 'mo-lai') AND @KhoiChieu > CAST(@Nay AS DATE)
+                SET @Kq = 'CHUA_TOI_NGAY_KHOI_CHIEU';
+            ELSE IF @TacVu IN ('them', 'sua', 'mo-lai') AND @BatDau < @KhoiChieu
+                SET @Kq = 'TRUOC_NGAY_KHOI_CHIEU';
         END;
 
         IF @Kq = 'OK' AND @TacVu IN ('sua', 'ngung', 'kiem-tra', 'mo-lai')

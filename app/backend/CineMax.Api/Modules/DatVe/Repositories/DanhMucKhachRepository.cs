@@ -10,6 +10,15 @@ public sealed record RapCongKhai(int MaCumRap, string TenCumRap, string? ObjectK
 
 internal static class DanhMucKhachRepository
 {
+    internal static async Task<string?> ChiTietRapAsync(int ma, CancellationToken ct)
+    {
+        await using var db = DbHelper.CreateConnection();
+        await using var cmd = new SqlCommand("datve.sp_ChiTietRapCongKhai", db) { CommandType = CommandType.StoredProcedure };
+        cmd.Parameters.Add("@MaCumRap", SqlDbType.Int).Value = ma;
+        await db.OpenAsync(ct);
+        return await cmd.ExecuteScalarAsync(ct) as string;
+    }
+
     internal static async Task<List<PhimCongKhai>> PhimAsync(int? ma, CancellationToken ct)
     {
         await using var db = DbHelper.CreateConnection();

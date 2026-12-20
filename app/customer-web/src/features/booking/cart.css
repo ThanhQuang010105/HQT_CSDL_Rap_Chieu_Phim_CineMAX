@@ -28,7 +28,7 @@
 .cart-ticket-total .hold-note { margin-top: 12px; flex-wrap: wrap; justify-content: space-between; background: var(--bg-surface); color: var(--brand-yellow); font: 400 13px/1.5 var(--font-body); }
 .cart-page .cart-actions { display: flex; justify-content: flex-end; gap: 10px; flex-wrap: wrap; margin-top: 22px; }
 .cart-page .cart-actions .btn-action { min-height: 44px; padding-inline: 18px; font: 400 14px/1.5 var(--font-body); }
-.cart-page .cart-actions .cinema-cta { transition: background-size .8s ease-in-out, color .8s ease-in-out; }
+.cart-page .cart-actions .cinema-cta { transition: background-size var(--cta-duration) ease-in-out, color var(--cta-duration) ease-in-out; }
 .cart-page .cart-actions .btn-primary { --cta-background: var(--brand-yellow); background-color: var(--brand-yellow); color: #191a26; }
 .cart-page .cart-actions .cart-secondary { --cta-background: #43345f; --cta-gradient: linear-gradient(to right, #7544a5, #4962ad); background-color: #43345f; color: var(--text); }
 .cart-page .cart-actions .cart-cancel { border: 0; background: none; color: var(--danger-text); transition: background-color .16s; }

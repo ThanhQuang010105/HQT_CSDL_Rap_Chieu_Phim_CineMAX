@@ -24,6 +24,8 @@ test('vòng đời phim bảo toàn các suất cũ và kiểm tra lại ràng b
     DECLARE @Moi INT=SCOPE_IDENTITY();
     INSERT dbo.PHIM (TenPhim,ThoiLuong) VALUES ('${tag} race',105);
     DECLARE @Race INT=SCOPE_IDENTITY();
+    UPDATE dbo.PHIM SET ChoPhepCongBo=1,NgayCongBo=DATEADD(DAY,-1,quay.fn_BayGio()),NgayKhoiChieu=CONVERT(DATE,quay.fn_BayGio())
+    WHERE MaPhim IN (@Cu,@Cho,@Moi,@Race);
     INSERT dbo.PHONG_CHIEU (MaCumRap,TenPhong,LoaiPhong,TrangThai)
     VALUES (${rap}, '${tag}', N'2D Standard', N'Sẵn sàng');
     DECLARE @Phong INT=SCOPE_IDENTITY(), @Gia INT=(SELECT MIN(MaGia) FROM dbo.BANG_GIA);
@@ -94,6 +96,9 @@ test('vòng đời phim bảo toàn các suất cũ và kiểm tra lại ràng b
 
   await readJson(await archive('khoi-phuc', [await row(cu)]), 200);
   assert.equal((await doc(cu)).trangThaiCongBo, 0);
+  const unpublished = await readJson(await post(taiRap + '/' + cu + '/mo-lai', { batDau: ngay, phienBan: (await details(cu)).phienBan }), 409);
+  assert.equal(unpublished.maKetQua, 'PHIM_CHUA_CONG_BO');
+  sql(`UPDATE dbo.PHIM SET ChoPhepCongBo=1,NgayCongBo=DATEADD(DAY,-1,quay.fn_BayGio()) WHERE MaPhim=${cu};`);
   await readJson(await post(taiRap + '/' + cu + '/mo-lai', { batDau: ngay, phienBan: (await details(cu)).phienBan }), 200);
   const reopened = await readJson(await get(taiRap + '?lichSu=true&' + new URLSearchParams({ tim: tag })), 200);
   assert.ok(reopened.items.some(item => item.maPhim === cu && item.maDotTruoc));

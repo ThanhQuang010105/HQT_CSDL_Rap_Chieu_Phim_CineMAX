@@ -40,6 +40,8 @@ export default function Timeline({ ngay, phong, suat, toanBoSuat, thamSo, onCrea
         </div>)}
       </div>
       {phong.map(room => {
+        const lyDoKhoa = ngay < homNay ? 'Không thể tạo suất cho ngày đã qua.' : room.trangThai === 'Bảo trì'
+          ? 'Phòng đang bảo trì. Kỹ thuật cần kiểm tra và chuyển sang Sẵn sàng trước khi xếp lịch.' : '';
         const cuaPhong = toanBoSuat.filter(item => item.maPhong === room.maPhong && item.trangThai !== 'Đã hủy');
         function moKhoang(phut) {
           if (phut < thamSo.gioMoCua || phut >= thamSo.gioDongCua) return;
@@ -48,13 +50,15 @@ export default function Timeline({ ngay, phong, suat, toanBoSuat, thamSo, onCrea
         }
         return <div key={room.maPhong} className="flex border-b border-line last:border-0">
           <div className="sticky left-0 z-20 flex w-36 shrink-0 items-center justify-between gap-1 border-r border-line bg-canvas p-2">
-            <div className="min-w-0"><p className="truncate text-sm font-semibold" title={room.tenPhong}>{room.tenPhong}</p><p className="text-xs text-muted">{room.loaiPhong}</p></div>
+            <div className="min-w-0"><p className="truncate text-sm font-semibold" title={room.tenPhong}>{room.tenPhong}</p><p className="text-xs text-muted">{room.loaiPhong}</p>
+              {room.trangThai === 'Bảo trì' && <span className="mt-1 inline-flex rounded bg-warning/10 px-1.5 py-0.5 text-[10px] font-medium text-warning">Bảo trì</span>}</div>
             <button type="button" className="rounded p-2 text-muted hover:bg-white disabled:opacity-40" aria-label={`Tạo suất tại ${room.tenPhong}`}
+              title={lyDoKhoa || `Tạo suất tại ${room.tenPhong}`}
               disabled={ngay < homNay || room.trangThai === 'Bảo trì'} onClick={() => onCreate(room.maPhong)}><Plus size={15} /></button>
           </div>
           <div className="relative flex min-h-20 flex-1">
             {moc.map(phut => <button key={phut} type="button" tabIndex={-1}
-              aria-label={`${room.tenPhong} lúc ${sangGio(phut)}`} className="min-w-0 flex-1 border-r border-line enabled:hover:bg-canvas" disabled={ngay < homNay || phut >= thamSo.gioDongCua || room.trangThai === 'Bảo trì'}
+              aria-label={`${room.tenPhong} lúc ${sangGio(phut)}`} title={lyDoKhoa || undefined} className="min-w-0 flex-1 border-r border-line enabled:hover:bg-canvas" disabled={ngay < homNay || phut >= thamSo.gioDongCua || room.trangThai === 'Bảo trì'}
               onClick={event => {
                 const bounds = event.currentTarget.getBoundingClientRect();
                 const offset = Math.min(59, Math.max(0, 60 * (event.clientX - bounds.left) / bounds.width));

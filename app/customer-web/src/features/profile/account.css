@@ -35,7 +35,7 @@
 .customer-profile-page .ho-so-khach > [role=status]:empty { display: none; }
 .customer-profile-page .dialog-actions { gap: 12px; margin-top: 24px; }
 .customer-profile-page .dialog-actions .btn-action,.customer-profile-page .otp-group .btn-action { min-height: 44px; padding-inline: 20px; font: 400 14px/1.5 var(--font-body); }
-.customer-profile-page .dialog-actions .cinema-cta { transition: background-size .8s ease-in-out, color .8s ease-in-out; }
+.customer-profile-page .dialog-actions .cinema-cta { transition: background-size var(--cta-duration) ease-in-out, color var(--cta-duration) ease-in-out; }
 .customer-profile-page .dialog-actions .btn-primary { --cta-background: var(--brand-yellow); background-color: var(--brand-yellow); color: #191a26; }
 .customer-profile-page .dialog-actions .profile-secondary { --cta-background: #43345f; --cta-gradient: linear-gradient(to right, #7544a5, #4962ad); background-color: #43345f; color: var(--text); }
 .customer-profile-page .otp-group { padding: 16px; border-radius: 5px; background: var(--bg-surface); }
