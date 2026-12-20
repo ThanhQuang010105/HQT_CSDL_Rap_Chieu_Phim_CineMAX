@@ -42,12 +42,9 @@ Nếu chạy API ngoài Docker, cấu hình `KhachHang__SmtpHost`, `KhachHang__S
 
 | Phạm vi | Điều kiện mở |
 | --- | --- |
-| #44 · TV3 | Bàn giao `quay.sp_ThanhToanDonMon`, quy tắc khóa, trả hóa đơn cũ khi phát lại cùng giao dịch. |
-| #44 · TV4 | Xác nhận cách phân biệt đơn riêng Online, lập và giao đúng một lần, hủy không cần nhân viên, hoàn kho đúng thành phần combo. |
-| #44 · TV3 và TV4 | Chốt bên chạy job, cách xử lý tiền đến sau hủy khi chưa có hóa đơn. Đơn riêng chưa thanh toán phải tự hủy sau **10 phút từ ThoiGianDat** theo giờ máy chủ. Đơn kèm vé dùng hạn phiếu gốc. |
 | #45 · TV3 và TV4 | Xác nhận dữ liệu đối soát và thời điểm hoàn. TV4 duyệt, gửi lệnh, nhận xác nhận cổng. Web khách chỉ đọc kết quả. Phạm vi này chỉ áp dụng cho `HOAN_GIAO_DICH_TRE`. |
 
-Hiện web chỉ cho xem giá, tồn và tạm tính món riêng tại rạp. API tạo, thu và hủy đơn riêng trả `503 CONTRACT_CHUA_SAN_SANG`. Không phát sinh đơn, giữ kho, job hay hóa đơn. Mở luồng này cần triển khai và kiểm thử giao tác đầy đủ, không chỉ bật nút.
+Luồng #44 đã được bổ sung: thành viên và khách vãng lai có thể lập đơn riêng, giữ kho 10 phút, thanh toán qua cổng giả lập, hủy và xem lại đơn. Khách vãng lai dùng lại form thông tin và phần chọn phương thức của đặt vé, không bắt buộc đăng nhập. Chi tiết giao tác, xử lý khoản thu trễ và cách kiểm thử tại [Đặt món riêng online](dat-mon-rieng-online.md). Bảng metadata đơn riêng được bổ sung ở script nâng cấp 19; các bảng nghiệp vụ hiện có được giữ nguyên.
 
 ## Kiểm thử có Mailpit
 

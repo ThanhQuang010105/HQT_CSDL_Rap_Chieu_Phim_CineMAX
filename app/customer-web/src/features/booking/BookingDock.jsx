@@ -16,10 +16,9 @@ export default function BookingDock({ phieu, remaining, total, snacks, disabled,
     {createPortal(<aside ref={dock} className="booking-dock" aria-label="Thông tin đặt vé">
       <div className="booking-dock-inner">
         <div className="booking-dock-info">
-          <h3>{phieu.tenPhim}</h3>
-          <p>{phieu.tenCumRap} · {tickets.length} {phieu.tenLoaiThe || 'vé tiêu chuẩn'}</p>
-          <p>{phieu.tenPhong} · {tickets.map(ticket => ticket.maGheHienThi).join(', ') || 'Chưa chọn ghế'} · {dinhDangNgayGio(phieu.thoiGianBatDau)}</p>
-          {snacks && <p className="booking-dock-snacks">{snacks}</p>}
+          <h3 title={phieu.tenPhim}>{phieu.tenPhim}</h3>
+          <p className="booking-dock-facts" tabIndex={0} aria-label="Thông tin suất chiếu">{phieu.tenCumRap} · {tickets.length} {phieu.tenLoaiThe || 'vé tiêu chuẩn'} · {phieu.tenPhong} · {tickets.map(ticket => ticket.maGheHienThi).join(', ') || 'Chưa chọn ghế'} · {dinhDangNgayGio(phieu.thoiGianBatDau)}</p>
+          {snacks && <p className="booking-dock-snacks" tabIndex={0} aria-label="Bắp nước đã chọn">{snacks}</p>}
           {phieu.maHoaDon && <span className="sr-only" id="step2-invoice">HD-{phieu.maHoaDon}</span>}
         </div>
         <div className="booking-dock-clock"><span>Thời gian giữ vé:</span>

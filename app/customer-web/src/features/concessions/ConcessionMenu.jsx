@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { assetUrl } from '../../api/banner';
 import { dinhDangTien, taoKhoaMucDichVu } from '../../utils/datVeHelpers';
+import './concessionInteractions.css';
 
 function ProductImage({ item }) {
   const [failed, setFailed] = useState(false);
@@ -11,7 +12,7 @@ function ProductImage({ item }) {
   </div>;
 }
 
-export default function ConcessionMenu({ state, remaining, onQuantity, canAdd }) {
+export default function ConcessionMenu({ state, remaining, onQuantity, canAdd, showStock = false }) {
   const categories = [...new Set(state.menu.map(item => item.maCombo != null ? 'Combo bắp nước' : item.loaiSanPham || 'Sản phẩm khác'))];
   const groups = [...categories.filter(group => group === 'Combo bắp nước'), ...categories.filter(group => group !== 'Combo bắp nước')];
   return <div id="booking-menu" className="booking-concession-groups">
@@ -32,7 +33,7 @@ export default function ConcessionMenu({ state, remaining, onQuantity, canAdd })
             <div className="booking-product-body"><h4>{item.ten}</h4>
               {item.thanhPhan?.length > 0 && <p className="booking-product-description">{item.thanhPhan.map(part => part.soLuongCan + ' ' + part.tenSanPham).join(' + ')}</p>}
               <strong className="booking-product-price">{dinhDangTien(item.donGia)}</strong>
-              <span className="booking-product-stock">{available ? 'Còn ' + available : 'Hết hàng'}</span>
+              {showStock && <span className="booking-product-stock">{available ? 'Còn ' + available : 'Hết hàng'}</span>}
               <div className="quantity concession-quantity">
                 <button type="button" aria-label={'Bớt ' + item.ten} disabled={state.submitting || !quantity || !remaining} onClick={() => onQuantity(key, -1)}>−</button>
                 <output aria-label={'Số lượng ' + item.ten}>{quantity}</output>

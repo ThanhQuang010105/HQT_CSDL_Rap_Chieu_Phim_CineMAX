@@ -12,18 +12,8 @@ import { useSession } from '../auth/Session';
 import { Detail, HoldClock } from '../booking/BookingSummary';
 import { useBooking, useRemaining } from '../booking/BookingState';
 import GuestContact from './GuestContact';
-import CheckoutProgress from './CheckoutProgress';
-
-const methods = { momo: 'Ví MoMo', vnpay: 'VNPAY-QR', card: 'Thẻ Visa / Mastercard', counter: 'Thanh toán tại quầy vé' };
-
-function PaymentMethodIcon({ method }) {
-  if (method === 'momo') return <span className="payment-method-momo" aria-hidden="true">mo<br />mo</span>;
-  return <svg className="payment-method-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-    {method === 'vnpay' ? <><path d="M3 9V3h6m6 0h6v6M3 15v6h6m6 0h6v-6" /><path d="M7 7h3v3H7zm7 0h3v3h-3zM7 14h3v3H7zm7 0h3v3h-3z" /></>
-      : method === 'counter' ? <><path d="M3 10h18v11H3zM2 10l3-7h14l3 7M8 14h8v7" /><path d="M7 3v7m5-7v7m5-7v7" /></>
-      : <><rect x="2" y="4" width="20" height="16" rx="3" /><path d="M2 9h20M6 15h4" /></>}
-  </svg>;
-}
+import CheckoutLayout from './CheckoutLayout';
+import PaymentMethods, { paymentMethods as methods } from './PaymentMethods';
 
 function initialAttempt(id) {
   try {
@@ -141,48 +131,7 @@ export default function Checkout({ booking }) {
     finally { setBusy(false); setCancelOpen(false); }
   }
 
-  return <section className="view-panel active checkout-page" id="flow-step-3">
-    <h1>Trang thanh toán</h1>
-    <CheckoutProgress step={contactReady || attempt ? 2 : 1} />
-    <div className="checkout-workspace">
-      <div className="checkout-contact">
-        {!remain && !reconciling && <><p className="field-error" role="alert">Đã đến hạn giữ chỗ.</p>
-          <Link id="checkout-reselect" className="btn-action btn-ghost" to={'/dat-ve/' + phieu.maSuatChieu}>Chọn lại ghế</Link></>}
-        {member ? <div id="member-contact-box"><h2>Thông tin nhận vé</h2><p>{[member.hoTen, member.dienThoai].filter(Boolean).join(' · ')}</p></div>
-          : <GuestContact booking={booking} editable={allowed && !attempt} editing={editing} setEditing={setEditing}
-            onSaved={() => requestAnimationFrame(() => select.current?.focus())} />}
-      <div className="checkout-payment" hidden={!ready && !attempt && !reconciling && remain > 0}>
-        <h2 className="sr-only">Thanh toán</h2>
-        <p id="payment-status" className={'payment-status' + (!attempt && !reconciling && remain ? ' sr-only' : '')} role="status">{reconciling ? reconcilingMessage : !remain ? 'Đã đến hạn giữ chỗ' : attempt ? (attempt.method === 'counter' ? 'Chờ thanh toán tại quầy vé' : 'Chờ xác nhận thanh toán') : 'Đang giữ chỗ · Hóa đơn Chờ thanh toán'}</p>
-        <fieldset id="booking-payment" className="payment-methods" disabled={!ready || Boolean(attempt)}>
-          <legend className="sr-only">Chọn phương thức thanh toán</legend>
-          {Object.entries(methods).map(([key, title], index) => <label className="payment-method" key={key}>
-            <input type="radio" name="payment-method" value={key} checked={method === key}
-              ref={index === 0 ? select : undefined} onChange={() => setMethod(key)} />
-            <PaymentMethodIcon method={key} />
-            <span>{key === 'counter' ? title : 'Thanh toán qua ' + title}</span>
-            <span className="payment-method-check" aria-hidden="true" />
-          </label>)}
-        </fieldset>
-        {phieu.tongGiam > 0 && <div className="checkout-applied-offer"><span>Ưu đãi đã áp dụng</span><strong>{phieu.tenLoaiThe || 'Thẻ ưu đãi'} · Giảm {dinhDangTien(phieu.tongGiam)}</strong></div>}
-        {(reconciling || attempt) && <button id="check-receipt" className="btn-action btn-ghost" disabled={busy} onClick={checkReceipt}>Kiểm tra trạng thái</button>}
-        {!reconciling && attempt?.method === 'counter' && remain > 0 && <section id="payment-counter-panel" className="payment-demo-panel">
-          <h3>Giữ chỗ để trả tại quầy vé</h3>
-          <Detail label="Mã hóa đơn" id="payment-hold-invoice">HD-{phieu.maHoaDon}</Detail>
-          <Detail label="Mã phiếu đặt vé" id="payment-hold-code">PD-{id}</Detail>
-          <Detail label="Rạp">{phieu.tenCumRap}</Detail>
-          <Detail label="Số tiền">{dinhDangTien(phieu.tongThanhToan)}</Detail>
-        </section>}
-      </div>
-      {error && <p role="alert" className="field-error">{error}</p>}
-      <div className="checkout-payment-actions">
-        {!reconciling && !attempt && remain > 0 && <Link id="payment-back" className="btn-action cinema-cta checkout-back" to={'/bap-nuoc-kem/' + id}>{ready ? 'Quay lại' : 'Quay lại chọn bắp nước'}</Link>}
-        <button id="booking-submit" className="btn-action btn-primary cinema-cta" disabled={!ready} hidden={!contactReady || !remain || reconciling || attempt?.method === 'counter'} onClick={choose}>
-          {busy ? 'Đang thanh toán…' : method === 'counter' ? 'Xác nhận trả tại quầy' : attempt ? 'Thử lại thanh toán' : 'Thanh toán'}
-        </button>
-      </div>
-      {!reconciling && remain > 0 && <button id="payment-cancel-btn" className="checkout-cancel" disabled={busy} onClick={() => setCancelOpen(true)}>Hủy phiếu đặt vé</button>}
-      </div>
+  return <CheckoutLayout id="flow-step-3" step={contactReady || attempt ? 2 : 1} summary={
       <aside className="checkout-ticket" aria-label="Tóm tắt đặt vé">
         <div className="checkout-ticket-heading"><h2>{phieu.tenPhim}</h2><HoldClock id="countdown" remaining={remain} /></div>
         {show?.gioiHanTuoi > 0 && <p className="checkout-age-note">Phim dành cho khán giả từ đủ {show.gioiHanTuoi} tuổi trở lên ({show.gioiHanTuoi}+)</p>}
@@ -202,12 +151,40 @@ export default function Checkout({ booking }) {
         </div>
         <span className="sr-only" id="step3-invoice">HD-{phieu.maHoaDon}</span>
       </aside>
-    </div>
+    }>
+        {!remain && !reconciling && <><p className="field-error" role="alert">Đã đến hạn giữ chỗ.</p>
+          <Link id="checkout-reselect" className="btn-action btn-ghost" to={'/dat-ve/' + phieu.maSuatChieu}>Chọn lại ghế</Link></>}
+        {member ? <div id="member-contact-box"><h2>Thông tin nhận vé</h2><p>{[member.hoTen, member.dienThoai].filter(Boolean).join(' · ')}</p></div>
+          : <GuestContact booking={booking} editable={allowed && !attempt} editing={editing} setEditing={setEditing}
+            onSaved={() => requestAnimationFrame(() => select.current?.focus())} />}
+      <div className="checkout-payment" hidden={!ready && !attempt && !reconciling && remain > 0}>
+        <h2 className="sr-only">Thanh toán</h2>
+        <p id="payment-status" className={'payment-status' + (!attempt && !reconciling && remain ? ' sr-only' : '')} role="status">{reconciling ? reconcilingMessage : !remain ? 'Đã đến hạn giữ chỗ' : attempt ? (attempt.method === 'counter' ? 'Chờ thanh toán tại quầy vé' : 'Chờ xác nhận thanh toán') : 'Đang giữ chỗ · Hóa đơn Chờ thanh toán'}</p>
+        <PaymentMethods value={method} onChange={setMethod} disabled={!ready || Boolean(attempt)} inputRef={select} />
+        {phieu.tongGiam > 0 && <div className="checkout-applied-offer"><span>Ưu đãi đã áp dụng</span><strong>{phieu.tenLoaiThe || 'Thẻ ưu đãi'} · Giảm {dinhDangTien(phieu.tongGiam)}</strong></div>}
+        {(reconciling || attempt) && <button id="check-receipt" className="btn-action btn-ghost" disabled={busy} onClick={checkReceipt}>Kiểm tra trạng thái</button>}
+        {!reconciling && attempt?.method === 'counter' && remain > 0 && <section id="payment-counter-panel" className="payment-demo-panel">
+          <h3>Giữ chỗ để trả tại quầy vé</h3>
+          <Detail label="Mã hóa đơn" id="payment-hold-invoice">HD-{phieu.maHoaDon}</Detail>
+          <Detail label="Mã phiếu đặt vé" id="payment-hold-code">PD-{id}</Detail>
+          <Detail label="Rạp">{phieu.tenCumRap}</Detail>
+          <Detail label="Số tiền">{dinhDangTien(phieu.tongThanhToan)}</Detail>
+        </section>}
+      </div>
+      {error && <p role="alert" className="field-error">{error}</p>}
+      <div className="checkout-payment-actions">
+        {!reconciling && !attempt && remain > 0 && <Link id="payment-back" className="btn-action cinema-cta checkout-back" to={'/bap-nuoc-kem/' + id}>{ready ? 'Quay lại' : 'Quay lại chọn bắp nước'}</Link>}
+        <button id="booking-submit" className="btn-action btn-primary cinema-cta" disabled={!ready} hidden={!contactReady || !remain || reconciling || attempt?.method === 'counter'} onClick={choose}>
+          {busy ? 'Đang thanh toán…' : method === 'counter' ? 'Xác nhận trả tại quầy' : attempt ? 'Thử lại thanh toán' : 'Thanh toán'}
+        </button>
+      </div>
+      {!reconciling && remain > 0 && <button id="payment-cancel-btn" className="checkout-cancel" disabled={busy} onClick={() => setCancelOpen(true)}>Hủy phiếu đặt vé</button>}
+
     {cancelOpen && !reconciling && <Dialog title="Hủy phiếu đang giữ?" onClose={() => { if (!busy) setCancelOpen(false); }}>
       <p>Hệ thống sẽ trả ghế và các món đang giữ.</p><div className="dialog-actions">
         <button className="btn-action btn-ghost" disabled={busy} onClick={() => setCancelOpen(false)}>Quay lại</button>
         <button className="btn-action btn-primary" disabled={busy} onClick={() => cancelOrder()}>Xác nhận hủy phiếu</button>
       </div>
     </Dialog>}
-  </section>;
+  </CheckoutLayout>;
 }

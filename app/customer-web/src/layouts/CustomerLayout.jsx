@@ -92,11 +92,11 @@ export default function CustomerLayout() {
         <span className={'step-item' + (index === step ? ' active' : '')} aria-current={index === step ? 'step' : undefined}><span className="step-num">{index + 1}</span>{name}</span>
       </React.Fragment>)}
     </nav>}
-    <main id="main-content" tabIndex={-1} ref={main}>
+    <main id="main-content" className={location.pathname === '/bap-nuoc' ? 'standalone-concessions-main' : undefined} tabIndex={-1} ref={main}>
       {error && <p role="alert" className="field-error">{error}</p>}
       <Outlet />
     </main>
-    <footer><img className="footer-logo" src="/cinemax-logo.svg" alt="CineMax" width="117" height="22" /><span>Hệ thống đặt vé trực tuyến CineMax.</span></footer>
+    <footer className={location.pathname === '/bap-nuoc' ? 'standalone-concessions-footer' : undefined}><img className="footer-logo" src="/cinemax-logo.svg" alt="CineMax" width="117" height="22" /><span>Hệ thống đặt vé trực tuyến CineMax.</span></footer>
     {loginOpen && <LoginDialog onClose={() => setLoginOpen(false)} />}
   </>;
 }

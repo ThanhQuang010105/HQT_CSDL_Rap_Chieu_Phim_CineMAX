@@ -16,6 +16,7 @@ import Checkout from '../features/payment/Checkout';
 import IssuedTicket from '../features/tickets/IssuedTicket';
 import { GuestLookup, TicketHistory } from '../features/tickets/TicketLookup';
 import StandaloneConcessions from '../features/concessions/StandaloneConcessions';
+import StandaloneOrder from '../features/concessions/StandaloneOrder';
 import { LoginPage, AccountPage } from '../features/profile/AccountPages';
 
 function AppRoutes() {
@@ -36,6 +37,8 @@ function AppRoutes() {
       <Route path="tra-cuu-ve" element={<GuestLookup />} />
       <Route path="gio-hang" element={<Cart />} />
       <Route path="bap-nuoc" element={<StandaloneConcessions />} />
+      <Route path="bap-nuoc/thanh-toan/:id" element={<StandaloneOrder />} />
+      <Route path="bap-nuoc/don/:id" element={<StandaloneOrder />} />
       <Route path="dang-nhap" element={<LoginPage />} />
       {['dang-ky', 'ho-so', 'quen-mat-khau', 'doi-mat-khau'].map(mode =>
         <Route key={mode} path={mode} element={<AccountPage key={mode} mode={mode} />} />)}

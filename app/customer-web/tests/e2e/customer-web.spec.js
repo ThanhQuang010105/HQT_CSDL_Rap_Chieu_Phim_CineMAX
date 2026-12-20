@@ -131,27 +131,29 @@ test('tải lại danh mục, phim trùng tên chỉ mở đúng suất, không 
   expect(errors).toEqual([]);
 });
 
-test('xem món theo rạp, chọn số lượng và khóa đặt khi chưa mở', async ({ page }) => {
+test('xem món theo rạp, chọn số lượng theo tồn kho và cho tiếp tục thanh toán', async ({ page }) => {
   const writes = [];
   const errors = await trang(page, (path, req) => {
     if (req.method() !== 'GET') writes.push(path);
     if (path === 'datve/mon-rieng/rap') return { json: [{ maCumRap: 7, tenCumRap: 'Rạp QA' }] };
-    if (path.endsWith('/rap/7')) return { json: { choPhepDat: false, danhSachMon: [
+    if (path.endsWith('/rap/7')) return { json: { choPhepDat: true, danhSachMon: [
       { maCombo:1, ten:'Combo QA', soLuongCoTheBan:1, donGia: 75000, thanhPhan: [{ maSanPham:3, soLuongTon:2, soLuongCan:2, tenSanPham:'Nước' }] },
       { maSanPham:3, ten:'Nước', soLuongCoTheBan:2, donGia: 20000, thanhPhan:[] },
     ] } };
   });
   await page.getByRole('link', { name:'Đặt bắp nước' }).click();
-  await page.locator('#rap-nhan-mon').selectOption('7');
+  await page.locator('#rap-nhan-mon').click();
+  await page.getByRole('option', { name: 'Rạp QA', exact: true }).click();
   await page.getByRole('button', { name: 'Thêm Combo QA' }).click();
   await expect(page.getByRole('button', { name: 'Thêm Combo QA' })).toBeDisabled();
-  await expect(page.locator('.mon-rieng > strong')).toContainText('75.000');
+  await expect(page.locator('.standalone-subtotal')).toContainText('75.000');
   await expect(page.getByRole('button', { name: 'Thêm Nước' })).toBeDisabled();
   await page.getByRole('button', { name: 'Bớt Combo QA' }).click();
   await page.getByRole('button', { name: 'Thêm Nước' }).click();
   await expect(page.getByRole('button', { name: 'Thêm Combo QA' })).toBeDisabled();
-  await expect(page.getByRole('button', { name: 'Đặt món riêng' })).toBeDisabled();
-  await page.locator('#rap-nhan-mon').selectOption('');
+  await expect(page.getByRole('button', { name: 'Thanh toán', exact: true })).toBeEnabled();
+  await page.locator('#rap-nhan-mon').click();
+  await page.getByRole('option', { name: 'Chọn rạp', exact: true }).click();
   await expect(page.locator('.mon-rieng article')).toHaveCount(0);
   expect(writes).toEqual([]);
   expect(errors).toEqual([]);

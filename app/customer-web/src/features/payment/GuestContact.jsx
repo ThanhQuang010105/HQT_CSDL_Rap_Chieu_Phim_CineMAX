@@ -3,8 +3,8 @@ import { capNhatKhachVangLaiPhieuDat } from '../../api/datVe';
 import { loiThongTinNhanVe } from '../../utils/datVeHelpers';
 import { useBooking } from '../booking/BookingState';
 
-export default function GuestContact({ booking, editable, editing, setEditing, onSaved }) {
-  const { phieu } = booking;
+export default function GuestContact({ booking, contact, saveContact, title = 'Thông tin nhận vé', editable, editing, setEditing, onSaved }) {
+  const phieu = booking?.phieu ?? contact;
   const { active, put, runExclusive } = useBooking();
   const saved = !editing && phieu.maKhachHang > 0 && phieu.tenKhachHang && phieu.dienThoai;
   const [draft, setDraft] = useState({ name: phieu.tenKhachHang ?? '', phone: phieu.dienThoai ?? '', email: phieu.email ?? '' });
@@ -18,7 +18,7 @@ export default function GuestContact({ booking, editable, editing, setEditing, o
   async function submit(event) {
     event.preventDefault();
     const id = phieu.maDatVe;
-    if (busy || !editable || !active(id, null)) return;
+    if (busy || !editable || (!saveContact && !active(id, null))) return;
     const data = { hoTen: draft.name.trim(), dienThoai: draft.phone.trim(), email: draft.email.trim() || null };
     const validation = loiThongTinNhanVe(data);
     setErrors(validation);
@@ -30,6 +30,10 @@ export default function GuestContact({ booking, editable, editing, setEditing, o
     }
     setBusy(true);
     try {
+      if (saveContact) {
+        if (await saveContact(data) !== false) { setEditing(false); onSaved(); }
+        return;
+      }
       await runExclusive(async () => {
         const result = await capNhatKhachVangLaiPhieuDat(id, {
           hoTenKhachVangLai: data.hoTen, dienThoaiKhachVangLai: data.dienThoai, emailKhachVangLai: data.email,
@@ -42,12 +46,12 @@ export default function GuestContact({ booking, editable, editing, setEditing, o
           throw new Error('Chưa xác nhận được thông tin nhận vé. Vui lòng kiểm tra lại.');
         if (put({ ...update, email: data.email }, null)) { setEditing(false); onSaved(); }
       });
-    } catch (failure) { if (active(id, null)) setFeedback(failure.message); }
+    } catch (failure) { if (saveContact || active(id, null)) setFeedback(failure.message); }
     finally { setBusy(false); }
   }
 
   return <div id="guest-contact-form">
-    <h2>Thông tin nhận vé</h2>
+    <h2>{title}</h2>
     <form id="guest-contact-editor" noValidate hidden={Boolean(saved)} onSubmit={submit}>
       {[['name', 'Họ và tên', 'text', 'name', nameInput], ['phone', 'Số điện thoại', 'tel', 'tel', phoneInput],
         ['email', 'Email (không bắt buộc)', 'email', 'email', emailInput]].map(([key, text, type, auto, input]) =>

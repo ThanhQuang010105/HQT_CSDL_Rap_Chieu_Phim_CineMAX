@@ -10,7 +10,7 @@ const mail = process.env.CINEMAX_TEST_MAILPIT;
 const send = (route, body, cookie) => request(base + route, { cookie, body, method: route === 'ho-so' ? 'PUT' : 'POST' });
 const get = async path => readJson(await request('/api/datve/' + path), 200);
 
-test('phim theo mã và danh mục món thật, chặn ghi khi thiếu contract', async () => {
+test('phim theo mã và danh mục món thật, chặn ghi món riêng khi thiếu phiên', async () => {
   const [published, draft] = sql(`
     DECLARE @Now DATETIME2(0) = DATEADD(HOUR,7,SYSUTCDATETIME());
     INSERT dbo.PHIM (TenPhim,ThoiLuong,ChoPhepCongBo,NgayCongBo,NgayKhoiChieu)
@@ -26,7 +26,7 @@ test('phim theo mã và danh mục món thật, chặn ghi khi thiếu contract'
   assert.equal((await request('/api/datve/phim/-1')).status, 404);
   const [rap] = await get('mon-rieng/rap');
   const ds = await get('mon-rieng/rap/' + rap.maCumRap);
-  assert.equal(ds.choPhepDat, false);
+  assert.equal(ds.choPhepDat, true);
   assert.equal(ds.maCumRap, rap.maCumRap);
   assert.ok(ds.danhSachMon.every(m => m.donGia >= 0 && m.soLuongCoTheBan >= 0));
   assert.equal((await request('/api/datve/mon-rieng/rap/-1')).status, 404);
@@ -35,7 +35,7 @@ test('phim theo mã và danh mục món thật, chặn ghi khi thiếu contract'
   const before = snapshot();
   for (const part of ['', '/1/thanh-toan', '/1/huy']) {
     const res = await request('/api/datve/mon-rieng' + part, { body: { maCumRap: rap.maCumRap } });
-    assert.equal((await readJson(res, 503)).maKetQua, 'CONTRACT_CHUA_SAN_SANG');
+    await readJson(res, part === '' ? 401 : part.endsWith('/thanh-toan') ? 400 : 404);
   }
   assert.equal(snapshot(), before);
 });

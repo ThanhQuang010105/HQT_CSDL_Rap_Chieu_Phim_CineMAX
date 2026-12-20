@@ -1,0 +1,20 @@
+.booking-concession-groups .booking-product-image { transition: transform 200ms ease; }
+.booking-concession-groups .booking-product h4 { transition: color 200ms ease; }
+.booking-concession-groups .concession-quantity { min-height: 44px; width: 128px; background: #94a3b8; transition: background-color 200ms ease; }
+.booking-concession-groups .concession-quantity button { width: 44px; min-height: 44px; position: relative; isolation: isolate; }
+.booking-concession-groups .concession-quantity button::before { content: ''; position: absolute; inset: 11px; z-index: -1; border-radius: 50%; background: #64349a; opacity: 0; transition: opacity 150ms ease; }
+.booking-concession-groups .concession-quantity button:is(:hover,:focus-visible):not(:disabled) { background: transparent; color: #fff; }
+.booking-concession-groups .concession-quantity button:is(:hover,:focus-visible):not(:disabled)::before { opacity: 1; }
+.booking-concession-groups .booking-product:focus-within h4 { color: var(--brand-yellow); }
+.booking-concession-groups .booking-product:focus-within .concession-quantity { background: var(--brand-yellow); }
+@media (hover: hover) {
+  .booking-concession-groups .booking-product:hover h4 { color: var(--brand-yellow); }
+  .booking-concession-groups .booking-product:hover .booking-product-image { transform: rotate(3deg); }
+  .booking-concession-groups .booking-product:hover .concession-quantity { background: var(--brand-yellow); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .booking-concession-groups .booking-product-image,
+  .booking-concession-groups .booking-product h4,
+  .booking-concession-groups .concession-quantity,
+  .booking-concession-groups .concession-quantity button::before { transition: none; }
+}

@@ -30,17 +30,11 @@ public sealed class DanhMucKhachController : ControllerBase
     {
         var ds = await DichVuKemVeRepository.DocTheoRapAsync(maCumRap, ct);
         if (ds.MaKetQua != "OK") return NotFound();
-        return Ok(new { ds.MaCumRap, ds.TenCumRap, choPhepDat = false,
+        return Ok(new { ds.MaCumRap, ds.TenCumRap, choPhepDat = true,
             danhSachMon = ds.DanhSachMon.Select(m => new {
                 m.MaSanPham, m.MaCombo, m.Ten, m.DonGia, m.DonViTinh, m.LoaiSanPham, m.SoLuongCoTheBan, m.ObjectKey,
                 thanhPhan = m.ThanhPhan.Select(p => new { p.MaSanPham, p.TenSanPham, p.SoLuongCan, p.SoLuongTon })
             }) });
     }
 
-    // Không lập đơn giữ kho khi chưa có contract thu, hủy sau 10 phút và xử lý thu trễ.
-    [HttpPost("mon-rieng")]
-    [HttpPost("mon-rieng/{maDonHang:int}/thanh-toan")]
-    [HttpPost("mon-rieng/{maDonHang:int}/huy")]
-    public IActionResult ChuaMo() => StatusCode(503, new { maKetQua = "CONTRACT_CHUA_SAN_SANG",
-        message = "Tạm thời chưa thể đặt bắp nước riêng trên web." });
 }

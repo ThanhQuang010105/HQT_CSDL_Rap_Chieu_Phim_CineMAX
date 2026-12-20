@@ -121,7 +121,7 @@ public sealed partial class DatVeService(DatVeRepository repository)
             maDatVe, hoTen!, dienThoai!, email, maBiMatPhienHash, cancellationToken);
     }
 
-    private static bool ThongTinKhachVangLaiHopLe(string? hoTen, string? dienThoai, string? email) =>
+    internal static bool ThongTinKhachVangLaiHopLe(string? hoTen, string? dienThoai, string? email) =>
         !string.IsNullOrEmpty(hoTen) && hoTen.Length <= 100 &&
         !string.IsNullOrEmpty(dienThoai) && SoDienThoaiHopLe().IsMatch(dienThoai) &&
         (email is null || (email.Length <= 100 && EmailHopLe().IsMatch(email)));

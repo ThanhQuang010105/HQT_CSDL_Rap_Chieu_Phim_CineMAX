@@ -57,8 +57,8 @@ export default function AddConcessions({ booking, show, embedded = false, onRese
     <ConcessionMenu state={state} remaining={remain} onQuantity={coordinator.changeQuantity} />
       {embedded ? <BookingDock phieu={phieu} remaining={remain}
         total={(phieu.tongThanhToan ?? 0) - (phieu.donDichVu?.tongTien ?? 0) + total}
-        snacks={state.committed ? state.committed.lines.map(item => item.quantity + ' ' + item.name).join(', ')
-          : state.menu.filter(item => state.quantities.get(taoKhoaMucDichVu(item))).map(item => state.quantities.get(taoKhoaMucDichVu(item)) + ' ' + item.ten).join(', ')}
+        snacks={state.committed ? state.committed.lines.map(item => item.quantity + ' ' + item.name).join(' | ')
+          : state.menu.filter(item => state.quantities.get(taoKhoaMucDichVu(item))).map(item => state.quantities.get(taoKhoaMucDichVu(item)) + ' ' + item.ten).join(' | ')}
         disabled={!id || !selectionReady || seatBusy || state.loading || state.submitting || !remain}
         submitting={state.submitting} onSubmit={next} />
       : <BookingSummary phieu={phieu} remaining={remain} snackTotal={total}>
