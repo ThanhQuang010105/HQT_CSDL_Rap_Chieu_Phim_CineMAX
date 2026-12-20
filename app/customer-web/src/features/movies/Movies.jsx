@@ -84,7 +84,8 @@ export function MovieDetail() {
     && all.find(row => row.maSuatChieu === Number(bookingParams.get('suat')));
   const matching = all.filter(row => !city || row.thanhPho === city);
   const days = options(all, row => showDate(row.thoiGianBatDau), row => dayLabel(showDate(row.thoiGianBatDau)));
-  const selected = days.some(([date]) => date === day) ? day : days[0]?.[0];
+  const selected = days.some(([date]) => date === day) ? day
+    : requestedShow ? showDate(requestedShow.thoiGianBatDau) : days[0]?.[0];
   const cinemas = [...new Map((rows ?? []).filter(row => !city || row.thanhPho === city)
     .map(row => [row.maCumRap, row])).values()];
   const showing = matching.filter(row => showDate(row.thoiGianBatDau) === selected);

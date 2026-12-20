@@ -2,14 +2,12 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { LoginDialog, useSession } from '../features/auth/Session';
 import { useBooking } from '../features/booking/BookingState';
-import { useToast } from '../components/ui/Toast';
 import './customerHeader.css';
 import CinemaPicker from './CinemaPicker';
 
 export default function CustomerLayout() {
   const [loginOpen, setLoginOpen] = useState(false);
   const [error, setError] = useState('');
-  const notify = useToast();
   const { member, signOut } = useSession();
   const { booking } = useBooking();
   const navigate = useNavigate();
@@ -80,11 +78,12 @@ export default function CustomerLayout() {
     </div>
       <nav className="header-cinema-nav" aria-label="Rạp và lịch chiếu">
         <CinemaPicker />
-        {['Lịch chiếu'].map(label => <button key={label} type="button" className="header-cinema-button"
-          onClick={() => notify('Chức năng ' + label.toLowerCase() + ' sẽ được cập nhật sau.')}>
-          <svg className="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.7"/></svg>
-          {label}
-        </button>)}
+        <NavLink className="header-cinema-button" to="/lich-chieu">
+          <svg className="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <rect x="3" y="5" width="18" height="16" rx="2" /><path d="M7 3v4m10-4v4M3 10h18M8 15h2m4 0h2" />
+          </svg>
+          Lịch chiếu
+        </NavLink>
       </nav>
     </header>
     {bookingPages.test(location.pathname) && !/^\/(thanh-toan|ve)\//.test(location.pathname) && <nav className="stepper-bar visible" aria-label="Tiến độ đặt vé">

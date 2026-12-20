@@ -20,7 +20,7 @@ for (const member of [false, true]) {
       await expect(snacks).toBeVisible();
       await expect(search).toBeVisible();
       await expect(page.getByRole('button', { name: 'Chọn rạp', exact: true })).toBeVisible();
-      await expect(page.getByRole('button', { name: 'Lịch chiếu', exact: true })).toBeVisible();
+      await expect(page.getByRole('link', { name: 'Lịch chiếu', exact: true })).toBeVisible();
       expect(await page.evaluate(() => globalThis.document.documentElement.scrollWidth <= globalThis.innerWidth)).toBe(true);
       if (width >= 1280) {
         const boxes = await Promise.all([logo.locator('img'), booking, snacks, search, page.locator('#account-trigger')].map(element => element.boundingBox()));
@@ -42,8 +42,10 @@ for (const member of [false, true]) {
     await page.getByRole('button', { name: 'Chọn rạp', exact: true }).click();
     await expect(page.getByText('Hiện chưa có rạp đang hoạt động.', { exact: true })).toBeVisible();
     await page.keyboard.press('Escape');
-    await page.getByRole('button', { name: 'Lịch chiếu', exact: true }).click();
-    await expect(page.getByRole('status')).toHaveText('Chức năng lịch chiếu sẽ được cập nhật sau.');
+    await page.getByRole('link', { name: 'Lịch chiếu', exact: true }).click();
+    await expect(page).toHaveURL(/\/lich-chieu$/);
+    await expect(page.getByRole('heading', { name: 'Lịch chiếu', exact: true })).toBeVisible();
+    await expect(page.getByRole('status')).toHaveText('Hiện chưa có suất chiếu mở bán.');
     await page.locator('#account-trigger').focus();
     await page.keyboard.press('Enter');
     await expect(page.locator('.account-dropdown')).toBeVisible();

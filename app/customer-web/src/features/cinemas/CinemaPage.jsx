@@ -2,10 +2,10 @@ import React, { useEffect, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import customerFetch, { docJsonAnToan } from '../../api/customerFetch';
 import { assetUrl } from '../../api/banner';
-import { useCatalog, hour } from '../movies/Catalog';
+import { useCatalog } from '../movies/Catalog';
 import { Poster } from '../movies/MovieCard';
 import { MovieFacts } from '../movies/MovieDescription';
-import { dinhDangTien } from '../../utils/datVeHelpers';
+import ShowHours from './ShowHours';
 import { cinemaMovies, daysOfShows } from './cinemaSchedule';
 import CinemaPrices from './CinemaPrices';
 import './cinemaPage.css';
@@ -22,10 +22,7 @@ function CinemaMovie({ movie, upcoming = false }) {
       {upcoming ? <><p className="cinema-release">Khởi chiếu: {fullDate(movie.ngayKhoiChieu.slice(0, 10))}</p><Link className="btn-action btn-primary cinema-cta movie-learn-more" to={'/phim/' + movie.maPhim}>Tìm hiểu thêm</Link></>
         : <div className="cinema-film-days">{(expanded ? days : days.slice(0, 2)).map(([day, formats]) => <details open key={day}>
           <summary>{fullDate(day)}<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path d="m6 14 6-6 6 6" /></svg></summary>
-          {[...formats].map(([format, shows]) => <div key={format} className="cinema-day-format"><h4>{format}</h4><div className="cinema-hours">{shows.map(show => show.soGheTrong === 0
-            ? <span className="cinema-show-hour is-unavailable" key={show.maSuatChieu} aria-label={hour(show.thoiGianBatDau) + ' · ' + show.tenPhong + ' · Hết ghế'} aria-disabled="true">{hour(show.thoiGianBatDau)}</span>
-            : <Link key={show.maSuatChieu} className="cinema-show-hour" to={'/phim/' + movie.maPhim + '?suat=' + show.maSuatChieu + '#chon-ve'}
-              title={show.tenPhong + (show.giaVeCoBan != null ? ' · ' + dinhDangTien(show.giaVeCoBan) : '')} aria-label={hour(show.thoiGianBatDau) + ' · ' + show.tenPhong}>{hour(show.thoiGianBatDau)}</Link>)}</div></div>)}
+          <ShowHours formats={formats} />
         </details>)}{days.length > 2 && <button className="cinema-more-days" type="button" aria-expanded={expanded} onClick={() => setExpanded(value => !value)}>{expanded ? 'Thu gọn lịch chiếu' : 'Xem thêm lịch chiếu'}</button>}</div>}
     </div>
   </article>;
