@@ -95,8 +95,10 @@ test('khách vãng lai nhập thông tin bằng form đặt vé và thanh toán 
     order = { ...order, maKhachHang: 19, tenKhachHang: contact.hoTenKhachVangLai, dienThoai: contact.dienThoaiKhachVangLai, email: contact.emailKhachVangLai };
     return route.fulfill({ json: { maKetQua: 'OK', donHang: order } });
   });
-  await page.route('**/api/datve/mon-rieng/42/thanh-toan', route => {
+  await page.route('**/api/datve/mon-rieng/42/thanh-toan', async route => {
     expect(contact).not.toBeNull();
+    // Giữ trạng thái đang chờ để tái hiện thời điểm cả hai vùng status cùng tồn tại.
+    await new Promise(resolve => setTimeout(resolve, 200));
     order = { ...order, trangThai: 'Đã thanh toán' };
     return route.fulfill({ json: { maKetQua: 'OK', donHang: order } });
   });
@@ -117,7 +119,7 @@ test('khách vãng lai nhập thông tin bằng form đặt vé và thanh toán 
   await expect(checkout.locator('.checkout-progress [aria-current=step]')).toContainText('Thanh toán');
   await checkout.getByRole('radio', { name: 'Thanh toán qua VNPAY-QR' }).check();
   await checkout.getByRole('button', { name: 'Xác nhận thanh toán', exact: true }).click();
-  await expect(checkout.getByRole('status')).toHaveText('Thanh toán thành công');
+  await expect(checkout.locator('.standalone-order-status')).toHaveText('Thanh toán thành công');
   await expect(page).toHaveURL(/\/bap-nuoc\/don\/42$/);
   await expect(checkout.locator('.checkout-progress [aria-current=step]')).toContainText('Thông tin bắp nước');
   expect(contact).toEqual({ hoTenKhachVangLai: 'Khách Vãng Lai', dienThoaiKhachVangLai: '0901234567', emailKhachVangLai: null });
@@ -145,7 +147,7 @@ test('đặt riêng, thanh toán, reload biên nhận và nhận mã hóa đơn'
   const checkout = page.locator('.standalone-checkout-page');
   await expect(checkout).toContainText('10:00');
   await checkout.getByRole('button', { name: 'Xác nhận thanh toán', exact: true }).click();
-  await expect(checkout.getByRole('status')).toHaveText('Thanh toán thành công');
+  await expect(checkout.locator('.standalone-order-status')).toHaveText('Thanh toán thành công');
   await expect(checkout).toContainText('HD-142');
   await page.reload();
   await expect(page.locator('.standalone-checkout-page')).toContainText('HD-142');
@@ -169,7 +171,7 @@ test('mất phản hồi thu tiền: dùng lại cùng khóa và chỉ hiện th
   await expect(page.getByRole('alert')).toContainText('Mất phản hồi');
   await expect(page.getByText('Thanh toán thành công', { exact: true })).toHaveCount(0);
   await page.getByRole('button', { name: 'Xác nhận thanh toán', exact: true }).click();
-  await expect(page.getByRole('status')).toHaveText('Thanh toán thành công');
+  await expect(page.locator('.standalone-order-status')).toHaveText('Thanh toán thành công');
   expect(paymentKeys).toHaveLength(2); expect(paymentKeys[0]).toBe(paymentKeys[1]);
 });
 
@@ -183,11 +185,11 @@ test('hủy đơn trả hàng và không còn nút thu; đơn chờ đối soát
   });
   await page.goto('/bap-nuoc?don=42');
   await page.getByRole('button', { name: 'Hủy đơn', exact: true }).click();
-  await expect(page.getByRole('status')).toHaveText('Đã hủy');
+  await expect(page.locator('.standalone-order-status')).toHaveText('Đã hủy');
   await expect(page.getByRole('button', { name: 'Xác nhận thanh toán', exact: true })).toHaveCount(0);
   order = { ...heldOrder(), choDoiSoat: true };
   await page.reload();
-  await expect(page.getByRole('status')).toContainText('Đang đối soát');
+  await expect(page.locator('.standalone-order-status')).toContainText('Đang đối soát');
   await expect(page.getByRole('button', { name: 'Hủy đơn', exact: true })).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Xác nhận thanh toán', exact: true })).toHaveCount(0);
 });
