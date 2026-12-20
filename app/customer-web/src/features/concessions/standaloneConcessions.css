@@ -80,11 +80,6 @@
 .standalone-gateway-note { margin-top: 18px; font-size: 13px; }
 .standalone-receipt p + p { margin-top: 20px; }
 @media(max-width:480px) { .standalone-checkout-page .standalone-order-lines li { flex-wrap: wrap; } }
-footer.standalone-concessions-footer {
-  min-height: 240px; padding-block: 64px; border: 0;
-  background: linear-gradient(110deg, #663399, #3b5fc2); color: white;
-}
-.standalone-concessions-footer .footer-logo { width: 180px; height: auto; }
 @media (min-width: 1600px) {
   .standalone-concessions-main { padding-inline: max(24px, calc((100% - 1500px) / 2)); padding-bottom: 140px; }
   .standalone-cinema-hero { max-width: 1000px; padding-top: 142px; }

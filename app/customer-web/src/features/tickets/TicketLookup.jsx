@@ -11,6 +11,7 @@ import HeldTicket, { isHeld } from '../booking/HeldTicket';
 import LateRefunds from '../refunds/LateRefunds';
 import TicketHistoryCard from './TicketHistoryCard';
 import './ticketHistory.css';
+import './guestLookup.css';
 
 export function GuestLookup() {
   const { member } = useSession();
@@ -66,12 +67,14 @@ function LookupForm() {
     } catch (failure) { if (request === version.current) setError(failure.message); }
     finally { if (request === version.current) setBusy(false); }
   }
-  return <section id="view-guest-lookup" className="view-panel active">
-    <h1>Tra cứu vé</h1>
-    <div className="surface"><form id="live-guest-ticket" className="lookup-form" onSubmit={lookup} onInput={reset}>
+  return <section id="view-guest-lookup" className="view-panel active guest-lookup-page">
+    <header className="guest-lookup-heading"><p>Vé của bạn</p><h1>Tra cứu vé</h1><p>Nhập mã phiếu và số điện thoại đã đặt để xem lại thông tin vé.</p></header>
+    <div className="surface guest-lookup-panel">
+      <h2 id="guest-lookup-title">Thông tin đặt vé</h2>
+      <form id="live-guest-ticket" className="lookup-form" aria-labelledby="guest-lookup-title" onSubmit={lookup} onInput={reset}>
       <label className="field">Mã phiếu đặt vé<input name="booking" placeholder="PD-123" required value={booking} onChange={e => setBooking(e.target.value)} /></label>
-      <label className="field">Số điện thoại<input type="tel" name="phone" required value={phone} onChange={e => setPhone(e.target.value)} /></label>
-      <button className="btn-action btn-primary" disabled={busy}>{busy ? 'Đang tra cứu…' : 'Xem vé của phiên này'}</button>
+      <label className="field">Số điện thoại<input type="tel" name="phone" placeholder="Số điện thoại đã đặt vé" required value={phone} onChange={e => setPhone(e.target.value)} /></label>
+      <button className="btn-action btn-primary cinema-cta" disabled={busy}>{busy ? 'Đang tra cứu…' : 'Xem vé của phiên này'}</button>
       <p role="status" className="field-error">{error}</p>
     </form>
     {held && <HeldTicket row={held} owner={null} reload={() => lookup()} />}</div>

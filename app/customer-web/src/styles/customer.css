@@ -581,6 +581,9 @@ dialog.dialog-shell.trailer-dialog[open]{width:min(calc(100% - 32px),960px)}
 .customer-toast[data-tone=success] .customer-toast-icon{color:var(--success-text,#b7efd0);border-color:var(--success-text,#b7efd0)}
 @media(max-width:680px){.customer-toast{top:16px;right:16px}}
 
+/* Offset deliberate anchor navigation without shifting focused sticky-header inputs. */
+main #home-filter-bar.quick-booking,main .movie-schedule,main .booking-workflow,main .booking-concessions-anchor{scroll-margin-top:calc(var(--customer-header-height,138px) + 24px)}
+
 /* Shared cinematic CTA sweep, matching the NovaCinema reference. */
 :root{--cta-duration:.4s}
 :is(.main-nav .header-booking-action,.film-actions .btn-primary,.movie-view-more .btn-action,.quick-booking-submit,.booking-dock-checkout .btn-primary,.cinema-cta){

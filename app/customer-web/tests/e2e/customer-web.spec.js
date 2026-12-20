@@ -39,7 +39,7 @@ for (const path of ['/', '/dang-nhap', '/phim/1']) {
     await expect(page).toHaveURL(path === '/phim/1' ? /\/phim\/1$/ : /\/$/);
     await expect(page.getByRole('heading', { name: 'Hồ sơ khách hàng' })).toHaveCount(0);
     await page.locator('#account-trigger').click();
-    await page.getByRole('link', { name: 'Hồ sơ khách hàng' }).click();
+    await page.locator('.account-dropdown').getByRole('link', { name: 'Thông tin cá nhân' }).click();
     await expect(page.getByRole('heading', { name: 'Hồ sơ khách hàng' })).toBeVisible();
   });
 }
@@ -122,9 +122,8 @@ test('tải lại danh mục, phim trùng tên chỉ mở đúng suất, không 
   await expect(page.getByText('Không tìm thấy phim', { exact:true })).toBeVisible();
   await page.locator('#home-movie-search').fill('Cùng tên');
   await page.locator('#home-movie-search').press('Enter');
-  await page.locator('.catalog-filters summary').click();
-  await page.locator('#home-filter-cinema').selectOption('5');
-  await expect(page.locator('.movie-card:visible')).toHaveCount(1);
+  await expect(page.locator('.catalog-filters')).toHaveCount(0);
+  await expect(page.locator('.movie-card:visible')).toHaveCount(2);
   await cards.last().locator('a.movie-art').click();
   await expect(page.locator('#movie-synopsis-text')).toContainText('Phim hai');
   await expect(page.locator('.movie-hour')).toHaveCount(1);
@@ -141,7 +140,7 @@ test('xem món theo rạp, chọn số lượng theo tồn kho và cho tiếp t�
       { maSanPham:3, ten:'Nước', soLuongCoTheBan:2, donGia: 20000, thanhPhan:[] },
     ] } };
   });
-  await page.getByRole('link', { name:'Đặt bắp nước' }).click();
+  await page.getByRole('navigation', { name: 'Điều hướng chính' }).getByRole('link', { name: 'Đặt bắp nước' }).click();
   await page.locator('#rap-nhan-mon').click();
   await page.getByRole('option', { name: 'Rạp QA', exact: true }).click();
   await page.getByRole('button', { name: 'Thêm Combo QA' }).click();
@@ -246,7 +245,7 @@ test('hồ sơ thành viên dùng đúng phiên, đổi email đòi mã và dữ
   await page.locator('#nav-mytickets').click();
   await expect(page.locator('#member-late-refunds')).toContainText('Chờ cổng xác nhận');
   await page.locator('#account-trigger').click();
-  await page.getByRole('link', { name:'Hồ sơ khách hàng' }).click();
+  await page.locator('.account-dropdown').getByRole('link', { name:'Thông tin cá nhân' }).click();
   const form = page.locator('.ho-so-khach');
   await expect(form.locator('[name=hoTen]')).toHaveValue(me.hoTen);
   await expect(form.locator('[name=otp]')).toBeHidden();

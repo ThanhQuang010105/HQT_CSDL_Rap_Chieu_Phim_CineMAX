@@ -1,0 +1,24 @@
+.guest-lookup-page { max-width: 960px; margin-inline: auto; padding-block: 12px 32px; }
+.guest-lookup-heading { text-align: center; margin-bottom: 36px; }
+.guest-lookup-heading > p:first-child { color: var(--brand-yellow, #f9ed32); font-size: 14px; margin-bottom: 12px; }
+.guest-lookup-heading h1 { font: 400 clamp(30px, 3vw, 42px)/1.4 var(--font-heading); margin-bottom: 16px; }
+.guest-lookup-heading > p:last-child { color: var(--text-muted); font: 400 15px/1.7 var(--font-body); }
+.guest-lookup-page .surface { padding: 28px; background: var(--bg-card); border: 0; border-radius: 8px; }
+.guest-lookup-page h2 { font: 400 20px/1.5 var(--font-heading); margin-bottom: 20px; }
+.guest-lookup-page .lookup-form, .guest-lookup-page .hoan-tre { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; align-items: end; }
+.guest-lookup-page .field { margin: 0; gap: 8px; min-width: 0; font: 400 15px/1.5 var(--font-body); }
+.guest-lookup-page .field input { min-height: 48px; padding: 12px 16px; border: 1px solid #d4d9e5; border-radius: 4px; background: #fff; color: #17213b; color-scheme: light; font: 400 15px/1.5 var(--font-body); }
+.guest-lookup-page .field input::placeholder { color: #78839b; }
+.guest-lookup-page .btn-primary { grid-column: 1 / -1; justify-self: end; min-width: 200px; min-height: 44px; padding: 12px 24px; border-radius: 4px; background-color: var(--brand-yellow, #f9ed32); color: #10182a; font: 400 16px/1.4 var(--font-heading); text-transform: uppercase; }
+.guest-lookup-page .btn-primary:not(:disabled):is(:hover, :focus-visible) { color: #fff; }
+.guest-lookup-page .lookup-form > [role=status], .guest-lookup-page .hoan-tre > [role=status] { grid-column: 1 / -1; margin: 0; font: 400 14px/1.7 var(--font-body); overflow-wrap: anywhere; }
+.guest-lookup-page [role=status]:empty { display: none; }
+.guest-lookup-page .hoan-tre { margin-block: 24px 0; }
+.guest-lookup-page .hoan-tre > h2, .guest-lookup-page .hoan-tre > p { grid-column: 1 / -1; margin: 0; }
+.guest-lookup-page .hoan-tre > p { color: var(--text-muted); font: 400 14px/1.7 var(--font-body); }
+@media (max-width: 600px) {
+  .guest-lookup-page .surface { padding: 20px; }
+  .guest-lookup-page .lookup-form, .guest-lookup-page .hoan-tre { grid-template-columns: minmax(0, 1fr); }
+  .guest-lookup-page .btn-primary { width: 100%; min-width: 0; }
+  .guest-lookup-heading { margin-bottom: 24px; }
+}
