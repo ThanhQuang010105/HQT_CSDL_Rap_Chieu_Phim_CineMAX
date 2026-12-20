@@ -63,6 +63,7 @@ GO
 :r /sql/quay/06_thanh_vien_tai_quay.sql
 :r /sql/quay/07_xin_nghi_phep.sql
 :r /sql/quay/09_ghi_nhan_thanh_toan_cong.sql
+:r /sql/datve/19_dat_mon_rieng_online.sql
 :r /sql/datve/12_huy_ve_online.sql
 :r /sql/datve/13_doi_soat_hoan_ve.sql
 :r /sql/datve/14_cap_nhat_ghe_giu_online.sql

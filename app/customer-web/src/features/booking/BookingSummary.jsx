@@ -6,8 +6,8 @@ export function Detail({ label, id, children, total = false }) {
     <strong className={'val' + (total ? ' total-price' : '')} id={id}>{children}</strong></div>;
 }
 
-export function HoldClock({ remaining, id }) {
-  return <div className="hold-note"><span>Hạn giữ ghế</span><strong id={id}>{dinhDangDemNguoc(remaining)}</strong></div>;
+export function HoldClock({ remaining, id, label = 'Hạn giữ ghế' }) {
+  return <div className="hold-note"><span>{label}</span><strong id={id}>{dinhDangDemNguoc(remaining)}</strong></div>;
 }
 
 export default function BookingSummary({ phieu, remaining, snackTotal, children }) {

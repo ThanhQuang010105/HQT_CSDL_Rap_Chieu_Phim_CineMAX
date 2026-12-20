@@ -63,6 +63,9 @@ GO
 :r /sql/dv/24_ho_so_quan_ly_quan_tri.sql
 :r /sql/00_contracts/18_khoi_tao_phong_quan_tri.sql
 :r /sql/00_contracts/19_chi_tiet_rap_cong_khai.sql
+:r /sql/quay/00_khoi_tao_quay.sql
+:r /sql/dv/02_phieu_dich_vu.sql
+:r /sql/datve/19_dat_mon_rieng_online.sql
 
 COMMIT TRANSACTION;
 GO

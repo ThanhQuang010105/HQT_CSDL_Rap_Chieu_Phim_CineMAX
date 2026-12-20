@@ -85,9 +85,8 @@ footer{padding:20px max(24px,calc((100vw - 1192px)/2));border-top:1px solid var(
 :root{--brand-yellow:#f9ed32;--booking-panel-radius:6px;--booking-panel-padding:clamp(20px,2vw,30px);--booking-panel-gap:30px}
 .main-nav .quick-trigger{background:var(--brand-yellow);color:#191a26;border-color:var(--brand-yellow)}
 .main-nav .quick-trigger:hover{background:#fff57b;border-color:#fff57b}
-.main-nav .snack-trigger,.main-nav .snack-trigger.active{background:#64349a;border-color:#64349a;color:#fff}
-.main-nav .snack-trigger:hover{background:#7846b0;border-color:#7846b0;color:#fff}
-.main-nav .snack-trigger.active{box-shadow:inset 0 -2px #e0b5ff}
+.main-nav .snack-trigger,.main-nav .snack-trigger.active{background-color:#64349a;border-color:#64349a;color:#fff}
+.main-nav .snack-trigger:hover{background-color:#7846b0;border-color:#7846b0;color:#fff}
 
 .quick-booking{max-width:1240px;padding:12px 24px 0;margin:0 auto}
 .quick-booking-inner{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;align-items:center;gap:10px;background:#edf1fb;color:#24243b;border:1px solid #c6cde4;border-radius:6px;padding:13px 14px;color-scheme:light}
