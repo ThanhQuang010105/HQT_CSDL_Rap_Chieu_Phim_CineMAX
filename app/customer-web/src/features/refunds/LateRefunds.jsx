@@ -50,7 +50,7 @@ export default function LateRefunds({ member = false }) {
     <h2>Tra cứu hoàn tiền giao dịch trễ</h2>
     <p>Dùng trình duyệt đã thanh toán trong vòng 30 ngày. Nếu mất cookie, hãy liên hệ quầy để xác minh.</p>
     <label className="field">Mã phiếu<input name="phieu" placeholder="PD-123" required /></label>
-    <label className="field">Số điện thoại đặt vé<input type="tel" name="sdt" pattern="0[0-9]{9}" required /></label>
-    <button className="btn-action btn-ghost">Tra cứu hoàn tiền</button><div role="status"><Results data={data} /></div>
+    <label className="field">Số điện thoại đặt vé<input type="tel" name="sdt" placeholder="Số điện thoại đã đặt vé" pattern="0[0-9]{9}" required /></label>
+    <button className="btn-action btn-primary cinema-cta">Tra cứu hoàn tiền</button><div role="status"><Results data={data} /></div>
   </form>;
 }

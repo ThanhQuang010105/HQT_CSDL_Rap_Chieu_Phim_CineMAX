@@ -18,6 +18,8 @@ import { GuestLookup, TicketHistory } from '../features/tickets/TicketLookup';
 import StandaloneConcessions from '../features/concessions/StandaloneConcessions';
 import StandaloneOrder from '../features/concessions/StandaloneOrder';
 import { LoginPage, AccountPage } from '../features/profile/AccountPages';
+import InformationPage from '../features/information/InformationPage';
+import CinemaDirectory from '../features/information/CinemaDirectory';
 
 function AppRoutes() {
   const { pathname, search } = useLocation();
@@ -29,6 +31,8 @@ function AppRoutes() {
       <Route path="phim/:id" element={<MovieDetail />} />
       <Route path="rap/:id" element={<CinemaPage key={pathname} />} />
       <Route path="lich-chieu" element={<ShowtimesPage />} />
+      <Route path="he-thong-rap" element={<CinemaDirectory />} />
+      <Route path="thong-tin/:slug" element={<InformationPage />} />
       <Route path="dat-ve/:showId" element={<SelectSeats key={pathname} />} />
       <Route path="bap-nuoc-kem/:id" element={<ActiveBooking page={AddConcessions} key={pathname} />} />
       <Route path="thanh-toan/:id" element={<ActiveBooking page={Checkout} key={pathname} />} />

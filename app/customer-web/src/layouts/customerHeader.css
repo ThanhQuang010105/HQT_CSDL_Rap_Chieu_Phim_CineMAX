@@ -1,6 +1,9 @@
 /* Match the cinema reference proportions while retaining the shared page width. */
+.masthead .account-dropdown { top: 100%; width: min(225px, calc(100vw - 28px)); padding: 6px; background: #10182a; border: 1px solid #ffffff20; border-radius: 4px; }
+.masthead .account-dropdown .nav-link, .masthead .account-signout, .masthead .account-signin { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 9px 10px; border: 0; border-radius: 3px; margin: 0; color: #f1f3fa; font: 400 15px/1.5 var(--font-body); }
+.masthead .account-links { margin: 0; }
+.masthead .account-dropdown .nav-link:hover, .masthead .account-signout:hover, .masthead .account-signin:hover { background: #ffffff0c; color: var(--brand-yellow); }
 header.masthead { position: sticky; top: 0; z-index: 20; background: #0f172a; border-bottom: 0; color: #f8fafc; }
-html { scroll-padding-top: 138px; }
 .header-cinema-nav { display: flex; align-items: center; gap: 32px; max-width: 1240px; margin: auto; padding: 0 24px; position: relative; min-height: 48px; }
 .header-cinema-nav::before { content: ''; position: absolute; top: 0; left: 24px; right: 24px; height: 1px; background: #ffffff14; }
 .header-cinema-button { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 4px 0; border: 0; border-radius: 4px; background: transparent; color: #f1f3fa; font: 400 16px/1.5 var(--font-body); transition: color 150ms ease; }
@@ -61,14 +64,12 @@ a.header-cinema-button { text-decoration:none; }
   .masthead .account-trigger { font-size: 15px; }
 }
 @media(max-width:960px) {
-  html { scroll-padding-top: 202px; }
   .masthead .mast-inner { grid-template-columns: minmax(0, 1fr) auto; min-height: 0; gap: 14px 24px; padding-block: 18px; }
   .masthead .header-account { grid-column: 2; grid-row: 1; max-width: 220px; }
   .masthead .main-nav { grid-column: 1; grid-row: 2; }
   .masthead .header-search { grid-column: 2; grid-row: 2; width: 260px; }
 }
 @media(max-width:640px) {
-  html { scroll-padding-top: 254px; }
   .header-cinema-nav { padding-inline: 14px; gap: 28px; }
   .header-cinema-nav::before { left: 14px; right: 14px; }
   .header-cinema-button { font-size: 15px; }

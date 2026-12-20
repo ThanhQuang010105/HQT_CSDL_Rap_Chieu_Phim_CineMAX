@@ -1,5 +1,29 @@
 import { test, expect } from '@playwright/test';
 
+test('menu tài khoản mở khi hover, giữ mở khi di chuột vào và đóng bằng Escape hoặc click ngoài', async ({ page }) => {
+  await page.route(url => url.pathname.startsWith('/api/'), route => route.fulfill(
+    route.request().url().endsWith('/me') ? { json: { maKhachHang: 1, hoTen: 'Nguyễn Văn An' } } : { json: [] }));
+  await page.goto('/');
+  const trigger = page.locator('#account-trigger');
+  const menu = page.locator('.account-dropdown');
+  await trigger.hover();
+  await expect(menu).toBeVisible();
+  await menu.getByRole('link', { name: 'Thông tin cá nhân' }).hover();
+  await expect(menu).toBeVisible();
+  await expect(menu.getByRole('button', { name: 'Đăng xuất' })).toBeVisible();
+  await page.mouse.move(0, 300);
+  await expect(menu).toBeHidden();
+  await trigger.hover();
+  await trigger.click();
+  await expect(menu).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(menu).toBeHidden();
+  await expect(trigger).toBeFocused();
+  await trigger.hover();
+  await page.getByRole('heading', { name: 'Phim đang chiếu', exact: true }).click();
+  await expect(menu).toBeHidden();
+});
+
 for (const member of [false, true]) {
   test('header cân tỷ lệ và không tràn với ' + (member ? 'tên khách hàng dài' : 'khách vãng lai'), async ({ page }, testInfo) => {
     await page.route(url => url.pathname.startsWith('/api/'), route => {
@@ -13,7 +37,7 @@ for (const member of [false, true]) {
       await page.setViewportSize({ width, height: 900 });
       const logo = page.getByRole('link', { name: 'CineMax · Trang chủ' });
       const booking = page.getByRole('link', { name: 'Đặt vé ngay', exact: true });
-      const snacks = page.getByRole('link', { name: 'Đặt bắp nước', exact: true });
+      const snacks = page.locator('.main-nav').getByRole('link', { name: 'Đặt bắp nước', exact: true });
       const search = page.getByRole('searchbox', { name: 'Tìm phim', exact: true });
       await expect(logo).toBeVisible();
       await expect(booking).toBeVisible();
