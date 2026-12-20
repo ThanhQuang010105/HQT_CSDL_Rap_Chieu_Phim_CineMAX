@@ -9,13 +9,18 @@ export function cinemaMovies(rows, cinemaId, upcoming = []) {
   return [...movies.values()].map(movie => ({ ...movie, shows: movie.shows.sort((a, b) => a.thoiGianBatDau.localeCompare(b.thoiGianBatDau) || a.maSuatChieu - b.maSuatChieu) }));
 }
 export function daysOfShows(shows) {
-  const days = new Map();
+  return [...groupByFormat(shows, show => show.thoiGianBatDau.slice(0, 10))].sort(([a], [b]) => a.localeCompare(b));
+}
+
+export function groupByFormat(shows, groupKey) {
+  const groups = new Map();
   for (const show of shows) {
-    const date = show.thoiGianBatDau.slice(0, 10);
-    if (!days.has(date)) days.set(date, new Map());
+    const key = groupKey(show);
+    if (!groups.has(key)) groups.set(key, new Map());
+    const formats = groups.get(key);
     const format = show.loaiPhong || 'Suất chiếu';
-    if (!days.get(date).has(format)) days.get(date).set(format, []);
-    days.get(date).get(format).push(show);
+    if (!formats.has(format)) formats.set(format, []);
+    formats.get(format).push(show);
   }
-  return [...days.entries()].sort(([a], [b]) => a.localeCompare(b));
+  return groups;
 }
