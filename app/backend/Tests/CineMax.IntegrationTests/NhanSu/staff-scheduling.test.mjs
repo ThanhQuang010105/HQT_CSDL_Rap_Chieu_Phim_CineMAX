@@ -176,6 +176,16 @@ test('soát vé được xếp cả ba quầy, quản lý và kỹ thuật chỉ
         '099800000007', '0900898007', N'Kỹ thuật', 8000000;
     EXEC dv.sp_LuuHoSoNhanVien @QuanLy, @Rap, NULL, N'TEST_MANAGER', '20000101', N'Nam',
         '099800000008', '0900898008', N'Quản lý', 8000000;
+    IF EXISTS (SELECT 1 FROM dbo.NHAN_VIEN WHERE CMND_CCCD='099800000008')
+        THROW 51000, 'Manager created a managerial salary through the staff endpoint', 1;
+
+    -- Hồ sơ quản lý được tạo bởi quản trị; gán rạp cho đồ gá kiểm thử phân ca.
+    DECLARE @QuanTri int = (SELECT MaNhanVien FROM dbo.NHAN_VIEN WHERE TenDangNhap='admin');
+    DECLARE @KhoaTao uniqueidentifier = NEWID();
+    EXEC dv.sp_TaoHoSoQuanLy @MaQuanTri=@QuanTri, @KhoaTao=@KhoaTao,
+        @HoTen=N'TEST_MANAGER', @NgaySinh='20000101', @GioiTinh=N'Nam',
+        @CmndCccd='099800000008', @DienThoai='0900898008', @LuongCoBan=8000000;
+    UPDATE dbo.NHAN_VIEN SET MaCumRapQuanLy=@Rap WHERE CMND_CCCD='099800000008';
     DECLARE @Floor int = (SELECT MaNhanVien FROM dbo.NHAN_VIEN WHERE CMND_CCCD='099800000006');
     DECLARE @KyThuat int = (SELECT MaNhanVien FROM dbo.NHAN_VIEN WHERE CMND_CCCD='099800000007');
     DECLARE @QuanLyMoi int = (SELECT MaNhanVien FROM dbo.NHAN_VIEN WHERE CMND_CCCD='099800000008');
@@ -203,5 +213,5 @@ test('soát vé được xếp cả ba quầy, quản lý và kỹ thuật chỉ
     EXEC dv.sp_LuuPhanCongCa @QuanLy, @Rap, @Ngay, @CaMo, @DaTai, @ToanBo, @ViTri;
     IF (SELECT COUNT(*) FROM dbo.PHAN_CONG_CA WHERE MaNhanVien IN (@Floor,@KyThuat,@QuanLyMoi) AND NgayLam=@Ngay) <> 3
         THROW 51000, 'Valid positions were not assigned', 1;
-  `, /DU_LIEU_KHONG_HOP_LE\s+DU_LIEU_KHONG_HOP_LE[\s\S]*VI_TRI_KHONG_HOP_LE[\s\S]*VI_TRI_KHONG_HOP_LE[\s\S]*OK\s+3/);
+  `, /LUONG_QUAN_LY_CHI_QUAN_TRI[\s\S]*DU_LIEU_KHONG_HOP_LE\s+DU_LIEU_KHONG_HOP_LE[\s\S]*VI_TRI_KHONG_HOP_LE[\s\S]*VI_TRI_KHONG_HOP_LE[\s\S]*OK\s+3/);
 });
