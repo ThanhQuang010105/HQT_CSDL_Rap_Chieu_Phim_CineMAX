@@ -8,12 +8,14 @@ namespace CineMax.Api.Modules.DatVe.Services;
 // Hợp đồng tích hợp của TV2. Khi có cổng hoàn chung, thay đăng ký này tại Program.
 internal interface ICongHoanVe
 {
+    Task<DateTimeOffset> HoanTreAsync(string maGiaoDich, int maHoaDon, string phuongThuc, decimal soTien, CancellationToken ct);
     Task<bool> KhopBienNhanAsync(KhoanThuVe thu, CancellationToken ct);
     Task<DateTimeOffset> HoanAsync(KhoanHoanVe khoan, CancellationToken ct);
 }
 
 // Mô phỏng hoàn từng phần ở phía cổng, cùng giới hạn một tiến trình với CongThanhToanGiaLap.
-// HOAN_TIEN là nguồn yêu cầu duy nhất. Tệp này là biên nhận đã trả của cổng, ngoài SQL.
+// HOAN_TIEN và HOAN_GIAO_DICH_TRE dùng chung sổ biên nhận để kiểm soát tổng hoàn.
+// Tệp này là biên nhận đã trả của cổng, ngoài SQL.
 internal sealed class CongHoanVeGiaLap(ICongThanhToan cong, string thuMuc) : ICongHoanVe, IDisposable
 {
     private sealed record BienNhan(string MaGiaoDich, int MaHoaDon, int MaHoanTien, decimal TienHoan,
@@ -56,6 +58,40 @@ internal sealed class CongHoanVeGiaLap(ICongThanhToan cong, string thuMuc) : ICo
 
             var lucHoan = DateTimeOffset.UtcNow;
             ds.Add(new(thu.MaGiaoDich!, thu.MaHoaDon, khoan.MaHoanTien, khoan.TienHoan, lucHoan));
+            var tam = _tep + ".tmp";
+            await using (var file = new FileStream(tam, FileMode.Create, FileAccess.Write, FileShare.None, 4096, true))
+            {
+                await JsonSerializer.SerializeAsync(file, ds, cancellationToken: ct);
+                file.Flush(flushToDisk: true);
+            }
+            File.Move(tam, _tep, overwrite: true);
+            return lucHoan;
+        }
+        finally { _khoa.Release(); }
+    }
+
+    public async Task<DateTimeOffset> HoanTreAsync(string maGiaoDich, int maHoaDon, string phuongThuc, decimal soTien, CancellationToken ct)
+    {
+        var thu = await cong.TimTheoMaGiaoDichAsync(maGiaoDich, ct);
+        if (thu is null || thu.MaHoaDon != maHoaDon || thu.PhuongThuc != phuongThuc
+            || thu.SoTienDaThu != soTien || thu.TrangThai != CongThanhToanGiaLap.TrangThaiThanhCong || soTien <= 0)
+            throw new InvalidDataException("Khoản hoàn trễ không khớp biên nhận thu của cổng.");
+        await _khoa.WaitAsync(ct);
+        try
+        {
+            var ds = await DocAsync(ct);
+            // Mã hoàn 0 dành riêng cho hoàn toàn bộ giao dịch thu trễ, cùng sổ biên nhận hoàn vé.
+            var cu = ds.Find(x => x.MaGiaoDich == maGiaoDich && x.MaHoanTien == 0);
+            if (cu is not null)
+            {
+                if (cu.MaHoaDon != maHoaDon || cu.TienHoan != soTien)
+                    throw new InvalidDataException("Biên nhận hoàn trễ đã có khác dữ liệu yêu cầu.");
+                return cu.ThoiGianHoan;
+            }
+            if (ds.Any(x => x.MaGiaoDich == maGiaoDich))
+                throw new InvalidDataException("Giao dịch đã có khoản hoàn khác, cần đối chiếu.");
+            var lucHoan = DateTimeOffset.UtcNow;
+            ds.Add(new(maGiaoDich, maHoaDon, 0, soTien, lucHoan));
             var tam = _tep + ".tmp";
             await using (var file = new FileStream(tam, FileMode.Create, FileAccess.Write, FileShare.None, 4096, true))
             {

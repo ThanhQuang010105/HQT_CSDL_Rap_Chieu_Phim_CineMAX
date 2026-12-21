@@ -70,6 +70,8 @@ namespace CineMax.Api.Core.ThanhToan
         Task<KetQuaThanhToanCong> ThuTienAsync(YeuCauThanhToanCong yeuCau, CancellationToken ct);
 
         /// <summary>Giao dịch đã thu theo mã tham chiếu; null nếu chưa từng thu.</summary>
+        Task<KetQuaThanhToanCong?> TimTheoMaGiaoDichAsync(string maGiaoDich, CancellationToken ct);
+
         Task<KetQuaThanhToanCong?> TimTheoThamChieuAsync(string maThamChieu, CancellationToken ct);
 
         /// <summary>

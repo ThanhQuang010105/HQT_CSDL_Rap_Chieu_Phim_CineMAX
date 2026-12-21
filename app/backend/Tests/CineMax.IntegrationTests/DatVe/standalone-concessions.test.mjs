@@ -172,5 +172,23 @@ test('khởi động lại phục hồi biên nhận đã thu, tự hủy đơn 
   assert.equal(restored?.trangThai, 'Đã thanh toán');
   assert.equal(expired?.trangThai, 'Đã hủy');
   assert.equal(expired?.hoanTien[0]?.trangThai, 'Chờ duyệt');
+  const adminResponse = await request('/api/auth/nhan-vien/login', { body: { tenDangNhap: 'admin', matKhau: 'CineMax@123' } });
+  await readJson(adminResponse, 200);
+  const adminCookie = adminResponse.headers.getSetCookie().map(row => row.split(';', 1)[0]).join('; ');
+  const refundCode = expired.hoanTien[0].maGiaoDich;
+  const approve = () => request('/api/quan-tri/hoan-thu-tre/duyet', { cookie: adminCookie, body: { maGiaoDich: refundCode } });
+  await readJson(await approve(), 200);
+  await readJson(await approve(), 200);
+  for (let attempt = 0; attempt < 100; attempt++) {
+    expired = (await readJson(await request(`${base}/${late.maDonHang}`, { cookie: customer }), 200)).donHang;
+    if (expired.hoanTien[0]?.trangThai === 'Đã hoàn') break;
+    await new Promise(resolve => setTimeout(resolve, 500));
+  }
+  assert.equal(expired.hoanTien[0]?.trangThai, 'Đã hoàn');
+  assert.ok(expired.hoanTien[0]?.thoiGianHoan);
+  await readJson(await approve(), 200);
+  const refunds = JSON.parse(docker(['compose', 'exec', '-T', 'api', 'cat', '/app/App_Data/cong-thanh-toan-gia-lap/hoan-ve.json']));
+  assert.equal(refunds.filter(row => row.MaGiaoDich === refundCode).length, 1);
+
   assert.equal(Number(runSql(`SET NOCOUNT ON; SELECT COUNT(*) FROM dbo.THANH_TOAN WHERE MaHoaDon=${one.maHoaDon};`)), 1);
 });

@@ -8,6 +8,7 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <InternalsVisibleTo Include="CineMax.UnitTests" />
     <PackageReference Include="AWSSDK.S3" Version="4.0.104.12" />
     <PackageReference Include="Microsoft.Data.SqlClient" Version="5.2.2" />
     <PackageReference Include="SkiaSharp" Version="4.159.0" />

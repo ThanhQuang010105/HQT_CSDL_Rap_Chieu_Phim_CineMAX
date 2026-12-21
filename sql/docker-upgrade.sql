@@ -70,5 +70,7 @@ GO
 :r /sql/dv/26_phieu_quay_qua_han.sql
 :r /sql/datve/19_dat_mon_rieng_online.sql
 
+:r /sql/quay/10_hoan_giao_dich_tre.sql
+
 COMMIT TRANSACTION;
 GO

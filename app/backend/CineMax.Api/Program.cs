@@ -75,6 +75,8 @@ builder.Services.AddSingleton<ICongHoanVe>(sp => new CongHoanVeGiaLap(
     sp.GetRequiredService<ICongThanhToan>(),
     CongThanhToanGiaLap.ThuMucMacDinh(builder.Configuration, builder.Environment)));
 builder.Services.AddHostedService<DoiSoatHoanVeBackgroundService>();
+builder.Services.AddScoped<HoanTreService>();
+builder.Services.AddHostedService<HoanTreBackgroundService>();
 builder.Services.AddHostedService<DonDepGiuChoBackgroundService>();
 builder.Services.AddOptions<R2Options>().BindConfiguration("R2");
 builder.Services.AddSingleton<KhoAnhR2>();
