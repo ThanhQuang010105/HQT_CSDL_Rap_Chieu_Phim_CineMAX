@@ -35,7 +35,7 @@ public sealed partial class NhanSuRepository
             r.GetInt32(0), r.GetInt32(1), r.GetString(2), Ngay(r, 3), r.GetString(4), r.GetString(5),
             Chuoi(r, 6), r.GetString(7), r.GetString(8), Chuoi(r, 9), r.GetDecimal(10), r.GetString(11),
             Chuoi(r, 12), Chuoi(r, 13)), ct);
-        return rows.Count == 1 ? (ma, rows[0]) : ("KHONG_TIM_THAY_NHAN_VIEN", null);
+        return rows.Count == 1 ? (ma, rows[0] with { CoTheSuaLuong = nhanVien != quanLy && rows[0].LoaiNV != "Quản lý" }) : ("KHONG_TIM_THAY_NHAN_VIEN", null);
     }
 
     public async Task<(string MaKetQua, int? MaNhanVien)> LuuHoSoAsync(

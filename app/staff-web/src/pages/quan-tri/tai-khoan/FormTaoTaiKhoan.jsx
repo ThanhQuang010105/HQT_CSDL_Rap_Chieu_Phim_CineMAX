@@ -9,7 +9,7 @@ import useUnsavedChanges from '../../../components/ui/useUnsavedChanges';
 import { goiTaiKhoan } from '../../../api/taiKhoanNhanVien';
 import { kieuOQuanLy } from '../../quan-ly/kho/giaoDienKho';
 
-export default function FormTaoTaiKhoan({ nhanVien, docBanNhap, onDirty, onSaved, onReload, onCancel, notification, intro, cancelLabel }) {
+export default function FormTaoTaiKhoan({ nhanVien, docBanNhap, onDirty, onSaved, onReload, onCancel, notification, intro, cancelLabel, onSalary }) {
   const [ten, setTen] = useState('');
   const [matKhau, setMatKhau] = useState('');
   const [hien, setHien] = useState(false);
@@ -102,6 +102,7 @@ export default function FormTaoTaiKhoan({ nhanVien, docBanNhap, onDirty, onSaved
     <form onSubmit={submit} noValidate aria-busy={busy} className="flex min-h-0 flex-1 flex-col">
       <div className="min-h-0 flex-1 space-y-5 overflow-y-auto overscroll-contain px-6 py-5">
         {intro}
+        {onSalary && nhanVien.loaiNV === 'Quản lý' && <button type="button" disabled={busy || dirty} className={dialogSecondary + ' w-full'} onClick={onSalary}>Cập nhật lương quản lý</button>}
         <div className="rounded-xl border border-line/70 bg-canvas p-4">
           <div className="flex items-center gap-3">
             <span aria-hidden="true" className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-white text-sm font-semibold text-muted">{chuVietTat(nhanVien.hoTen)}</span>

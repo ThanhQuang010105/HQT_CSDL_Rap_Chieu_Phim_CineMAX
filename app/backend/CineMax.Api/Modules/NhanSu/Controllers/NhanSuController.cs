@@ -297,6 +297,8 @@ public sealed class NhanSuController(NhanSuRepository repository) : ControllerBa
     private IActionResult LoiNghiepVu(string maKetQua, int? maPhanCong = null) => maKetQua switch
     {
         "KHONG_CO_QUYEN" => Forbid(),
+        "LUONG_QUAN_LY_CHI_QUAN_TRI" => StatusCode(StatusCodes.Status403Forbidden, new { maKetQua, message = "Chỉ quản trị viên được thiết lập lương hoặc thay đổi vai trò quản lý." }),
+        "KHONG_DUOC_TU_SUA_LUONG" => StatusCode(StatusCodes.Status403Forbidden, new { maKetQua, message = "Bạn không được tự thay đổi mức lương, hình thức lương hoặc loại hình làm việc của chính mình." }),
         "KHONG_TIM_THAY_NHAN_VIEN" => NotFound(new { maKetQua, message = "Không tìm thấy hồ sơ nhân viên trong cụm đang trực." }),
         "KHONG_TIM_THAY_DON" => NotFound(new { maKetQua, message = "Không tìm thấy đơn nghỉ phép trong cụm đang trực." }),
         "KHONG_TIM_THAY_PHAN_CONG" => NotFound(new { maKetQua, maPhanCong, message = "Không tìm thấy phân công trong ca hoặc cụm rạp đã chọn." }),
