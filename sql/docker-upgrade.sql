@@ -61,6 +61,7 @@ GO
 :r /sql/datve/18_danh_muc_khach.sql
 :r /sql/rap/14_trang_thai_cum_rap.sql
 :r /sql/dv/24_ho_so_quan_ly_quan_tri.sql
+:r /sql/dv/25_luong_quan_ly.sql
 :r /sql/00_contracts/18_khoi_tao_phong_quan_tri.sql
 :r /sql/00_contracts/19_chi_tiet_rap_cong_khai.sql
 :r /sql/quay/00_khoi_tao_quay.sql

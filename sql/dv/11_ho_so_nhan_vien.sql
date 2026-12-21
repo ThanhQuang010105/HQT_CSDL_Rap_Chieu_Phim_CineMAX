@@ -135,6 +135,7 @@ BEGIN
 
     DECLARE @MaKetQua VARCHAR(32) = 'OK', @LoaiHienTai NVARCHAR(30), @TenDangNhap VARCHAR(50);
     DECLARE @DoiNhomViTri BIT = 0;
+    DECLARE @LuongHienTai DECIMAL(18,2), @HinhThucLuongHienTai NVARCHAR(30), @LoaiHinhHienTai VARCHAR(20);
     DECLARE @TuMoGiaoTac BIT = CASE WHEN @@TRANCOUNT = 0 THEN 1 ELSE 0 END;
     BEGIN TRY
         IF @TuMoGiaoTac = 1 BEGIN TRANSACTION;
@@ -142,15 +143,31 @@ BEGIN
 
         IF @MaNhanVien IS NOT NULL
         BEGIN
-            SELECT @LoaiHienTai = LoaiNV, @TenDangNhap = TenDangNhap
+            SELECT @LoaiHienTai = LoaiNV, @TenDangNhap = TenDangNhap,
+                   @LuongHienTai = LuongCoBan, @HinhThucLuongHienTai = HinhThucLuong, @LoaiHinhHienTai = LoaiHinhLamViec
             FROM dbo.NHAN_VIEN WITH (UPDLOCK, ROWLOCK)
             WHERE MaNhanVien = @MaNhanVien AND MaCumRapQuanLy = @MaCumRap AND LoaiNV <> N'Quản trị hệ thống';
 
             IF @LoaiHienTai IS NULL
                 SET @MaKetQua = 'KHONG_TIM_THAY_NHAN_VIEN';
+            -- Đối chiếu trên hồ sơ đã khóa, không tin mức lương/khả năng sửa từ client.
+            -- NULL của hai trường tùy chọn có nghĩa giữ nguyên theo phép COALESCE bên dưới.
+            ELSE IF (@MaNhanVien = @MaQuanLy OR @LoaiHienTai = N'Quản lý') AND (
+                @LuongCoBan <> @LuongHienTai
+                OR CONVERT(VARBINARY(60), COALESCE(@HinhThucLuong, @HinhThucLuongHienTai, N''))
+                    <> CONVERT(VARBINARY(60), COALESCE(@HinhThucLuongHienTai, N''))
+                OR CONVERT(VARBINARY(20), COALESCE(@LoaiHinhLamViec, @LoaiHinhHienTai, ''))
+                    <> CONVERT(VARBINARY(20), COALESCE(@LoaiHinhHienTai, ''))
+            )
+                SET @MaKetQua = CASE WHEN @MaNhanVien = @MaQuanLy THEN 'KHONG_DUOC_TU_SUA_LUONG' ELSE 'LUONG_QUAN_LY_CHI_QUAN_TRI' END;
+            ELSE IF @LoaiHienTai <> @LoaiNV AND (@LoaiHienTai = N'Quản lý' OR @LoaiNV = N'Quản lý')
+                SET @MaKetQua = 'LUONG_QUAN_LY_CHI_QUAN_TRI';
             ELSE IF @TenDangNhap IS NOT NULL AND @LoaiHienTai <> @LoaiNV
                 SET @MaKetQua = 'LOAI_NV_DA_GAN_TAI_KHOAN';
         END;
+
+        IF @MaNhanVien IS NULL AND @LoaiNV = N'Quản lý'
+            SET @MaKetQua = 'LUONG_QUAN_LY_CHI_QUAN_TRI';
 
         IF @MaKetQua = 'OK' AND EXISTS (
             SELECT 1 FROM dbo.NHAN_VIEN WITH (UPDLOCK, HOLDLOCK)

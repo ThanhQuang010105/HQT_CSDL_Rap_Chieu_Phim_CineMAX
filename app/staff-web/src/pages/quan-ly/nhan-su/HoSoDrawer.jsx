@@ -39,6 +39,7 @@ export default function HoSoDrawer({ id, docBanNhap, close, saved }) {
   const [error, setError] = useState(null);
   const baseline = id ? detail.data : rong;
   const values = { ...baseline, ...draft };
+  const khoaLuong = Boolean(id) && baseline?.coTheSuaLuong === false;
   const danhMucViTri = useDuLieuNhanSu(!id && values.loaiNV ? duongDanNhanSu('nhan-vien/vi-tri', { loaiNV: values.loaiNV }) : null);
   const dirty = Boolean(baseline && Object.keys(draft).some(key => String(draft[key]) !== String(baseline[key] ?? '')));
   const viTriDaChon = draft.viTri ?? danhMucViTri.data?.viTri.map(v => v.maViTri) ?? [];
@@ -79,6 +80,7 @@ export default function HoSoDrawer({ id, docBanNhap, close, saved }) {
         <button type="button" className={kieuNutPhu} onClick={detail.reload}>Thử lại</button></div>}
       {baseline && <form onSubmit={save} className="flex min-h-0 flex-1 flex-col">
         <fieldset disabled={busy} className="grid content-start gap-4 overflow-y-auto px-6 py-5 sm:grid-cols-2">
+          {khoaLuong && <p className="text-sm text-muted sm:col-span-2">Chỉ quản trị viên được sửa mức lương, hình thức lương hoặc loại hình làm việc của quản lý.</p>}
           {fields.map(([name, label, attrs, wide]) => {
             const { options, ...props } = attrs;
             const fieldId = 'ho-so-' + name;
@@ -87,6 +89,7 @@ export default function HoSoDrawer({ id, docBanNhap, close, saved }) {
             const laTruongLuong = truongLuong.has(name);
             const nhan = name === 'luongCoBan' ? nhanLuong[values.hinhThucLuong] ?? label : label;
             const binding = { id: fieldId, className: oNhap, value: values[name] ?? '',
+              disabled: khoaLuong && (truongLuong.has(name) || name === 'luongCoBan' || name === 'loaiNV'),
               onChange: e => {
                 const value = e.target.value;
                 setDraft(current => {
@@ -105,7 +108,7 @@ export default function HoSoDrawer({ id, docBanNhap, close, saved }) {
                   <option value="" disabled={laTruongLuong && (!id || Boolean(baseline[name]))}>
                     {laTruongLuong && id ? 'Chưa thiết lập' : 'Chọn ' + label.toLocaleLowerCase('vi-VN')}
                   </option>
-                  {options.map(option => <option key={option}>{option}</option>)}
+                  {options.filter(option => name !== 'loaiNV' || option !== 'Quản lý' || baseline.loaiNV === 'Quản lý').map(option => <option key={option}>{option}</option>)}
                 </select> : <input {...props} {...binding} aria-invalid={Boolean(fieldError)} aria-describedby={fieldError ? fieldId + '-loi' : undefined} />}
               </TruongNhap>
               {hienCanhBao && <p id={fieldId + '-mo-ta'} role="status" className="mt-1 text-xs text-amber-800">

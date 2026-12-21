@@ -11,6 +11,7 @@ import { boDau } from '../quan-ly/kho/giaoDienKho';
 import { maNhanVien } from '../quan-ly/nhan-su/GiaoDienNhanSu';
 import { Plus } from 'lucide-react';
 import { dialogPrimary } from '../../components/ui/Dialog';
+import ManagerSalaryDrawer from './tai-khoan/ManagerSalaryDrawer';
 import ManagerOnboardingDrawer from './tai-khoan/ManagerOnboardingDrawer';
 
 export default function TaiKhoanNhanVien({ docBanNhap }) {
@@ -19,6 +20,7 @@ export default function TaiKhoanNhanVien({ docBanNhap }) {
   const [loading, setLoading] = useState(true);
   const [revision, setRevision] = useState(0);
   const [selected, setSelected] = useState(null);
+  const [editingSalary, setEditingSalary] = useState(false);
   const [query, setQuery] = useState('');
   const [status, setStatus] = useState('');
   const [filters, setFilters] = useState({ loai: '', rap: '', lamViec: '' });
@@ -63,7 +65,8 @@ export default function TaiKhoanNhanVien({ docBanNhap }) {
         {loading && !data ? 'Đang tải hồ sơ…' : rows.length + ' nhân viên' + (rows.length !== data?.length ? ' / ' + (data?.length ?? 0) + ' hồ sơ' : '')}
       </div>
     </section>
-    {choice && <FormTaoTaiKhoan key={choice.maNhanVien} nhanVien={choice} docBanNhap={docBanNhap} onDirty={setDirty}
+    {choice && !editingSalary && <FormTaoTaiKhoan key={choice.maNhanVien} nhanVien={choice} docBanNhap={docBanNhap} onDirty={setDirty}
+      onSalary={() => setEditingSalary(true)}
       onReload={async () => setData(await goiTaiKhoan())}
       onCancel={() => chon(null)} notification={<Toast inline message={toast} onDismiss={dismissToast} />}
       onSaved={(updated, message) => {
@@ -72,6 +75,8 @@ export default function TaiKhoanNhanVien({ docBanNhap }) {
         if (!message) setSelected(null);
         setToast(message ?? 'Đã tạo tài khoản cho ' + updated.hoTen + '.');
       }} />}
+    {choice && editingSalary && <ManagerSalaryDrawer nhanVien={choice} docBanNhap={docBanNhap}
+      onDismiss={() => setEditingSalary(false)} onSaved={() => { setEditingSalary(false); setToast('Đã cập nhật lương quản lý.'); }} />}
     <ConfirmDialog open={pending !== null} title="Bỏ thay đổi chưa lưu?"
       description="Thông tin tài khoản đang nhập sẽ bị bỏ khi đóng form." confirmLabel="Bỏ thay đổi" cancelLabel="Tiếp tục nhập"
       onDismiss={() => setPending(null)} onConfirm={() => { setSelected(pending.id); setDirty(false); setPending(null); setToast(''); }} />

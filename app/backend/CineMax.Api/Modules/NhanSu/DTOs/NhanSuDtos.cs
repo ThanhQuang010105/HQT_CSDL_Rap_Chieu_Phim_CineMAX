@@ -33,7 +33,10 @@ public sealed record MucNhanVien(int MaNhanVien, string HoTen, string LoaiNV, st
 public sealed record HoSoNhanVien(
     int MaNhanVien, int MaCumRapQuanLy, string HoTen, DateOnly NgaySinh, string GioiTinh, string CmndCccd,
     string? DiaChi, string DienThoai, string LoaiNV, string? ChucVu, decimal LuongCoBan, string TrangThai,
-    string? LoaiHinhLamViec, string? HinhThucLuong);
+    string? LoaiHinhLamViec, string? HinhThucLuong)
+{
+    public bool CoTheSuaLuong { get; init; }
+}
 
 public sealed record CaLam(int MaCa, string TenCa, string LoaiCa, TimeOnly GioBatDau, TimeOnly GioKetThuc,
     short NghiTuPhut, short SoPhutNghi);

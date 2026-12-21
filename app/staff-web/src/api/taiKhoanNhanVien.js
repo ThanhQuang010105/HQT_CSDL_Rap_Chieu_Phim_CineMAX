@@ -12,7 +12,7 @@ export async function taoHoSoQuanLy(body) {
 
 export async function goiTaiKhoan({ maNhanVien, body, signal, action } = {}) {
   const response = await staffFetch('/api/quan-tri/tai-khoan-nhan-vien' + (maNhanVien ? '/' + maNhanVien : '') + (action ? '/' + action : ''), {
-    method: action ? 'PUT' : body ? 'POST' : 'GET', signal,
+    method: action && body ? 'PUT' : body ? 'POST' : 'GET', signal,
     headers: body ? { 'Content-Type': 'application/json' } : undefined,
     body: body ? JSON.stringify(body) : undefined,
   });
