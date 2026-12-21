@@ -151,20 +151,24 @@ GO
 CREATE OR ALTER PROCEDURE dv.sp_HuyPhieuDichVu
     @MaDonHang INT,
     @MaCumRap INT,
-    @MaNhanVien INT
+    @MaNhanVien INT,
+    @ChiKhiQuaHan BIT = 0,
+    @TraKetQua BIT = 1,
+    @MaKetQua VARCHAR(32) = NULL OUTPUT
 AS
 BEGIN
     SET NOCOUNT ON;
     SET XACT_ABORT ON;
 
-    DECLARE @MaKetQua VARCHAR(32) = 'OK';
+    SET @MaKetQua = 'OK';
     IF NOT EXISTS (SELECT 1 FROM dbo.NHAN_VIEN WHERE MaNhanVien = @MaNhanVien)
     BEGIN
-        SELECT CAST(NULL AS INT) AS MaDonHang, CAST('DU_LIEU_KHONG_HOP_LE' AS VARCHAR(32)) AS MaKetQua;
+        SET @MaKetQua = 'DU_LIEU_KHONG_HOP_LE';
+        IF @TraKetQua = 1 SELECT CAST(NULL AS INT) AS MaDonHang, @MaKetQua AS MaKetQua;
         RETURN;
     END;
 
-    DECLARE @TrangThai NVARCHAR(20), @MaHoaDon INT;
+    DECLARE @TrangThai NVARCHAR(20), @MaHoaDon INT, @NguoiLap INT, @ThoiGianDat DATETIME2(0);
     DECLARE @DaBan TABLE (
         MaChiTiet INT NOT NULL,
         MaSanPham INT NOT NULL,
@@ -178,9 +182,21 @@ BEGIN
     BEGIN TRY
         IF @TuMoGiaoTac = 1 BEGIN TRANSACTION;
 
-        SELECT @TrangThai = TrangThai, @MaHoaDon = MaHoaDon
+        SELECT @TrangThai = TrangThai, @MaHoaDon = MaHoaDon, @NguoiLap = MaNhanVien, @ThoiGianDat = ThoiGianDat
         FROM dbo.DON_HANG_DICH_VU WITH (UPDLOCK, HOLDLOCK)
         WHERE MaDonHang = @MaDonHang AND MaCumRap = @MaCumRap;
+
+        -- Job và thanh toán dùng cùng khóa phiếu; không hủy đơn online hoặc món kèm vé.
+        IF @ChiKhiQuaHan = 1 AND (
+            @TrangThai IS NULL OR @TrangThai <> N'Chờ thanh toán' OR @MaHoaDon IS NOT NULL
+            OR @NguoiLap IS NULL OR @ThoiGianDat > DATEADD(MINUTE, -10, SYSDATETIME())
+            OR EXISTS (SELECT 1 FROM datve.DON_MON_ONLINE WHERE MaDonHang = @MaDonHang))
+        BEGIN
+            SET @MaKetQua = 'KHONG_CAN_HUY';
+            IF @TuMoGiaoTac = 1 COMMIT TRANSACTION;
+            IF @TraKetQua = 1 SELECT CAST(NULL AS INT) AS MaDonHang, @MaKetQua AS MaKetQua;
+            RETURN;
+        END;
 
         -- Phiếu gắn hóa đơn chung phải được xử lý trong luồng hủy đơn vé.
         IF @TrangThai IS NULL OR @TrangThai <> N'Chờ thanh toán' OR @MaHoaDon IS NOT NULL
@@ -192,7 +208,7 @@ BEGIN
                 ELSE 'PHIEU_KHONG_CHO_THANH_TOAN'
             END;
             IF @TuMoGiaoTac = 1 COMMIT TRANSACTION;
-            SELECT CASE WHEN @MaKetQua = 'OK' THEN @MaDonHang END AS MaDonHang, @MaKetQua AS MaKetQua;
+            IF @TraKetQua = 1 SELECT CASE WHEN @MaKetQua = 'OK' THEN @MaDonHang END AS MaDonHang, @MaKetQua AS MaKetQua;
             RETURN;
         END;
 
@@ -215,7 +231,7 @@ BEGIN
         BEGIN
             SET @MaKetQua = 'BIEN_DONG_KHO_KHONG_HOP_LE';
             IF @TuMoGiaoTac = 1 COMMIT TRANSACTION;
-            SELECT CAST(NULL AS INT) AS MaDonHang, @MaKetQua AS MaKetQua;
+            IF @TraKetQua = 1 SELECT CAST(NULL AS INT) AS MaDonHang, @MaKetQua AS MaKetQua;
             RETURN;
         END;
 
@@ -234,7 +250,7 @@ BEGIN
             BEGIN
                 SET @MaKetQua = 'BIEN_DONG_KHO_KHONG_HOP_LE';
                 IF @TuMoGiaoTac = 1 COMMIT TRANSACTION;
-                SELECT CAST(NULL AS INT) AS MaDonHang, @MaKetQua AS MaKetQua;
+                IF @TraKetQua = 1 SELECT CAST(NULL AS INT) AS MaDonHang, @MaKetQua AS MaKetQua;
                 RETURN;
             END;
 
@@ -252,7 +268,7 @@ BEGIN
         UPDATE dbo.DON_HANG_DICH_VU SET TrangThai = N'Đã hủy' WHERE MaDonHang = @MaDonHang;
 
         IF @TuMoGiaoTac = 1 COMMIT TRANSACTION;
-        SELECT @MaDonHang AS MaDonHang, @MaKetQua AS MaKetQua;
+        IF @TraKetQua = 1 SELECT @MaDonHang AS MaDonHang, @MaKetQua AS MaKetQua;
     END TRY
     BEGIN CATCH
         IF @TuMoGiaoTac = 1 AND XACT_STATE() <> 0 ROLLBACK TRANSACTION;

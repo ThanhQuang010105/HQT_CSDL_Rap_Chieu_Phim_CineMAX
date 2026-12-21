@@ -7,6 +7,17 @@ namespace CineMax.Api.Modules.DichVu.Repositories
 {
     public class PhieuDichVuRepository
     {
+        public async Task<(int DaHuy, int BoQua, int MaCuoi)> TuHuyQuaHanAsync(int sauMa, CancellationToken ct)
+        {
+            await using var db = DbHelper.CreateConnection();
+            await using var cmd = new SqlCommand("dv.sp_TuHuyPhieuQuayQuaHan", db) { CommandType = CommandType.StoredProcedure };
+            cmd.Parameters.Add("@SauMaDonHang", SqlDbType.Int).Value = sauMa;
+            await db.OpenAsync(ct);
+            await using var reader = await cmd.ExecuteReaderAsync(ct);
+            if (!await reader.ReadAsync(ct)) throw new InvalidOperationException("Không đọc được kết quả dọn phiếu quầy.");
+            return (reader.GetInt32(0), reader.GetInt32(1), reader.GetInt32(2));
+        }
+
         public async Task<IReadOnlyList<MucDanhMucDichVu>> LayDanhMucAsync(int maCumRap, CancellationToken cancellationToken)
         {
             const string tenThuTuc = "dv.sp_LayDanhMucBanTaiQuay";
@@ -150,7 +161,7 @@ namespace CineMax.Api.Modules.DichVu.Repositories
                 DocCotCoTheNull<DateTime>(reader, "NgayXuat"),
                 DocCotCoTheNull<DateTime>(reader, "ThoiDiemGiao"),
                 reader["PhuongThuc"] as string,
-                cacDong);
+                cacDong) { SoGiayConLai = DocCotCoTheNull<int>(reader, "SoGiayConLai") };
 
             if (!await reader.NextResultAsync(cancellationToken))
                 throw new InvalidOperationException($"{tenThuTuc} không trả về các món trong phiếu.");

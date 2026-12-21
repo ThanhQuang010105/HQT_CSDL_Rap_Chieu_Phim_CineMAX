@@ -113,6 +113,7 @@ namespace CineMax.Api.Modules.DichVu.Controllers
             "THANH_TOAN_KHONG_HOP_LE" => BadRequest(new { maKetQua, message = "Phương thức hoặc số tiền thanh toán không hợp lệ." }),
             "CHUA_CO_CONG_QR" => Conflict(new { maKetQua, message = "Môi trường này chưa hỗ trợ chuyển khoản QR." }),
             "SO_TIEN_KHONG_KHOP" => Conflict(new { maKetQua, message = "Số tiền không khớp với phiếu. Tải lại phiếu để kiểm tra." }),
+            "PHIEU_DA_HET_HAN" => Conflict(new { maKetQua, message = "Phiếu đã hết hạn giữ hàng 10 phút và được hủy, hoàn kho. Vui lòng lập phiếu mới." }),
             "PHIEU_DA_THANH_TOAN" => Conflict(new { maKetQua, message = "Phiếu đã được thanh toán. Tải lại phiếu để xem hóa đơn." }),
             "PHIEU_KHONG_THUOC_QUAY_DICH_VU" => Conflict(new { maKetQua, message = "Phiếu này thuộc một luồng thanh toán khác." }),
             "KHONG_CO_MON_TAI_RAP" => NotFound(new { maKetQua, message = "Không tìm thấy món giao theo hóa đơn tại cụm rạp đang trực." }),
