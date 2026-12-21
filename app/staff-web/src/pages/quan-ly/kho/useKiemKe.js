@@ -108,7 +108,8 @@ export default function useKiemKe(onDaLuu) {
       onDaLuu(ketQuaLuu);
     } catch (error) {
       const chuaRoKetQua = !error.status || error.status >= 500;
-      setCanTaiLai(chuaRoKetQua || error.maKetQua === 'TON_DA_THAY_DOI');
+      setCanTaiLai(chuaRoKetQua || ['TON_DA_THAY_DOI', 'CON_DON_CHUA_GIAO'].includes(error.maKetQua));
+      if (error.maKetQua === 'CON_DON_CHUA_GIAO') setBanNhap({});
       setLoiLuu(chuaRoKetQua
         ? 'Chưa xác nhận được kết quả lưu. Tải lại tồn kho để kiểm tra trước khi gửi lại.'
         : error.message);

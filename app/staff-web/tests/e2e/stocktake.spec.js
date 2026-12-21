@@ -18,6 +18,27 @@ async function moKho(page) {
   await page.goto('/#quan-ly/ton-kho');
 }
 
+test('đơn chưa giao chặn lưu, bỏ số đếm cũ và yêu cầu tải lại trước khi đếm lại', async ({ page }) => {
+  let writes = 0;
+  await page.route(duongDan, async route => {
+    if (route.request().method() === 'GET') return route.fulfill({ json: [bap, nuoc] });
+    writes++;
+    return route.fulfill({ status: 409, json: { maKetQua: 'CON_DON_CHUA_GIAO',
+      message: 'Có sản phẩm còn trong đơn chưa giao. Hãy hoàn tất giao món hoặc hủy đơn chưa thanh toán, rồi tải lại và đếm lại trước khi kiểm kê.' } });
+  });
+  await moKho(page);
+  await page.getByRole('button', { name: 'Kiểm kê', exact: true }).click();
+  const input = page.getByRole('textbox', { name: 'Số đếm thực tế Bắp rang bơ' });
+  await input.fill('10');
+  await page.getByRole('button', { name: 'Lưu kiểm kê (1)' }).click();
+  await page.getByRole('dialog', { name: 'Xác nhận lưu kiểm kê' }).getByRole('button', { name: 'Xác nhận lưu' }).click();
+  await expect(page.getByText(/^Có sản phẩm còn trong đơn chưa giao/)).toBeVisible();
+  await expect(input).toHaveValue('');
+  await input.fill('10');
+  await expect(page.getByRole('button', { name: 'Lưu kiểm kê (1)' })).toBeDisabled();
+  expect(writes).toBe(1);
+});
+
 test('kiểm kê giữ dòng số 0 qua tìm kiếm và chuyển tab, gửi phiên bản và ghi chú khi xác nhận', async ({ page }) => {
   let payload;
   await page.setViewportSize({ width: 1280, height: 720 });

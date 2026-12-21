@@ -53,7 +53,7 @@ GO
 
 -- Đầu vào: cụm rạp, quản lý đang trực, các dòng đếm thực tế và PhienBan lúc đọc.
 -- Đầu ra: MaKetQua, SoDong, SoDongChenhLech.
--- Mã kết quả: OK, KHONG_CO_QUYEN, DU_LIEU_KHONG_HOP_LE, TON_DA_THAY_DOI, THU_LAI.
+-- Mã kết quả: OK, KHONG_CO_QUYEN, DU_LIEU_KHONG_HOP_LE, TON_DA_THAY_DOI, CON_DON_CHUA_GIAO, THU_LAI.
 -- Chỉ truyền các dòng muốn lưu. Số 0 là số đếm hợp lệ.
 CREATE OR ALTER PROCEDURE dv.sp_LuuKiemKe
     @MaCumRap INT,
@@ -63,6 +63,7 @@ AS
 BEGIN
     SET NOCOUNT ON;
     SET XACT_ABORT ON;
+    SET LOCK_TIMEOUT 5000;
 
     DECLARE @LucNay DATETIME2(7) = CONVERT(DATETIME2(7), SYSUTCDATETIME() AT TIME ZONE 'UTC' AT TIME ZONE 'SE Asia Standard Time');
     IF NOT EXISTS (
@@ -95,6 +96,32 @@ BEGIN
             BEGIN TRANSACTION;
         ELSE
             SAVE TRANSACTION LuuKiemKe;
+
+        -- Khóa cả khoảng đơn chưa giao tại rạp trước khi chạm kho, cùng thứ tự
+        -- với lập/hủy/giao món. HOLDLOCK ngăn đơn mới chen vào sau kiểm tra.
+        DECLARE @DonChuaGiao TABLE (MaDonHang INT PRIMARY KEY);
+        INSERT @DonChuaGiao
+        SELECT MaDonHang FROM dbo.DON_HANG_DICH_VU WITH (UPDLOCK, HOLDLOCK)
+        WHERE MaCumRap = @MaCumRap AND TrangThai IN (N'Chờ thanh toán', N'Đã thanh toán');
+
+        IF EXISTS (
+            SELECT 1 FROM @DonChuaGiao d
+            JOIN dbo.CHI_TIET_DON_HANG ct ON ct.MaDonHang = d.MaDonHang
+            WHERE EXISTS (
+                SELECT 1 FROM dbo.BIEN_DONG_KHO b
+                JOIN @CacDong x ON x.MaSanPham = b.MaSanPham
+                WHERE b.MaChiTiet = ct.MaChiTiet AND b.MaCumRap = @MaCumRap AND b.LoaiBienDong = N'Bán'
+            )
+            -- Thiếu lịch sử xuất không đủ căn cứ xác định hàng đã giữ: từ chối an toàn.
+            OR NOT EXISTS (SELECT 1 FROM dbo.BIEN_DONG_KHO b
+                WHERE b.MaChiTiet = ct.MaChiTiet AND b.MaCumRap = @MaCumRap AND b.LoaiBienDong = N'Bán')
+        )
+        BEGIN
+            IF @SoGiaoTacBanDau = 0 ROLLBACK TRANSACTION;
+            ELSE ROLLBACK TRANSACTION LuuKiemKe;
+            SELECT 'CON_DON_CHUA_GIAO' AS MaKetQua, 0 AS SoDong, 0 AS SoDongChenhLech;
+            RETURN;
+        END;
 
         -- So khớp phiên bản và ghi trong cùng lệnh UPDATE. Khóa ghi giữ tới cuối giao tác.
         -- Nếu một dòng đã đổi hoặc chưa khởi tạo, hoàn tác toàn bộ các dòng vừa ghi.
@@ -144,5 +171,25 @@ BEGIN
         ELSE
             THROW;
     END CATCH;
+END;
+GO
+
+-- Giao món không trừ tồn lần nữa nhưng làm thay đổi số hàng còn đếm được.
+-- Đổi rowversion trong cùng giao tác giao để số đếm trước khi giao không được lưu.
+-- Áp dụng tập trung cho cả đơn vé, món riêng online và thu/giao ngay tại quầy.
+CREATE OR ALTER TRIGGER dbo.tr_DonMon_Giao_DoiPhienBanKho
+ON dbo.DON_HANG_DICH_VU AFTER UPDATE
+AS
+BEGIN
+    SET NOCOUNT ON;
+    UPDATE k SET NgayCapNhat = SYSDATETIME()
+    FROM dbo.TON_KHO k
+    WHERE EXISTS (
+        SELECT 1 FROM inserted i JOIN deleted d ON d.MaDonHang = i.MaDonHang
+        JOIN dbo.CHI_TIET_DON_HANG ct ON ct.MaDonHang = i.MaDonHang
+        JOIN dbo.BIEN_DONG_KHO b ON b.MaChiTiet = ct.MaChiTiet AND b.MaCumRap = i.MaCumRap AND b.LoaiBienDong = N'Bán'
+        WHERE i.TrangThai = N'Đã giao' AND d.TrangThai <> N'Đã giao'
+          AND k.MaCumRap = i.MaCumRap AND k.MaSanPham = b.MaSanPham
+    );
 END;
 GO
