@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { login, readJson, request, runSql } from '../DichVu/test-support.mjs';
 
-test('chốt lương khóa số đã xem, chặn dữ liệu thiếu và lưu lịch sử khi mở lại', async () => {
+test('lương theo kỳ giữ đúng mức cũ khi đổi hồ sơ, chốt và mở lại', async () => {
   const [nhanVien, maDon] = runSql(`
     SET NOCOUNT ON;
     SET XACT_ABORT ON;
@@ -53,6 +53,10 @@ test('chốt lương khóa số đã xem, chặn dữ liệu thiếu và lưu l�
     const doc = async (thang = 11, lan) => readJson(
       await request(base + '?nam=2025&thang=' + thang + (lan ? '&maLanChot=' + lan : ''), manager), 200);
     const luongNV = bang => bang.nhanVien.find(row => row.maNhanVien === nhanVien);
+    const [namHienTai, thangHienTai] = runSql(`SET NOCOUNT ON;
+      SELECT CONVERT(CHAR(7), SYSUTCDATETIME() AT TIME ZONE 'UTC' AT TIME ZONE 'SE Asia Standard Time', 126);`).split('-').map(Number);
+    const docKyHienTai = async () => readJson(
+      await request(base + '?nam=' + namHienTai + '&thang=' + thangHienTai, manager), 200);
     const chot = phienBan => ghi(ky + '/chot', { phienBan });
     await readJson(await ghi(ky, { gioCongChuan: 6 }, 'PUT'), 204);
     let bang = await doc();
@@ -65,18 +69,36 @@ test('chốt lương khóa số đã xem, chặn dữ liệu thiếu và lưu l�
     assert.equal((await readJson(await chot(bang.phienBan), 409)).maKetQua, 'BANG_LUONG_CAN_XU_LY');
     await readJson(await ghi(ky + '/nghi-huong-luong/' + maDon + '/2025-11-30',
       { gioBatDau: '16:00:00', gioKetThuc: '17:00:00' }, 'PUT'), 409);
-    await readJson(await ghi(base + '/2025/12', { gioCongChuan: 6 }, 'PUT'), 204);
-    assert.equal(luongNV(await doc(12)).soGiayLam, 0);
-
     runSql(`SET NOCOUNT ON;
       UPDATE dbo.PHAN_CONG_CA SET TrangThai=N'Hủy' WHERE MaNhanVien=${nhanVien} AND NgayLam='20251129';`);
+    const truocDoiLuong = await doc();
+    await readJson(await ghi(`${base}/${namHienTai}/${thangHienTai}`, { gioCongChuan: 6 }, 'PUT'), 204);
     runSql(`SET NOCOUNT ON;
       UPDATE dbo.NHAN_VIEN SET HinhThucLuong=NULL WHERE MaNhanVien=${nhanVien};`);
+    assert.equal(luongNV(await docKyHienTai()).canXuLy, true);
+    assert.deepEqual(luongNV(await doc()), luongNV(truocDoiLuong));
+
+    const hoSoUrl = '/api/nhan-su/nhan-vien/' + nhanVien;
+    const hoSo = await readJson(await request(hoSoUrl, manager), 200);
+    await readJson(await ghi(hoSoUrl, { ...hoSo, luongCoBan: 55000, hinhThucLuong: 'Theo giờ' }, 'PUT'), 200);
+    const luongQuanLyUrl = '/api/quan-tri/tai-khoan-nhan-vien/' + manager.maNhanVien + '/luong';
+    const luongQuanLyCu = await readJson(await request(luongQuanLyUrl, admin), 200);
+    await readJson(await request(luongQuanLyUrl, { ...admin, method: 'PUT', body: {
+      daXem: luongQuanLyCu, moi: { ...luongQuanLyCu, luongCoBan: 12000000 },
+    } }), 200);
+
+    const draftHienTai = await docKyHienTai();
+    assert.equal(luongNV(draftHienTai).luongCoBan, 55000);
+    assert.equal(luongNV(draftHienTai).hinhThucLuong, 'Theo giờ');
+    assert.equal(draftHienTai.nhanVien.find(row => row.maNhanVien === manager.maNhanVien).luongCoBan, 12000000);
     let draft = await doc();
-    assert.equal(luongNV(draft).canXuLy, true);
-    assert.equal((await readJson(await chot(draft.phienBan), 409)).maKetQua, 'BANG_LUONG_CAN_XU_LY');
-    runSql(`SET NOCOUNT ON;
-      UPDATE dbo.NHAN_VIEN SET HinhThucLuong=N'Theo tháng' WHERE MaNhanVien=${nhanVien};`);
+    assert.deepEqual(draft.nhanVien, truocDoiLuong.nhanVien);
+    assert.equal(draft.phienBan, truocDoiLuong.phienBan);
+    await readJson(await ghi(base + '/2025/12', { gioCongChuan: 6 }, 'PUT'), 204);
+    const kyCuTaoSauKhiDoiLuong = luongNV(await doc(12));
+    assert.equal(kyCuTaoSauKhiDoiLuong.luongCoBan, 6000000);
+    assert.equal(kyCuTaoSauKhiDoiLuong.hinhThucLuong, 'Theo tháng');
+    assert.equal(kyCuTaoSauKhiDoiLuong.soGiayLam, 0);
     const caTrung = Number(runSql(`
       SET NOCOUNT ON;
       INSERT dbo.PHAN_CONG_CA(MaNhanVien, NguoiPhanCa, MaCumRap, MaCa, NgayLam, TrangThai, MaViTri)
@@ -120,6 +142,8 @@ test('chốt lương khóa số đã xem, chặn dữ liệu thiếu và lưu l�
     await readJson(await ghi(moLai, { lyDo: 'Đối chiếu lại tăng ca' }), 204);
     draft = await doc();
     assert.equal(draft.lichSu[0].lyDoMoLai, 'Đối chiếu lại tăng ca');
+    assert.equal(luongNV(draft).luongCoBan, 6000000);
+    assert.equal(luongNV(draft).hinhThucLuong, 'Theo tháng');
     assert.notEqual(luongNV(draft).tienTangCa, luongNV(bang).tienTangCa);
     await readJson(await chot(draft.phienBan), 204);
     assert.equal((await doc()).lichSu.length, 2);

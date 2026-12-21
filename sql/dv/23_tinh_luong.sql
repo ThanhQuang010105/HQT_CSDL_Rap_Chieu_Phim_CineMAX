@@ -259,13 +259,21 @@ BEGIN
         SELECT MaNhanVien, SUM(IIF(TrungGio = 0, 1, 0)) AS SoCaChuaXacNhan, MAX(CONVERT(INT, TrungGio)) AS TrungGio
         FROM #CaCanDoiChieu GROUP BY MaNhanVien
     )
-    SELECT nv.MaNhanVien, nv.HoTen, nv.TrangThai, nv.HinhThucLuong, nv.LuongCoBan,
+    SELECT nv.MaNhanVien, nv.HoTen, nv.TrangThai,
+           CASE WHEN muc.MaThayDoi IS NULL THEN nv.HinhThucLuong ELSE muc.HinhThucLuong END AS HinhThucLuong,
+           COALESCE(muc.LuongCoBan, nv.LuongCoBan) AS LuongCoBan,
            COALESCE(c.SoGiayLam, 0) AS SoGiayLam, COALESCE(n.SoGiayNghi, 0) AS SoGiayNghi, h.TienHoaHong,
            CONVERT(BIT, COALESCE(cx.TrungGio, 0)) AS TrungGioLam,
            COALESCE(cx.SoCaChuaXacNhan, 0) AS SoCaChuaXacNhan,
            CONVERT(BIT, COALESCE(n.NghiTrungCong, 0)) AS NghiTrungCong,
            CONVERT(BIT, IIF(ds.MaNhanVien IS NOT NULL AND h.MaHoaHong IS NULL, 1, 0)) AS HoaHongChuaChot
     FROM dbo.NHAN_VIEN nv
+    OUTER APPLY (
+        SELECT TOP (1) l.MaThayDoi, l.HinhThucLuong, l.LuongCoBan
+        FROM dbo.LICH_SU_MUC_LUONG l
+        WHERE l.MaNhanVien = nv.MaNhanVien AND l.HieuLucTu < @DenNgay
+        ORDER BY l.HieuLucTu DESC, l.MaThayDoi DESC
+    ) muc
     LEFT JOIN GioLam c ON c.MaNhanVien = nv.MaNhanVien
     LEFT JOIN GioNghi n ON n.MaNhanVien = nv.MaNhanVien
     LEFT JOIN dbo.HOA_HONG h ON h.MaNhanVien = nv.MaNhanVien AND h.Nam = @Nam AND h.Thang = @Thang

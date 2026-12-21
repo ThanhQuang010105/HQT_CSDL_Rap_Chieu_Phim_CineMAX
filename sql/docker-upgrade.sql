@@ -43,6 +43,7 @@ GO
 :r /sql/dv/21_cham_cong.sql
 :r /sql/dv/22_hoa_hong.sql
 :r /sql/dv/18_tham_so_he_thong.sql
+:r /sql/dv/27_lich_su_muc_luong.sql
 :r /sql/dv/23_tinh_luong.sql
 :r /sql/rap/12_phim_cum_rap.sql
 :r /sql/rap/13_vong_doi_phim.sql
