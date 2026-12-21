@@ -14,7 +14,11 @@ BEGIN
     SET NOCOUNT ON;
 
     SELECT 'OK' AS MaKetQua, d.MaDonHang, d.MaHoaDon, r.TenCumRap, d.TrangThai,
-           d.TongTien, h.NgayXuat, d.ThoiDiemGiao, t.PhuongThuc
+           d.TongTien, h.NgayXuat, d.ThoiDiemGiao, t.PhuongThuc,
+           CASE WHEN d.MaNhanVien IS NOT NULL AND d.MaHoaDon IS NULL AND d.TrangThai=N'Chờ thanh toán'
+                THEN CASE WHEN DATEADD(MINUTE,10,d.ThoiGianDat) <= SYSDATETIME() THEN 0
+                     WHEN d.ThoiGianDat > SYSDATETIME() THEN 600
+                     ELSE DATEDIFF(SECOND,SYSDATETIME(),DATEADD(MINUTE,10,d.ThoiGianDat)) END END AS SoGiayConLai
     FROM dbo.DON_HANG_DICH_VU d
     JOIN dbo.CUM_RAP r ON r.MaCumRap = d.MaCumRap
     LEFT JOIN dbo.HOA_DON h ON h.MaHoaDon = d.MaHoaDon
@@ -66,7 +70,15 @@ BEGIN
     )
         SELECT 'PHIEU_KHONG_THUOC_QUAY_DICH_VU' AS MaKetQua;
     ELSE
-        EXEC dv.sp_DocPhieuDichVu @MaDonHang, @MaCumRap;
+    BEGIN
+        DECLARE @NguoiLap INT, @KetQuaHuy VARCHAR(32);
+        SELECT @NguoiLap=MaNhanVien FROM dbo.DON_HANG_DICH_VU WHERE MaDonHang=@MaDonHang;
+        EXEC dv.sp_HuyPhieuDichVu @MaDonHang,@MaCumRap,@NguoiLap,
+            @ChiKhiQuaHan=1,@TraKetQua=0,@MaKetQua=@KetQuaHuy OUTPUT;
+        IF @KetQuaHuy NOT IN ('OK','KHONG_CAN_HUY')
+            SELECT @KetQuaHuy AS MaKetQua;
+        ELSE EXEC dv.sp_DocPhieuDichVu @MaDonHang, @MaCumRap;
+    END;
 END;
 GO
 
@@ -99,6 +111,20 @@ BEGIN
                @NhanVienLap = MaNhanVien, @TongTien = TongTien
         FROM dbo.DON_HANG_DICH_VU WITH (UPDLOCK, HOLDLOCK)
         WHERE MaDonHang = @MaDonHang AND MaCumRap = @MaCumRap;
+
+        -- Đối chiếu hạn sau khi lấy khóa để thanh toán không thắng một phiếu đã quá hạn.
+        IF @TrangThai=N'Chờ thanh toán' AND @NhanVienLap IS NOT NULL AND @MaHoaDon IS NULL
+        BEGIN
+            DECLARE @KetQuaHetHan VARCHAR(32);
+            EXEC dv.sp_HuyPhieuDichVu @MaDonHang,@MaCumRap,@NhanVienLap,
+                @ChiKhiQuaHan=1,@TraKetQua=0,@MaKetQua=@KetQuaHetHan OUTPUT;
+            IF @KetQuaHetHan <> 'KHONG_CAN_HUY'
+            BEGIN
+                IF @TuMoGiaoTac=1 COMMIT TRANSACTION;
+                SELECT CASE WHEN @KetQuaHetHan='OK' THEN 'PHIEU_DA_HET_HAN' ELSE @KetQuaHetHan END AS MaKetQua;
+                RETURN;
+            END;
+        END;
 
         SET @MaKetQua = CASE
             WHEN @TrangThai IS NULL THEN 'KHONG_TIM_THAY_PHIEU'

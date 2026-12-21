@@ -66,6 +66,8 @@ GO
 :r /sql/00_contracts/19_chi_tiet_rap_cong_khai.sql
 :r /sql/quay/00_khoi_tao_quay.sql
 :r /sql/dv/02_phieu_dich_vu.sql
+:r /sql/dv/04_thanh_toan_va_giao_mon.sql
+:r /sql/dv/26_phieu_quay_qua_han.sql
 :r /sql/datve/19_dat_mon_rieng_online.sql
 
 COMMIT TRANSACTION;

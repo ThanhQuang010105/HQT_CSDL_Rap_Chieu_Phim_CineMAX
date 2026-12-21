@@ -53,6 +53,7 @@ builder.Services.AddHostedService<TuPhanCaBackgroundService>();
 builder.Services.AddScoped<DanhMucRepository>();
 builder.Services.AddScoped<PhieuDichVuRepository>();
 builder.Services.AddScoped<PhieuDichVuService>();
+builder.Services.AddHostedService<PhieuQuayQuaHanBackgroundService>();
 builder.Services.AddScoped<DatVeRepository>();
 builder.Services.AddScoped<DatVeService>();
 builder.Services.AddScoped<DichVuKemVeRepository>();

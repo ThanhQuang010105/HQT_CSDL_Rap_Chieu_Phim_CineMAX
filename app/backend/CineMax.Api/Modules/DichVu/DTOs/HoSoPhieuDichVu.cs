@@ -18,6 +18,9 @@ public sealed record HoSoPhieuDichVu(
     DateTime? NgayXuat,
     DateTime? ThoiDiemGiao,
     string? PhuongThuc,
-    IReadOnlyList<DongPhieuDaLap> CacDong);
+    IReadOnlyList<DongPhieuDaLap> CacDong)
+{
+    public int? SoGiayConLai { get; init; }
+}
 
 public sealed record KetQuaHoSoPhieu(string MaKetQua, HoSoPhieuDichVu? Phieu = null);

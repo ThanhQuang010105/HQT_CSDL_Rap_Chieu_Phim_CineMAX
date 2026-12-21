@@ -8,6 +8,7 @@ import Icon from '../../components/Icon';
 import AnhMon from './AnhMon';
 import ChiTietPhieu, { dinhDangTien, MonCanSoan, nut, nutChinh, nutPhu } from './ChiTietPhieu';
 import { chuanHoaDanhMuc, sapHetHang, soLuongCoTheThem, tinhTonConLai } from './danhMuc';
+import HanGiuPhieuQuay from './HanGiuPhieuQuay';
 import ThanhToanTaiQuay, { HoaDonDichVu } from './ThanhToanTaiQuay';
 
 const danhMucRong = { danhMuc: [], mucTheoMa: {}, ton: {}, mucTonToiThieu: {} };
@@ -282,6 +283,15 @@ export default function BanTaiQuay({ user, docBanNhap }) {
     setLanTai(lan => lan + 1);
   }
 
+  const hetHanGiuPhieu = useCallback(() => {
+    if (dangGui.current) return;
+    hopThoaiThanhToan.current?.close();
+    setHoSo(null);
+    setLoiDocPhieu(null);
+    setLanDocPhieu(lan => lan + 1);
+    setLanTai(lan => lan + 1);
+  }, []);
+
   function taiLaiPhieu() {
     setHoSo(null);
     setLoiDocPhieu(null);
@@ -381,7 +391,7 @@ export default function BanTaiQuay({ user, docBanNhap }) {
       hopThoaiThanhToan.current.close();
       setHoSo(hienTai => ({ ...hienTai, phieu: phieuDaThu }));
     } catch (error) {
-      if (!error.status || error.status >= 500 || ['PHIEU_DA_THANH_TOAN', 'PHIEU_KHONG_CHO_THANH_TOAN', 'SO_TIEN_KHONG_KHOP'].includes(error.maKetQua)) {
+      if (!error.status || error.status >= 500 || ['PHIEU_DA_HET_HAN', 'PHIEU_DA_THANH_TOAN', 'PHIEU_KHONG_CHO_THANH_TOAN', 'SO_TIEN_KHONG_KHOP'].includes(error.maKetQua)) {
         hopThoaiThanhToan.current.close();
         taiLaiPhieu();
         setThongBao({ loi: true, status: error.status, text: error.status
@@ -520,6 +530,8 @@ export default function BanTaiQuay({ user, docBanNhap }) {
             )}
           </div>
           <footer className="pos-checkout-footer shrink-0 border-t border-line bg-white px-4 py-3">
+            {trangThai === 'Chờ thanh toán' && Number.isInteger(phieuHienTai.soGiayConLai) &&
+              <HanGiuPhieuQuay key={`${maDonHang}:${phieuHienTai.soGiayConLai}`} soGiay={phieuHienTai.soGiayConLai} onHetHan={hetHanGiuPhieu} />}
             {thieuHang && <p role="status" className="mb-3 text-sm text-danger">Một số món đã hết tồn hoặc ngừng bán. Kiểm tra lại số lượng trong đơn.</p>}
             <div className="pos-order-count flex items-center justify-between gap-3 border-b border-line pb-2 text-sm text-muted">
               <span>Số lượng</span>
