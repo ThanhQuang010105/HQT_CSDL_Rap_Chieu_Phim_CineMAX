@@ -166,7 +166,16 @@ BEGIN
                 WHERE p.MaCumRap=@MaCumRap AND f.TrangThai<>N'Đã hoàn')
             OR EXISTS (SELECT 1 FROM OPENJSON(@HoaDonCho) j JOIN dbo.DAT_VE d ON d.MaHoaDon=TRY_CONVERT(INT,j.value)
                 JOIN dbo.VE v ON v.MaDatVe=d.MaDatVe JOIN dbo.SUAT_CHIEU s ON s.MaSuatChieu=v.MaSuatChieu JOIN dbo.PHONG_CHIEU p ON p.MaPhong=s.MaPhong WHERE p.MaCumRap=@MaCumRap)
-        ) THROW 51206, N'Còn suất chiếu hiện tại/tương lai, phiếu giữ chỗ hoặc hoàn tiền chưa xử lý. Hãy xử lý theo quy trình hiện có trước khi ngừng rạp.', 1;
+            -- Bao gồm đơn độc lập Online/Quầy và món kèm vé, không phụ thuộc suất chiếu.
+            OR EXISTS (SELECT 1 FROM dbo.DON_HANG_DICH_VU d WHERE d.MaCumRap=@MaCumRap
+                AND d.TrangThai IN (N'Chờ thanh toán',N'Đã thanh toán'))
+            OR EXISTS (SELECT 1 FROM dbo.HOAN_GIAO_DICH_TRE f
+                JOIN dbo.DON_HANG_DICH_VU d ON d.MaHoaDon=f.MaHoaDon
+                WHERE d.MaCumRap=@MaCumRap AND f.TrangThai<>N'Đã hoàn')
+            OR EXISTS (SELECT 1 FROM OPENJSON(@HoaDonCho) j
+                JOIN dbo.DON_HANG_DICH_VU d ON d.MaHoaDon=TRY_CONVERT(INT,j.value)
+                WHERE d.MaCumRap=@MaCumRap)
+        ) THROW 51206, N'Còn suất chiếu, phiếu giữ chỗ, đơn bắp nước chưa kết thúc hoặc khoản thu/hoàn tiền chưa xử lý. Hãy xử lý theo quy trình hiện có trước khi ngừng rạp.', 1;
         UPDATE dbo.CUM_RAP SET TrangThai=@TrangThai WHERE MaCumRap=@MaCumRap;
         INSERT dbo.LICH_SU_CUM_RAP(MaCumRap,MaNhanVien,NoiDung) VALUES(@MaCumRap,@MaQuanTri,N'Chuyển trạng thái: '+@TrangThai);
         COMMIT;

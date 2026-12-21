@@ -213,6 +213,21 @@ test('DV2 · Chưa có xác nhận chuyển khoản thì không phát hành hóa
   assert.equal(soDong('HOA_DON'), soHoaDon);
 });
 
+test('DV2 · Phiên nhân viên còn hiệu lực không được tạo đơn mới tại rạp đã ngừng', async () => {
+  const beforeStock = ton(bap, rapB);
+  const beforeOrders = soDong('DON_HANG_DICH_VU', `WHERE MaCumRap=${id(rapB)}`);
+  // Mô phỏng rạp đã ngừng ở dữ liệu cũ; vẫn giữ quyền xử lý đơn tồn đọng.
+  docSql(`UPDATE dbo.CUM_RAP SET TrangThai=N'Tạm ngừng hoạt động' WHERE MaCumRap=${id(rapB)};`);
+  try {
+    const result = await readJson(await lap(nvB, dong(bap, 1)), 409);
+    assert.equal(result.maKetQua, 'RAP_KHONG_HOAT_DONG');
+    assert.equal(ton(bap, rapB), beforeStock);
+    assert.equal(soDong('DON_HANG_DICH_VU', `WHERE MaCumRap=${id(rapB)}`), beforeOrders);
+  } finally {
+    docSql(`UPDATE dbo.CUM_RAP SET TrangThai=N'Đang hoạt động' WHERE MaCumRap=${id(rapB)};`);
+  }
+});
+
 test('DV2 · Hai quầy cùng bán 3 và 4 từ tồn 10, cả hai phiếu thành công và còn 3', async () => {
   const results = await Promise.all([
     lap(nvA1, dong(dongThoiDuHang, 3)),
