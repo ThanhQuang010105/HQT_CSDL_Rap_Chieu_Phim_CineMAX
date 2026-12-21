@@ -1,16 +1,14 @@
-import { fileURLToPath } from 'node:url';
-import { defineConfig, loadEnv } from 'vite';
+import { defineConfig } from 'vite';
+import { configEnv, portNumber } from './config-env.js';
 
-const apiTarget = process.env.CINEMAX_API_TARGET || 'http://127.0.0.1:5090';
-
-export default defineConfig(({ mode }) => {
-  const envDir = fileURLToPath(new URL('.', import.meta.url));
-  const { R2__PublicUrl = '' } = loadEnv(mode, envDir, 'R2__PublicUrl');
-
+export default defineConfig(() => {
+  const env = configEnv();
+  const apiTarget = process.env.CINEMAX_API_TARGET || process.env.CINEMAX_TEST_API || env.CINEMAX_API_TARGET;
   return {
-    define: { 'import.meta.env.R2__PublicUrl': JSON.stringify(R2__PublicUrl) },
+    define: { 'import.meta.env.R2__PublicUrl': JSON.stringify(env.R2__PublicUrl || '') },
     server: {
-      port: 5174,
+      host: env.CINEMAX_DEV_HOST,
+      port: portNumber(env.CINEMAX_DEV_PORT, 'CINEMAX_DEV_PORT'),
       strictPort: true,
       proxy: {
         '/api': apiTarget,

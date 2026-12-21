@@ -6,12 +6,14 @@ node_modules/
 dist/
 .env
 .env.local
+.env.*
+!.env.example
 TestResults/
 test-results/
 playwright-report/
 coverage.lcov
 
-# Dữ liệu runtime của backend (cổng thanh toán giả lập)
+# Dá»¯ liá»‡u runtime cá»§a backend (cá»•ng thanh toÃ¡n giáº£ láº­p)
 app/backend/CineMax.Api/App_Data/
 
 # Python seed tools
