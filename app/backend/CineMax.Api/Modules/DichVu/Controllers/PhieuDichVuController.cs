@@ -106,6 +106,7 @@ namespace CineMax.Api.Modules.DichVu.Controllers
         {
             KetQuaPhieuDichVu.DuLieuKhongHopLe => BadRequest(new { maKetQua, message = "Món hoặc số lượng trong phiếu không hợp lệ." }),
             "KHONG_DU_TON" => Conflict(new { maKetQua, message = "Một hoặc nhiều món không đủ tồn kho." }),
+            "RAP_KHONG_HOAT_DONG" => Conflict(new { maKetQua, message = "Cụm rạp hiện không nhận đơn bắp nước mới." }),
             "KHONG_TIM_THAY_PHIEU" => NotFound(new { maKetQua, message = "Không tìm thấy phiếu tại cụm rạp đang trực." }),
             "PHIEU_KHONG_CHO_THANH_TOAN" => Conflict(new { maKetQua, message = "Chỉ được hủy phiếu còn chờ thanh toán." }),
             "PHIEU_DA_GAN_HOA_DON" => Conflict(new { maKetQua, message = "Phiếu này dùng hóa đơn chung với vé. Hãy xử lý hủy theo đơn vé." }),

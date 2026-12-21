@@ -67,7 +67,7 @@ BEGIN
             COMMIT; SELECT @kq AS MaKetQua, @don AS MaDonHang; RETURN;
         END;
         IF (@MaKhachHang IS NOT NULL AND NOT EXISTS (SELECT 1 FROM dbo.KHACH_HANG WHERE MaKhachHang=@MaKhachHang AND TrangThaiTaiKhoan=N'Hoạt động'))
-           OR NOT EXISTS (SELECT 1 FROM dbo.CUM_RAP WITH (HOLDLOCK) WHERE MaCumRap=@MaCumRap AND TrangThai=N'Đang hoạt động')
+           OR NOT EXISTS (SELECT 1 FROM dbo.CUM_RAP WITH (UPDLOCK,HOLDLOCK) WHERE MaCumRap=@MaCumRap AND TrangThai=N'Đang hoạt động')
            OR EXISTS (SELECT 1 FROM @ChiTiet GROUP BY MaSanPham,MaCombo HAVING SUM(SoLuong)>99)
         BEGIN ROLLBACK; SELECT 'DU_LIEU_KHONG_HOP_LE' AS MaKetQua; RETURN; END;
         IF (SELECT COUNT(*) FROM datve.DON_MON_ONLINE o JOIN dbo.DON_HANG_DICH_VU d ON d.MaDonHang=o.MaDonHang

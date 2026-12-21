@@ -25,6 +25,8 @@ Compose đã tích hợp vào `docker-upgrade.sql` và `docker-init.sql`. Với 
 7. `sql/dv/24_ho_so_quan_ly_quan_tri.sql`
 8. `sql/00_contracts/18_khoi_tao_phong_quan_tri.sql`
 
+Để nâng cấp bản sửa ngừng rạp có đơn dịch vụ, chạy `sql/docker-upgrade.sql`; hoặc áp dụng lại `sql/00_contracts/17_quan_ly_cum_rap.sql`, `sql/dv/02_phieu_dich_vu.sql`, `sql/datve/19_dat_mon_rieng_online.sql` và `sql/rap/14_trang_thai_cum_rap.sql`.
+
 Các script nâng cấp chạy lại được. Backup database theo quy trình triển khai của nhóm trước khi áp dụng. Các fixture kiểm thử cũ đã khai báo rõ trạng thái rạp vận hành và phạm vi quản lý, thay vì phụ thuộc default mới.
 
 ## API
@@ -64,6 +66,10 @@ Phân công dùng `NHAN_VIEN.MaCumRapQuanLy`. Không chuyển một quản lý �
 
 Trước khi ngừng/tạm ngừng hoặc chuyển về chuẩn bị, SP kiểm tra suất hiện tại/tương lai, vé đã xuất cho suất chưa kết thúc, giữ chỗ còn hạn, phiếu chờ hoàn/đổi suất, hoàn tiền chưa xong và giao dịch cổng đang chờ xử lý. Không tự hủy suất/vé hay hoàn tiền. Trigger tập trung chặn mở bán và tạo vé mới tại rạp không hoạt động cho cả Online và Quầy; khóa trên dòng rạp phối hợp với transaction đổi trạng thái.
 
+Kiểm tra này bao gồm tất cả đơn bắp nước tại rạp: Online riêng, Quầy và món kèm vé. Đơn **Chờ thanh toán** (kể cả hết hạn nhưng chưa được hủy/hoàn kho) hoặc **Đã thanh toán** chưa giao chặn ngừng rạp. Cần hủy phiếu chưa thu theo luồng hiện có hoặc giao món đã thanh toán trước; hệ thống không tự đánh dấu giao hay tự hủy đơn của khách. Đơn **Đã giao/Đã hủy** không chặn, trừ khi hóa đơn còn giao dịch cổng đang xử lý hoặc khoản hoàn trễ **Chờ duyệt/Chờ cổng xác nhận**. Khoản **Đã hoàn** không chặn. Chỉ xét đơn và hóa đơn thuộc đúng rạp.
+
+Tạo đơn dịch vụ khóa dòng rạp trong cùng giao tác trước khi giữ hàng, phối hợp với thao tác ngừng rạp. Nếu ngừng rạp hoàn tất trước, không tạo phiếu hoặc trừ kho; quầy nhận HTTP 409 với mã `RAP_KHONG_HOAT_DONG`. Nếu đơn được tạo trước, thao tác ngừng rạp bị chặn. Trigger còn chặn tạo/chuyển đơn bằng lệnh SQL sang rạp không hoạt động. Giao/hủy đơn tồn đọng tại rạp đã ngừng từ trước vẫn dùng luồng hiện có để xử lý, không khóa quyền nhân viên chỉ vì trạng thái rạp.
+
 Tab **Cơ sở vật chất** cho quản trị khởi tạo phòng với tên duy nhất trong rạp, định dạng 2D Standard/3D/IMAX/ScreenX và sơ đồ ghế theo từng vị trí. Có 1–26 hàng A–Z, mỗi hàng 1–40 vị trí. Mặc định tất cả là ghế Thường. Bấm từng ghế, kéo chuột hoặc Shift + bấm để chọn vùng rồi gán Thường/VIP/Đôi; hỗ trợ Tab + Space trên bàn phím. Thay đổi số ghế giữ phân loại các vị trí còn tồn tại; xóa hàng giữ loại ghế các hàng còn lại khi đánh lại tên hàng; ghế đôi vẫn là một vị trí/một vé theo hệ thống hiện có. Phòng và ghế được tạo trong cùng transaction, khóa tạo chống gửi lặp, đồng thời cập nhật phiên bản và lịch sử cụm rạp. Phòng mới ở trạng thái **Bảo trì** để kỹ thuật kiểm tra rồi chuyển sang Sẵn sàng qua chức năng hiện có; không tự mở bán hoặc tạo suất chiếu.
 
 POST `/api/quan-tri/cum-rap/{ma}/phong` nhận `tenPhong`, `loaiPhong`, `hangGhe`, `phienBan` cụm rạp và `khoaTao`, bổ sung `ghe` tùy chọn gồm các vị trí `{hang, cot, loaiGhe}` cần ghi đè loại mặc định của hàng. API kiểm tra vị trí tồn tại, loại hợp lệ và không trùng; request cũ không có `ghe` vẫn dùng loại mặc định của hàng. DELETE `/api/quan-tri/cum-rap/{ma}/phong/{phong}` yêu cầu cả `phienBan` cụm rạp và `phienBanPhong`; chỉ xóa phòng cùng ghế khi chưa có lịch chiếu (kể cả đã hủy), lịch sử chuyển phòng, trạng thái ghế suất chiếu hoặc lịch sử bảo trì. Foreign key và transaction chặn dữ liệu liên quan phát sinh đồng thời. Không xóa phòng nếu rạp đang hoạt động không còn phòng sẵn sàng khác. Thao tác xóa có xác nhận và ghi lịch sử; phòng đã vận hành tiếp tục dùng bảo trì để ngừng sử dụng, giữ nguyên lịch sử.
@@ -89,5 +95,6 @@ Khi tạo rạp xong nhưng tải ảnh lỗi, Drawer giữ mã rạp vừa tạ
 - `app/staff-web/tests/e2e/cinema-rooms.spec.js`: tạo phòng với hàng ghế khác nhau, validation, thử lại, xác nhận xóa, lỗi nghiệp vụ, tổng ghế cập nhật và Drawer mobile Light/Dark.
 - `app/backend/Tests/CineMax.IntegrationTests/CumRap/cinema-rooms.test.mjs`: quyền quản trị, tạo ghế nguyên tử, chống trùng, kiểm tra phiên bản, giữ lịch chiếu/bảo trì và bảo vệ phòng sẵn sàng cuối cùng khi xóa đồng thời.
 - `app/backend/Tests/CineMax.IntegrationTests/CumRap/cinema-management.test.mjs`: API + SQL thật, phân quyền, tạo/thử lại, hai phiên cập nhật, phân công/thu hồi phiên, kích hoạt thiếu điều kiện, ngừng rạp còn suất, guard mở bán/bán vé, ảnh sai nội dung/quá dung lượng.
+- `app/backend/Tests/CineMax.IntegrationTests/CumRap/cinema-suspension-orders.test.mjs`: đơn Online/Quầy chưa kết thúc, khoản hoàn/giao dịch cổng, phạm vi rạp, chặn tạo đơn/giữ kho tại rạp không hoạt động và hai thứ tự tạo đơn đồng thời ngừng rạp bằng hai phiên SQL.
 
 Test data chỉ dùng database kiểm thử. Test tích hợp trong CI dùng Compose hiện có. Kiểm tra local dùng database riêng `CineMaxCinemaPreview`, không chạy migration trên database đang dùng của người dùng.

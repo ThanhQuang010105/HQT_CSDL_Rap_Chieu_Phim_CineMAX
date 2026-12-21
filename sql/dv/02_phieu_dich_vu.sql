@@ -64,6 +64,16 @@ BEGIN
     BEGIN TRY
         IF @TuMoGiaoTac = 1 BEGIN TRANSACTION;
 
+        -- Cùng khóa dòng rạp với sp_DoiTrangThaiCumRap, trước khi giữ hàng.
+        IF NOT EXISTS (SELECT 1 FROM dbo.CUM_RAP WITH (UPDLOCK, HOLDLOCK)
+            WHERE MaCumRap=@MaCumRap AND TrangThai=N'Đang hoạt động')
+        BEGIN
+            SET @MaKetQua = 'RAP_KHONG_HOAT_DONG';
+            IF @TuMoGiaoTac = 1 COMMIT TRANSACTION;
+            SELECT @MaDonHang AS MaDonHang, @MaKetQua AS MaKetQua;
+            RETURN;
+        END;
+
         INSERT @DongBan (MaSanPham, MaCombo, SoLuong, DonGia)
         SELECT d.MaSanPham, d.MaCombo, SUM(CONVERT(BIGINT, d.SoLuong)), COALESCE(p.DonGia, c.GiaCombo)
         FROM @ChiTiet d

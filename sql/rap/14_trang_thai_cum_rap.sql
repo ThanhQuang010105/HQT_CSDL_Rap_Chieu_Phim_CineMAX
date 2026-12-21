@@ -20,3 +20,17 @@ BEGIN
         THROW 51207,N'Cụm rạp hiện không nhận giao dịch bán vé mới.',1;
 END;
 GO
+-- Bảo vệ cả lệnh ghi trực tiếp; không cản giao/hủy các đơn tồn đọng ở rạp đã ngừng.
+CREATE OR ALTER TRIGGER dbo.tr_CumRap_DonDichVu ON dbo.DON_HANG_DICH_VU AFTER INSERT,UPDATE AS
+BEGIN
+    SET NOCOUNT ON;
+    IF NOT EXISTS (SELECT 1 FROM inserted i
+        WHERE NOT EXISTS (SELECT 1 FROM deleted d WHERE d.MaDonHang=i.MaDonHang AND d.MaCumRap=i.MaCumRap))
+        RETURN;
+    IF EXISTS (SELECT 1 FROM inserted i
+        JOIN dbo.CUM_RAP c WITH(UPDLOCK,HOLDLOCK) ON c.MaCumRap=i.MaCumRap
+        WHERE c.TrangThai<>N'Đang hoạt động'
+        AND NOT EXISTS (SELECT 1 FROM deleted d WHERE d.MaDonHang=i.MaDonHang AND d.MaCumRap=i.MaCumRap))
+        THROW 51207,N'Cụm rạp hiện không nhận đơn bắp nước mới.',1;
+END;
+GO
