@@ -81,6 +81,13 @@ namespace CineMax.Api.Core.ThanhToan
             }
         }
 
+        public async Task<KetQuaThanhToanCong?> TimTheoMaGiaoDichAsync(string maGiaoDich, CancellationToken ct)
+        {
+            await _khoa.WaitAsync(ct);
+            try { return (await DocAsync(ct)).Find(g => string.Equals(g.MaGiaoDich, maGiaoDich, StringComparison.Ordinal)); }
+            finally { _khoa.Release(); }
+        }
+
         public async Task<KetQuaThanhToanCong?> TimTheoThamChieuAsync(string maThamChieu, CancellationToken ct)
         {
             await _khoa.WaitAsync(ct);
