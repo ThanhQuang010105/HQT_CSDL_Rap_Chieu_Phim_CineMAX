@@ -1,11 +1,12 @@
 import {
   Armchair, Building2, CalendarDays, CalendarMinus, ChartNoAxesCombined, Clapperboard, CreditCard, DoorOpen,
-  Images, KeyRound, LayoutGrid, PackageCheck, ScanLine, ShoppingBasket,
+  Images, KeyRound, RotateCcw, LayoutGrid, PackageCheck, ScanLine, ShoppingBasket,
   SlidersHorizontal, Tags, Ticket, TicketPercent, UsersRound, Warehouse,
 } from 'lucide-react';
 
 // Route IDs come from the role's existing page list. Only their visual icons live here.
 export const sidebarIcons = {
+  'quan-tri/hoan-thu-tre': RotateCcw,
   'quan-tri/cum-rap': Building2,
   'quan-ly/phim': Clapperboard,
   'quan-ly/lich-chieu': CalendarDays,
