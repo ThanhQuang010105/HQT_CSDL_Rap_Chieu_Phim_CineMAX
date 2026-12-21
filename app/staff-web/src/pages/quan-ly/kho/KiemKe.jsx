@@ -180,6 +180,7 @@ export default function KiemKe({ kho, tenCumRap, onNhapDauKy }) {
             <div className="flex flex-wrap items-start justify-between gap-2">
               <div>
                 <h2 className="text-lg font-bold">Kiểm kê tồn kho</h2>
+                <p className="mt-1 text-sm text-muted">Hoàn tất giao món hoặc hủy đơn chưa thanh toán trước khi kiểm kê sản phẩm liên quan. Nếu có giao dịch trong lúc đếm, hãy tải lại và đếm lại.</p>
                 {coDanhSach && <p role="status" className="mt-0.5 text-sm text-muted">
                   {dangTai ? 'Đang tải danh sách kiểm kê…' : `${so(cacMon.length)} sản phẩm cần kiểm kê`}
                 </p>}

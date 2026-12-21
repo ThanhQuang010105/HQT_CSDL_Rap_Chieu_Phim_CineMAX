@@ -50,6 +50,7 @@ public sealed class KhoController(KhoService service) : ControllerBase
             "OK" => Ok(ketQua),
             "KHONG_CO_QUYEN" => Forbid(),
             "TON_DA_THAY_DOI" => Conflict(new { maKetQua, message = "Tồn kho đã thay đổi. Vui lòng tải lại và đối chiếu số đếm trước khi lưu lại." }),
+            "CON_DON_CHUA_GIAO" => Conflict(new { maKetQua, message = "Có sản phẩm còn trong đơn chưa giao. Hãy hoàn tất giao món hoặc hủy đơn chưa thanh toán, rồi tải lại và đếm lại trước khi kiểm kê." }),
             "THU_LAI" => Conflict(new { maKetQua, message = "Kho đang được cập nhật. Vui lòng thử lưu lại." }),
             "DU_LIEU_KHONG_HOP_LE" => BadRequest(new { maKetQua, message = "Nhập số lượng nguyên từ 0 trở lên, mỗi sản phẩm một dòng, giữ phiên bản đã đọc và ghi chú tối đa 300 ký tự." }),
             _ => Problem("Không lưu được kiểm kê.")

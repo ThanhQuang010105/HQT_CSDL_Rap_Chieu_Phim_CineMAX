@@ -1,10 +1,19 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { before, test } from 'node:test';
+import { execFile } from 'node:child_process';
+import { promisify } from 'node:util';
 import { runSql } from './test-support.mjs';
 
 const fixture = readFileSync(new URL('./stocktake.fixture.sql', import.meta.url), 'utf8');
 const procedure = readFileSync(new URL('../../../../../sql/dv/09_kiem_ke.sql', import.meta.url), 'utf8');
+
+function runParallel(sql) {
+  const module = new URL('./test-support.mjs', import.meta.url).href;
+  return promisify(execFile)(process.execPath, [...process.execArgv.filter(arg => !arg.startsWith('--test')),
+    '--input-type=module', '-e', `import {runSql} from ${JSON.stringify(module)}; process.stdout.write(runSql(${JSON.stringify(sql)}));`],
+  { timeout: 30_000 });
+}
 
 before(() => {
   runSql(procedure);
@@ -16,6 +25,114 @@ function kiemTra(sql, expected) {
     ROLLBACK TRANSACTION;`);
   assert.match(output, expected);
 }
+
+const giuBaPhanBap = `
+  DECLARE @MonGiu dv.ChiTietLapPhieuDichVu;
+  INSERT @MonGiu VALUES (@Bap, NULL, 3);
+  DECLARE @KqDon TABLE (MaDonHang INT, MaKetQua VARCHAR(32));
+  INSERT @KqDon EXEC dv.sp_TaoDonDichVu @Rap, @QuanLy, NULL, @MonGiu;
+  IF NOT EXISTS (SELECT 1 FROM @KqDon WHERE MaKetQua='OK') THROW 51000, N'Không tạo được đơn', 1;
+  DECLARE @Don INT = (SELECT MaDonHang FROM @KqDon);
+  SET @PhienBanBap = (SELECT PhienBan FROM dbo.TON_KHO WHERE MaSanPham=@Bap AND MaCumRap=@Rap);
+`;
+
+test('từ chối cả đợt kiểm kê có hàng đang giữ, hủy đơn chỉ hoàn lại tồn thực ban đầu', () => {
+  kiemTra(`${giuBaPhanBap}
+    INSERT @Dong VALUES (@Bap,10,@PhienBanBap,NULL),(@Nuoc,18,@PhienBanNuoc,NULL);
+    EXEC dv.sp_LuuKiemKe @Rap,@QuanLy,@Dong;
+    IF EXISTS(SELECT 1 FROM dbo.TON_KHO WHERE MaCumRap=@Rap AND
+        ((MaSanPham=@Bap AND SoLuongTon<>7) OR (MaSanPham=@Nuoc AND SoLuongTon<>20)))
+      THROW 51000,N'Đã ghi kiểm kê khi còn hàng giữ',1;
+    IF EXISTS(SELECT 1 FROM dbo.BIEN_DONG_KHO WHERE MaCumRap=@Rap AND LoaiBienDong LIKE N'Kiểm kê%')
+      THROW 51000,N'Đợt từ chối vẫn ghi lịch sử',1;
+    EXEC dv.sp_HuyPhieuDichVu @Don,@Rap,@QuanLy;
+    IF (SELECT SoLuongTon FROM dbo.TON_KHO WHERE MaSanPham=@Bap AND MaCumRap=@Rap)<>10
+      THROW 51000,N'Hủy đơn cộng dư tồn',1;
+    DELETE @Dong;
+    INSERT @Dong SELECT @Bap,10,PhienBan,NULL FROM dbo.TON_KHO WHERE MaSanPham=@Bap AND MaCumRap=@Rap;
+    EXEC dv.sp_LuuKiemKe @Rap,@QuanLy,@Dong;
+  `, /CON_DON_CHUA_GIAO\s+0\s+0[\s\S]*OK\s+1\s+0/);
+});
+
+test('đơn chưa giao không chặn sản phẩm không liên quan', () => {
+  kiemTra(`${giuBaPhanBap}
+    INSERT @Dong VALUES (@Nuoc,18,@PhienBanNuoc,NULL);
+    EXEC dv.sp_LuuKiemKe @Rap,@QuanLy,@Dong;
+    IF (SELECT SoLuongTon FROM dbo.TON_KHO WHERE MaSanPham=@Bap AND MaCumRap=@Rap)<>7
+      THROW 51000,N'Đã sửa hàng giữ của đơn khác',1;
+  `, /OK\s+1\s+1/);
+});
+
+test('đã thu chưa giao vẫn chặn; giao món đổi phiên bản, không trừ tồn và không chấp nhận số đếm cũ', () => {
+  kiemTra(`${giuBaPhanBap}
+    INSERT dbo.HOA_DON(TongTienGoc,TongThanhToan,TrangThai) VALUES(165000,165000,N'Đã thanh toán');
+    DECLARE @Hd INT=SCOPE_IDENTITY();
+    UPDATE dbo.DON_HANG_DICH_VU SET MaHoaDon=@Hd,TrangThai=N'Đã thanh toán' WHERE MaDonHang=@Don;
+    INSERT @Dong VALUES(@Bap,10,@PhienBanBap,NULL);
+    EXEC dv.sp_LuuKiemKe @Rap,@QuanLy,@Dong;
+    EXEC dv.sp_XuLyGiaoMon @Hd,@Rap,1;
+    IF (SELECT SoLuongTon FROM dbo.TON_KHO WHERE MaSanPham=@Bap AND MaCumRap=@Rap)<>7
+      THROW 51000,N'Giao món trừ kho lần hai',1;
+    EXEC dv.sp_LuuKiemKe @Rap,@QuanLy,@Dong;
+    SET @PhienBanBap=(SELECT PhienBan FROM dbo.TON_KHO WHERE MaSanPham=@Bap AND MaCumRap=@Rap);
+    EXEC dv.sp_XuLyGiaoMon @Hd,@Rap,1;
+    IF @PhienBanBap<>(SELECT PhienBan FROM dbo.TON_KHO WHERE MaSanPham=@Bap AND MaCumRap=@Rap)
+      THROW 51000,N'Giao lại đổi phiên bản lần nữa',1;
+    DELETE @Dong;
+    INSERT @Dong VALUES(@Bap,7,@PhienBanBap,NULL);
+    EXEC dv.sp_LuuKiemKe @Rap,@QuanLy,@Dong;
+  `, /CON_DON_CHUA_GIAO\s+0\s+0[\s\S]*TON_DA_THAY_DOI\s+0\s+0[\s\S]*OK\s+1\s+0/);
+});
+
+test('combo đã đổi công thức vẫn chặn đúng sản phẩm thực tế đã giữ', () => {
+  kiemTra(`
+    INSERT dbo.COMBO(TenCombo,GiaCombo) VALUES(N'CI giữ hàng',99000);
+    DECLARE @Combo INT=SCOPE_IDENTITY();
+    INSERT dbo.CHI_TIET_COMBO VALUES(@Combo,@Bap,3);
+    DECLARE @MonGiu dv.ChiTietLapPhieuDichVu;
+    INSERT @MonGiu VALUES(NULL,@Combo,1);
+    DECLARE @Kq TABLE(MaDonHang INT,MaKetQua VARCHAR(32));
+    INSERT @Kq EXEC dv.sp_TaoDonDichVu @Rap,@QuanLy,NULL,@MonGiu;
+    DELETE dbo.CHI_TIET_COMBO WHERE MaCombo=@Combo;
+    INSERT dbo.CHI_TIET_COMBO VALUES(@Combo,@Nuoc,1);
+    INSERT @Dong SELECT @Bap,10,PhienBan,NULL FROM dbo.TON_KHO WHERE MaSanPham=@Bap AND MaCumRap=@Rap;
+    EXEC dv.sp_LuuKiemKe @Rap,@QuanLy,@Dong;
+    DELETE @Dong;
+    INSERT @Dong VALUES(@Nuoc,20,@PhienBanNuoc,NULL);
+    EXEC dv.sp_LuuKiemKe @Rap,@QuanLy,@Dong;
+  `, /CON_DON_CHUA_GIAO\s+0\s+0[\s\S]*OK\s+1\s+0/);
+});
+
+test('lập đơn đồng thời phải chờ kiểm kê commit rồi trừ từ tồn vừa chốt', async () => {
+  const ownFixture = fixture.replaceAll('ci.stocktake.manager', 'ci.stocktake.concurrent')
+    .replaceAll('099999991001', '099999991004');
+  const [rap, quanLy, bap] = runSql(`${ownFixture}
+    COMMIT; SELECT CONCAT(@Rap,'|',@QuanLy,'|',@Bap);`).split('|').map(Number);
+  assert.ok([rap, quanLy, bap].every(id => Number.isInteger(id) && id > 0));
+  const marker = `ci-stocktake-${rap}`;
+  const counting = runParallel(`SET NOCOUNT ON; BEGIN TRAN;
+    DECLARE @Dong dv.DongKiemKe;
+    INSERT @Dong SELECT ${bap},12,PhienBan,NULL FROM dbo.TON_KHO WHERE MaCumRap=${rap} AND MaSanPham=${bap};
+    EXEC dv.sp_LuuKiemKe ${rap},${quanLy},@Dong;
+    DECLARE @Lock INT;
+    EXEC @Lock=sys.sp_getapplock @Resource='${marker}',@LockMode='Exclusive',@LockOwner='Transaction';
+    WAITFOR DELAY '00:00:08'; COMMIT;`);
+  // Đăng ký handler ngay, kể cả khi câu kiểm tra phía dưới thất bại.
+  counting.catch(() => {});
+  let holding = false;
+  for (let attempt = 0; attempt < 8 && !holding; attempt++) {
+    holding = runSql(`SET NOCOUNT ON; SELECT APPLOCK_TEST('public','${marker}','Exclusive','Session');`).trim() === '0';
+    if (!holding) await new Promise(resolve => setTimeout(resolve, 100));
+  }
+  assert.ok(holding, 'Kiểm kê phải giữ giao tác mở trước khi thử lập đơn');
+  const sale = runParallel(`SET NOCOUNT ON; DECLARE @Mon dv.ChiTietLapPhieuDichVu;
+    INSERT @Mon VALUES(${bap},NULL,3);
+    EXEC dv.sp_TaoDonDichVu ${rap},${quanLy},NULL,@Mon;`);
+  const [counted, sold] = await Promise.all([counting, sale]);
+  assert.match(counted.stdout, /OK\s+1\s+1/);
+  assert.match(sold.stdout, /OK/);
+  assert.equal(runSql(`SET NOCOUNT ON; SELECT SoLuongTon FROM dbo.TON_KHO WHERE MaSanPham=${bap} AND MaCumRap=${rap};`).trim(), '9');
+});
 
 test('kiểm kê tăng và giảm ghi chênh lệch, người thực hiện, ghi chú, giữ nguyên ngưỡng và rạp khác', () => {
   kiemTra(`

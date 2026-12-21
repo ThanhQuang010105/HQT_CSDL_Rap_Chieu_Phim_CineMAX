@@ -12,6 +12,38 @@ let maQuanLy;
 let bap;
 let nuoc;
 
+test('API trả 409 khi sản phẩm đang giữ cho đơn chưa giao và không ghi kiểm kê', async () => {
+  const fixture = readFileSync(new URL('./stocktake.fixture.sql', import.meta.url), 'utf8')
+    .replaceAll('ci.stocktake.manager', 'ci.stocktake.pending')
+    .replaceAll('099999991001', '099999991003')
+    .replace("'TEST_HASH'", "(SELECT MatKhauMaHoa FROM dbo.NHAN_VIEN WHERE TenDangNhap = 'ql.nam01')");
+  const [rap, maQuanLy, bap] = runSql(`${fixture}
+    COMMIT TRANSACTION; SELECT CONCAT(@Rap,'|',@QuanLy,'|',@Bap);`).split('|').map(Number);
+  const session = await login('ci.stocktake.pending', 'QuanLy');
+  const doc = async () => readJson(await request(endpoint, session), 200);
+  const luu = cacDong => request(endpoint, { ...session, body: { cacDong } });
+  runSql(`SET NOCOUNT ON; UPDATE dbo.SAN_PHAM SET TrangThai=N'Đang bán' WHERE MaSanPham=${bap};
+    UPDATE dbo.TON_KHO SET SoLuongTon=10 WHERE MaSanPham=${bap} AND MaCumRap=${rap};`);
+  const id = Number(runSql(`SET NOCOUNT ON;
+    DECLARE @Mon dv.ChiTietLapPhieuDichVu; INSERT @Mon VALUES(${bap},NULL,3);
+    DECLARE @Kq TABLE(MaDonHang INT,MaKetQua VARCHAR(32));
+    INSERT @Kq EXEC dv.sp_TaoDonDichVu ${rap},${maQuanLy},NULL,@Mon;
+    IF NOT EXISTS(SELECT 1 FROM @Kq WHERE MaKetQua='OK') THROW 51000,N'Không tạo được đơn test',1;
+    SELECT MaDonHang FROM @Kq;`));
+  assert.ok(Number.isInteger(id) && id > 0);
+  try {
+    const mon = (await doc()).find(row => row.maSanPham === bap);
+    assert.equal(mon.soLuongTon, 7);
+    const rejected = await readJson(await luu([dong(mon, 10)]), 409);
+    assert.equal(rejected.maKetQua, 'CON_DON_CHUA_GIAO');
+    assert.match(rejected.message, /đếm lại/);
+    assert.equal((await doc()).find(row => row.maSanPham === bap).soLuongTon, 7);
+  } finally {
+    runSql(`EXEC dv.sp_HuyPhieuDichVu ${id},${rap},${maQuanLy};`);
+  }
+  assert.equal((await doc()).find(row => row.maSanPham === bap).soLuongTon, 10);
+});
+
 before(async () => {
   runSql(readFileSync(new URL('../../../../../sql/dv/09_kiem_ke.sql', import.meta.url), 'utf8'));
   const fixture = readFileSync(new URL('./stocktake.fixture.sql', import.meta.url), 'utf8')
