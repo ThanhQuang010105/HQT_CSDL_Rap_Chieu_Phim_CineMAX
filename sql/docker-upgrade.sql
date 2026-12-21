@@ -73,5 +73,8 @@ GO
 
 :r /sql/quay/10_hoan_giao_dich_tre.sql
 
+:r /sql/datve/20_email_ve_dien_tu.sql
+:r /sql/datve/21_email_don_mon_online.sql
+
 COMMIT TRANSACTION;
 GO

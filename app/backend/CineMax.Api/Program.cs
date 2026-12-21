@@ -29,6 +29,9 @@ var builder = WebApplication.CreateBuilder(args);
 
 if (builder.Configuration["DataProtection:KeyPath"] is { Length: > 0 } keyPath)
     builder.Services.AddDataProtection().PersistKeysToFileSystem(new DirectoryInfo(keyPath));
+builder.Services.AddSingleton(ResendTicketOptions.Load(builder.Configuration, builder.Environment.ContentRootPath));
+builder.Services.AddHttpClient<ResendTicketEmail>(client => client.Timeout = TimeSpan.FromSeconds(20));
+builder.Services.AddHostedService<TicketEmailBackgroundService>();
 builder.Services.AddControllers();
 builder.Services.AddScoped<CineMax.Api.Modules.CumRap.CumRapRepository>();
 builder.Services.AddSignalR();
