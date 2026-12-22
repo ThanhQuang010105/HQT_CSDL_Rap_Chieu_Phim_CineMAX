@@ -1,139 +1,81 @@
 # Kiến trúc CineMax
 
-CẤU TRÚC MÃ NGUỒN CINEMAX ĐỀ XUẤT 
+[README và sơ đồ tổng thể](../README.md) · [Cài đặt](cai-dat.md) · [Cơ sở dữ liệu](co-so-du-lieu.md) · [API](api.md)
 
-CineMax gồm hai frontend React và một backend ASP.NET Core dùng chung. Web khách hàng phục vụ tra cứu phim, đặt vé và hủy vé. Web nhân viên phục vụ bán vé tại quầy, thanh toán, dịch vụ, quản lý, kỹ thuật và demo tranh chấp.
-Backend dùng một project CineMax.Api, chia mã nguồn thành các thư mục theo nghiệp vụ. Cả hai web gọi cùng API và dùng chung SQL Server. Mọi thao tác đọc, ghi dữ liệu từ C# đều đi qua stored procedure bằng ADO.NET.
+## Từ trình duyệt đến SQL Server
 
-================================================================================
-1. CẤU TRÚC THƯ MỤC
-================================================================================
+Hai web gọi chung một ASP.NET Core API. Khách dùng [customer-web](../app/customer-web/src) với React Router. Nhân viên dùng [staff-web](../app/staff-web/src) với điều hướng bằng hash và menu theo vai trò. API kiểm tra cookie, quyền và phạm vi nghiệp vụ trước khi xử lý yêu cầu.
 
+| Thành phần | Vị trí trong mã nguồn | Trách nhiệm |
+|---|---|---|
+| Máy chủ web demo | [Nginx](../docker/web.conf) | Phục vụ hai bản build, trả `index.html` cho đường dẫn SPA, chuyển tiếp API, hub và ảnh tải lên |
+| Điểm khởi động API | [Program.cs](../app/backend/CineMax.Api/Program.cs) | Đăng ký dịch vụ, xác thực, tác vụ nền, Swagger trong Development, SignalR tại `/hubs/demo` |
+| Nghiệp vụ | [Modules](../app/backend/CineMax.Api/Modules) | Controller nhận yêu cầu, service xử lý quy tắc, repository truy cập dữ liệu |
+| Truy cập CSDL | [Core/Database](../app/backend/CineMax.Api/Core/Database) và [sql](../sql) | ADO.NET, thủ tục lưu trữ và truy vấn tham số hóa |
+| Thanh toán | [Core/ThanhToan](../app/backend/CineMax.Api/Core/ThanhToan) | Cổng giả lập lưu giao dịch theo mã tham chiếu và hỗ trợ đối soát |
 
-~~~text
-CineMax/
-├── app/
-│   ├── customer-web/                    # React + Tailwind cho khách hàng
-│   │   ├── package.json
-│   │   └── src/
-│   │       ├── pages/                   # Lịch chiếu, đặt vé, vé của tôi
-│   │       ├── components/              # Sơ đồ ghế, danh sách món, tóm tắt đơn
-│   │       └── api/                     # Các hàm gọi backend
-│   │
-│   ├── staff-web/                       # React + Tailwind cho nhân viên
-│   │   ├── package.json
-│   │   └── src/
-│   │       ├── pages/
-│   │       │   ├── quay/                # Lập phiếu, thu tiền, in vé, hủy vé
-│   │       │   ├── dich-vu/             # Lập đơn dịch vụ và giao món
-│   │       │   ├── quan-ly/             # Lịch chiếu, kho, nhân sự, doanh thu
-│   │       │   ├── ky-thuat/            # Bảo trì phòng và ghế
-│   │       │   ├── quan-tri/            # Tài khoản và tham số hệ thống
-│   │       │   └── demo/                # Màn hình giao tác T1/T2
-│   │       ├── components/
-│   │       └── api/
-│   │
-│   ├── backend/
-│   │   ├── CineMax.sln
-│   │   ├── CineMax.Api/
-│   │   │   ├── CineMax.Api.csproj
-│   │   │   ├── Program.cs
-│   │   │   ├── appsettings.json
-│   │   │   ├── Core/
-│   │   │   │   └── Database/
-│   │   │   │       └── SqlConnectionFactory.cs
-│   │   │   ├── Hubs/
-│   │   │   │   └── DemoHub.cs
-│   │   │   └── Modules/
-│   │   │       ├── TaiKhoan/
-│   │   │       ├── Rap/
-│   │   │       ├── DatVe/
-│   │   │       ├── Quay/
-│   │   │       ├── NhanSu/
-│   │   │       ├── BaoCao/
-│   │   │       └── DichVu/              # Ví dụ cấu trúc của một module
-│   │   │           ├── Controllers/
-│   │   │           │   └── PhieuDichVuController.cs
-│   │   │           ├── Services/
-│   │   │           │   └── PhieuDichVuService.cs
-│   │   │           ├── Repositories/
-│   │   │           │   └── PhieuDichVuRepository.cs
-│   │   │           └── DTOs/
-│   │   │               └── LapPhieuRequest.cs
-│   │   └── Tests/
-│   │       └── CineMax.IntegrationTests/
-│   │           └── DichVu/
-│   │               └── HuyPhieuTests.cs
-│   │
-│   └── _legacy-winforms/                # Mã WinForms cũ để tham khảo
-│
-├── sql/
-│   ├── 00_contracts/                    # Script khởi tạo và quy ước SQL chung
-│   ├── rap/
-│   ├── datve/
-│   ├── quay/
-│   └── dv/
-├── docs/                               # Use case, ERD, báo cáo, biên bản họp
-├── demo/                               # Video và ảnh demo
-└── README.md
+## Ranh giới nghiệp vụ
 
-~~~
+- **TaiKhoan** quản lý phiên, hồ sơ và quyền. **CumRap**, **Phim** và **TepAnh** quản lý danh mục dùng chung, ảnh và trạng thái công bố.
+- **Rap** sở hữu phòng, ghế, lịch và trạng thái từng ghế theo suất. **DatVe** và **Quay** cùng dùng các thủ tục giữ, bán và trả ghế.
+- **DatVe** xử lý phiếu online, khách vãng lai, đơn món riêng và gửi thư. **Quay** ghi nhận tiền, hóa đơn, ưu đãi và hoàn tiền.
+- **DichVu** tách combo thành sản phẩm, quản lý tồn từng rạp và giao món. **NhanSu** quản lý phân ca, chấm công và lương. **BaoCao** tổng hợp doanh thu.
 
-* Lưu ý: Hai thư mục demo/ dùng cho hai mục đích khác nhau:
-  - staff-web/src/pages/demo/ chứa mã giao diện chạy kịch bản T1/T2.
-  - Thư mục demo/ ở gốc repo chứa video và ảnh dùng khi trình bày.
+## Đặt vé kèm món và giao tại rạp
 
-================================================================================
-2. TRÁCH NHIỆM CỦA TỪNG MODULE BACKEND
-================================================================================
+```mermaid
+sequenceDiagram
+    actor K as Khách
+    participant A as API
+    participant D as CineMaxDB
+    participant G as Cổng giả lập
+    actor N as Nhân viên dịch vụ
+    K->>A: Chọn suất và ghế
+    A->>D: Tạo phiếu và giữ ghế
+    D-->>A: Mã phiếu và hạn giữ
+    A-->>K: Thông tin phiếu
+    K->>A: Xác nhận món
+    A->>D: Kiểm tra tồn và ghi đơn kèm vé
+    K->>A: Xác nhận phương thức thanh toán
+    A->>D: Đọc số tiền phải thu
+    A->>G: Thu theo mã tham chiếu
+    G-->>A: Kết quả giao dịch
+    alt Thu thành công và phiếu hợp lệ
+        A->>D: Chốt vé, hóa đơn và đơn món
+        A-->>K: Vé và mã hóa đơn
+        N->>A: Tra hóa đơn và xác nhận giao
+        A->>D: Ghi thời điểm giao món
+    else Cổng đã thu sau khi phiếu bị hủy hoặc hết hạn
+        A->>D: Tiếp nhận khoản thu trễ để duyệt hoàn
+        A-->>K: Thông tin tra cứu hoàn tiền
+    end
+```
 
-- TaiKhoan: Đăng nhập, quản trị tài khoản, phân quyền và quản lý tham số chung như thời gian giữ ghế, hạn mức vé mỗi ngày.
-- Rap:      Quản lý rạp, phòng, ghế, phim, lịch chiếu, bảng giá và bảo trì. Sở hữu trạng thái ghế theo suất và các SP giữ ghế, bán ghế, trả ghế để cả kênh online và tại quầy cùng sử dụng.
-- DatVe:    Quản lý phiếu đặt, vé, hạn thanh toán và giới hạn số vé theo tài khoản. Khi khách đặt online, module kiểm tra điều kiện đặt vé và sử dụng các SP ghế của Rap. Khi phiếu hết hạn, xử lý các vé thuộc phiếu và trả đúng ghế phiếu đang giữ.
-- Quay:     Lập phiếu tại quầy, đọc và chốt giá vé, áp dụng ưu đãi theo nghiệp vụ nhóm đã thống nhất, thu tiền mặt/QR, xuất hóa đơn, in vé và xử lý hoàn tiền. Khi thanh toán tại quầy, dùng SP bán ghế của Rap để chuyển ghế đã giữ sang Đã bán.
-- DichVu:   Quản lý món lẻ, combo, đơn dịch vụ, giao hàng và tồn kho theo cụm rạp. Khi lập đơn, quy đổi combo thành từng sản phẩm, kiểm tra tồn, trừ kho và ghi biến động. Khi giao hàng, lưu ThoiDiemGiao. Theo dõi doanh số dịch vụ để tổng hợp hoa hồng.
-- NhanSu:   Quản lý hồ sơ nhân viên, phân ca và duyệt đơn nghỉ phép.
-- BaoCao:   Tổng hợp doanh thu vé và dịch vụ theo kỳ, cụm rạp và xuất báo cáo cho quản lý.
+**Mã phiếu** dùng cho thao tác đặt và tra vé. **Mã hóa đơn** liên kết khoản thanh toán với đơn dịch vụ để nhân viên giao món. Khách mua món riêng đi qua [luồng đơn online](dat-mon-rieng-online.md) và bỏ qua bước giữ ghế.
 
-* Quy ước schema: Bảy module C# vẫn dùng bốn schema SQL là rap, datve, quay, dv. Ví dụ màn hình quản lý nhân sự nằm trong module NhanSu, còn stored procedure quản lý nhân sự có thể nằm trong schema dv theo phân công của TV4.
+API đọc số tiền từ SQL Server. Cổng giữ kết quả theo mã tham chiếu để xử lý lại khi mất phản hồi. Sau khi giao dịch thành công, trigger có thể đưa thư vào hàng đợi. Tác vụ nền gửi thư sau đó, đồng thời hệ thống có các tác vụ riêng để dọn phiếu quá hạn và đối soát. Xem [hợp đồng thanh toán](hop-dong-thanh-toan-cong.md) và [gửi email](gui-ve-resend.md).
 
-================================================================================
-3. CÁCH ĐỌC VÀ VIẾT MỘT CHỨC NĂNG
-================================================================================
+## Ảnh, thư và dữ liệu bền vững
 
-Ví dụ: Khi thu ngân bấm Hủy phiếu cho một đơn dịch vụ độc lập chưa thanh toán:
-1. Frontend gửi mã phiếu đến POST /api/dich-vu/phieu/{id}/huy.
-2. Controller nhận yêu cầu và lấy danh tính thu ngân từ phiên đăng nhập.
-3. Service kiểm tra quyền xử lý tại cụm rạp. Repository dùng ADO.NET gọi stored procedure và truyền tham số mã phiếu, mã rạp, mã nhân viên.
-4. Stored procedure kiểm tra lại trạng thái ngay trong giao tác. Nếu đơn còn chờ thanh toán, thủ tục hủy đơn và hóa đơn, hoàn đúng lượng từng sản phẩm đã trừ, kể cả thành phần combo, rồi ghi biến động hoàn kho. Các thay đổi cùng thành công hoặc cùng được hoàn tác.
-5. Backend trả kết quả cho web. Nếu thu ngân bấm hủy lần hai, số tồn giữ nguyên. Nếu giao tác thanh toán đã thành công trước đó, yêu cầu hủy phiếu chờ bị từ chối.
+| Dữ liệu | [Docker demo](../compose.demo.yaml) | [Compose phát triển](../compose.yaml) |
+|---|---|---|
+| Ảnh danh mục mẫu | Nginx đọc `/media/seed/` từ image web | Có thể nhập danh mục và đưa ảnh lên [R2](../scripts/seed/README.md) |
+| Ảnh tải lên | API ghi vào `/app/App_Data/uploads` trong volume `app-data` và phục vụ qua `/media` | [KhoAnhR2](../app/backend/CineMax.Api/Modules/TepAnh/Storage/KhoAnhR2.cs) dùng bucket R2 đã cấu hình |
+| Email | Mailpit nhận OTP, vé và đơn món | SMTP cho OTP, Resend tùy chọn cho vé và đơn món |
+| SQL và trạng thái cổng | `sql-data`, `credentials` và `app-data` | `sql-data` và `cong-thanh-toan-data` |
 
-Cùng nguyên tắc này, khi thu ngân xác nhận thanh toán vé tại quầy, SP thanh toán của Quay điều khiển một giao tác cho các bước ghi thanh toán, cập nhật hóa đơn và phiếu, chuyển ghế sang Đã bán và xuất vé. Các SP nghiệp vụ được gọi bên trong cùng tham gia giao tác đó. Nhờ vậy, khi bước bán ghế thất bại, hóa đơn cũng không bị ghi thành Đã thanh toán.
+Lưu ảnh cục bộ chỉ bật khi đặt `R2__LocalDirectory`. Bản demo chủ động đặt biến này để chạy độc lập. Khi thiếu cấu hình hoặc gặp lỗi R2, ứng dụng không tự chuyển sang ghi ảnh trên máy.
 
-================================================================================
-4. GẮN CẤU TRÚC VỚI CÁC KỊCH BẢN TRANH CHẤP
-================================================================================
+## Các tình huống tranh chấp của đồ án
 
-1. Dirty Read (Rap – TV1):
-   Giao tác bán vé đổi ghế sang Đã bán nhưng chưa commit. Giao tác thống kê của quản lý đọc bằng READ UNCOMMITTED nên thấy ghế đã bán, sau đó giao tác bán rollback vì suất chiếu đã hủy.
+Khi phân tích, dùng hai kết nối SQL độc lập trên CSDL thử nghiệm. Theo dõi thời điểm đọc, ghi, chờ khóa và kết quả sau commit hoặc rollback.
 
-2. Phantom Read (DatVe – TV2):
-   Hai thiết bị dùng cùng tài khoản để đặt thêm vé khi gần chạm hạn mức 6 vé/ngày.
+| Hiện tượng | Tình huống cần kiểm tra |
+|---|---|
+| Dirty read | Thống kê đọc trạng thái ghế đã bán khi giao tác bán chưa commit rồi rollback |
+| Phantom read | Hai thiết bị cùng đặt thêm vé khi tài khoản sắp chạm hạn mức ngày |
+| Unrepeatable read | Thu ngân đọc tỷ lệ ưu đãi hai lần trong lúc quản lý thay đổi tỷ lệ |
+| Deadlock | Xác nhận thu tiền và dọn phiếu hết hạn khóa phiếu và hóa đơn theo thứ tự ngược nhau |
+| Lost update | Hai nhân viên cùng bán sản phẩm từ một số tồn ban đầu |
 
-3. Unrepeatable Read (Quay – TV3):
-   Giao tác lập phiếu tại quầy đọc tỷ lệ giảm của loại thẻ ưu đãi (LOAI_THE.TyLeGiam) hai lần. Giữa hai lần đọc, quản lý cập nhật tỷ lệ giảm của cùng loại thẻ và commit.
-
-4. Deadlock (Quay phối hợp DatVe – TV3):
-   Thu ngân xác nhận thanh toán đúng lúc hệ thống xử lý phiếu hết hạn. Bản lỗi khóa hóa đơn và phiếu theo thứ tự ngược nhau.
-
-5. Lost Update #2 (DichVu – TV4):
-   Hai nhân viên cùng bán một sản phẩm tại cùng cụm rạp và cùng đọc số tồn ban đầu.
-
-* Lưu ý khi demo:
-  - Màn hình demo đặt trong staff-web. Backend dùng DemoHub để gửi diễn biến của từng giao tác qua SignalR.
-  - Mỗi lần chạy một kịch bản, T1 và T2 cần dùng hai kết nối SQL độc lập để nhóm quan sát được bước đọc, ghi, chờ khóa và kết quả cuối.
-
-* Cập nhật repo hiện tại:
-  - Đường dẫn backend trong README: dotnet run --project app/backend/CineMax.Api
-  - Bổ sung cách chạy hai frontend.
-  - Đổi đường dẫn trong quy ước duyệt PR từ app/CineMax.Api/Core sang app/backend/CineMax.Api/Core.
+Đây là các bài toán kiểm thử đồng thời. Hub demo và giao diện mô phỏng T1/T2 còn ở mức khung. Xem [kiểm thử API và SQL](kiem-thu.md) để chạy các bài kiểm thử đã có.
