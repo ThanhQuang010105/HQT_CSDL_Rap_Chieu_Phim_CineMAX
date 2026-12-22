@@ -1,0 +1,7 @@
+**/bin/
+**/obj/
+**/.vs/
+**/*.user
+**/.env*
+# Dữ liệu runtime (giao dịch của cổng thanh toán giả lập): không chép vào image
+**/App_Data/

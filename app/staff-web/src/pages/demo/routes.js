@@ -1,7 +1,7 @@
 export default [
   {
-    "id": "demo/lost-update-1",
-    "title": "Lost Update #1"
+    "id": "demo/dirty-read",
+    "title": "Dirty Read"
   },
   {
     "id": "demo/phantom-read",

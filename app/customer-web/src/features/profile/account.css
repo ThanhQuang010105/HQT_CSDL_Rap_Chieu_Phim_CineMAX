@@ -1,0 +1,44 @@
+.account-page { max-width: 680px; margin-inline: auto; }
+.ho-so-khach fieldset, .otp-group, .hoan-tre, .mon-rieng, .held-list { display: grid; gap: 16px; min-width: 0; }
+.ho-so-khach fieldset { border: 0; margin: 0; padding: 0; }
+.otp-group { grid-template-columns: auto minmax(0, 1fr); align-items: end; }
+.ho-so-khach [role=status]:not(:empty) { margin-block: 14px; }
+.hoan-tre, .held-list { margin-block: 24px; }
+.hoan-tre article, .held-ticket { padding: 18px; border-radius: 14px; border: 1px solid #8886; overflow-wrap: anywhere; }
+.held-ticket p, .hoan-tre article p { margin-block: 8px; }
+.held-ticket .dialog-actions, .account-page .dialog-actions { flex-wrap: wrap; }
+.mon-rieng > button { justify-self: start; }
+.mon-rieng button:disabled { cursor: not-allowed; opacity: .55; }
+@media (max-width: 550px) {
+  .otp-group { grid-template-columns: minmax(0, 1fr); }
+}
+
+.account-page.customer-profile-page { max-width: none; margin: 0; padding-block: 12px 32px; }
+.customer-profile-page > h1 { margin: 0 0 12px; font-size: clamp(30px, 3vw, 42px); }
+.profile-description { margin-bottom: 28px; color: var(--text-muted); font: 400 15px/1.6 var(--font-body); }
+.customer-profile-page .ho-so-khach { padding: var(--booking-panel-padding); background: var(--bg-card); border: 0; border-radius: var(--booking-panel-radius); }
+.profile-form-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 20px; margin-bottom: 24px; }
+.profile-form-heading h2 { margin: 0 0 6px; font: 400 18px/1.5 var(--font-body); }
+.profile-form-heading p { color: var(--text-muted); font: 400 14px/1.6 var(--font-body); }
+.profile-username { min-width: 0; text-align: right; }
+.profile-username > span { display: block; margin-bottom: 4px; color: var(--text-muted); font: 400 12px/1.5 var(--font-body); }
+.profile-username strong { color: var(--text-body); font: 400 14px/1.5 var(--font-body); overflow-wrap: anywhere; }
+.customer-profile-page .profile-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
+.profile-fields .profile-wide,.profile-fields .otp-group { grid-column: 1 / -1; }
+.customer-profile-page .profile-fields .field { margin: 0; gap: 8px; color: var(--text-body); font: 400 14px/1.5 var(--font-body); }
+.customer-profile-page .profile-fields input { min-height: 48px; padding: 12px 14px; border-radius: 4px; border-color: var(--line); background: var(--white); color: var(--bg); font: 400 15px/1.5 var(--font-body); color-scheme: light; }
+.customer-profile-page .ho-so-khach > small { display: block; padding: 12px 14px; margin-top: 20px; background: var(--bg-surface); border-radius: 5px; color: var(--text-muted); font: 400 13px/1.6 var(--font-body); }
+.customer-profile-page .ho-so-khach > [role=status] { font: 400 14px/1.6 var(--font-body); color: var(--text-body); overflow-wrap: anywhere; }
+.customer-profile-page .ho-so-khach > [role=status]:empty { display: none; }
+.customer-profile-page .dialog-actions { gap: 12px; margin-top: 24px; }
+.customer-profile-page .dialog-actions .btn-action,.customer-profile-page .otp-group .btn-action { min-height: 44px; padding-inline: 20px; font: 400 14px/1.5 var(--font-body); }
+.customer-profile-page .dialog-actions .cinema-cta { transition: background-size var(--cta-duration) ease-in-out, color var(--cta-duration) ease-in-out; }
+.customer-profile-page .dialog-actions .btn-primary { --cta-background: var(--brand-yellow); background-color: var(--brand-yellow); color: #191a26; }
+.customer-profile-page .dialog-actions .profile-secondary { --cta-background: #43345f; --cta-gradient: linear-gradient(to right, #7544a5, #4962ad); background-color: #43345f; color: var(--text); }
+.customer-profile-page .otp-group { padding: 16px; border-radius: 5px; background: var(--bg-surface); }
+@media(max-width:600px) {
+  .profile-form-heading { flex-direction: column; gap: 14px; }
+  .profile-username { text-align: left; }
+  .customer-profile-page .profile-fields { grid-template-columns: 1fr; gap: 18px; }
+  .customer-profile-page .dialog-actions .btn-action { flex: 1 1 140px; }
+}

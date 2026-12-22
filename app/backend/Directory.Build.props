@@ -1,0 +1,6 @@
+<Project>
+  <PropertyGroup>
+    <AnalysisLevel>8.0-recommended</AnalysisLevel>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+  </PropertyGroup>
+</Project>

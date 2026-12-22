@@ -1,0 +1,176 @@
+[
+  {
+    "SourceId": "2223685",
+    "SourceGroupId": "632",
+    "NhomNguon": "COMBO BẮP NƯỚC",
+    "Ten": "Combo Nhà Gấu (kèm Snack Thái)",
+    "GiaBan": 274000,
+    "MoTa": "1 Bánh Que Snack Thái + 4 Coke 22oz + 2 Bắp 2 Ngăn 64OZ Phô Mai + Caramel",
+    "ImageUrl": "https://api-website.cinestar.com.vn/media/.thumbswysiwyg/pictures/HINHQRORDER/Combo_Nh_G_u_k_m_Snack_Th_i_.jpg?rand=1785204020",
+    "ThuTu": 11,
+    "Loai": "combo"
+  },
+  {
+    "SourceId": "2223683",
+    "SourceGroupId": "632",
+    "NhomNguon": "COMBO BẮP NƯỚC",
+    "Ten": "Combo Gấu (kèm Snack Thái)",
+    "GiaBan": 134000,
+    "MoTa": "1 Bánh Que Snack Thái + 1 Coke 32oz + 1 Bắp 2 Ngăn 64OZ Phô Mai + Caramel",
+    "ImageUrl": "https://api-website.cinestar.com.vn/media/.thumbswysiwyg/pictures/HINHQRORDER/Combo_G_u_k_m_Snack_Th_i_.jpg?rand=1788947004",
+    "ThuTu": 7,
+    "Loai": "combo"
+  },
+  {
+    "SourceId": "2223684",
+    "SourceGroupId": "632",
+    "NhomNguon": "COMBO BẮP NƯỚC",
+    "Ten": "Combo Có Gấu (kèm Snack Thái)",
+    "GiaBan": 144000,
+    "MoTa": "1 Bánh Que Snack Thái + 2 Coke 32oz + 1 Bắp 2 Ngăn 64OZ Phô Mai + Caramel",
+    "ImageUrl": "https://api-website.cinestar.com.vn/media/.thumbswysiwyg/pictures/HINHQRORDER/Combo_C_G_u_k_m_Snack_Th_i_.jpg?rand=1785204020",
+    "ThuTu": 9,
+    "Loai": "combo"
+  },
+  {
+    "SourceId": "2223422",
+    "SourceGroupId": "614",
+    "NhomNguon": "Nước ngọt CNS08",
+    "Ten": "Sprite 32oz",
+    "GiaBan": 37000,
+    "MoTa": "",
+    "ImageUrl": "https://api-website.cinestar.com.vn/media/.thumbswysiwyg/pictures/HinhQuayconnew/sprite.png?rand=1719572953",
+    "ThuTu": 6,
+    "Loai": "product"
+  },
+  {
+    "SourceId": "2223425",
+    "SourceGroupId": "614",
+    "NhomNguon": "Nước ngọt CNS08",
+    "Ten": "Coke Zero 32oz",
+    "GiaBan": 37000,
+    "MoTa": "",
+    "ImageUrl": "https://api-website.cinestar.com.vn/media/.thumbswysiwyg/pictures/HinhQuayconnew/COKE-ZERO.png?rand=1719573157",
+    "ThuTu": 1,
+    "Loai": "product"
+  },
+  {
+    "SourceId": "2223423",
+    "SourceGroupId": "614",
+    "NhomNguon": "Nước ngọt CNS08",
+    "Ten": "Fanta 32oz",
+    "GiaBan": 37000,
+    "MoTa": "",
+    "ImageUrl": "https://api-website.cinestar.com.vn/media/.thumbswysiwyg/pictures/HinhQuayconnew/fanta.jpg?rand=1719572506",
+    "ThuTu": 1,
+    "Loai": "product"
+  },
+  {
+    "SourceId": "2223419",
+    "SourceGroupId": "614",
+    "NhomNguon": "Nước ngọt CNS08",
+    "Ten": "Coke 32oz",
+    "GiaBan": 37000,
+    "MoTa": "",
+    "ImageUrl": "https://api-website.cinestar.com.vn/media/.thumbswysiwyg/pictures/HinhQuayconnew/coca.png?rand=1719572301",
+    "ThuTu": 1,
+    "Loai": "product"
+  },
+  {
+    "SourceId": "2223389",
+    "SourceGroupId": "611",
+    "NhomNguon": "Nước uống",
+    "Ten": "Nước Suối Dasani 500/510ml",
+    "GiaBan": 20000,
+    "MoTa": "",
+    "ImageUrl": "https://api-website.cinestar.com.vn/media/.thumbswysiwyg/pictures/HinhQuayconnew/dasani.png?rand=1731053064",
+    "ThuTu": 1,
+    "Loai": "product"
+  },
+  {
+    "SourceId": "2223402",
+    "SourceGroupId": "612",
+    "NhomNguon": "Nước Ngọt",
+    "Ten": "Nước trái cây Nutriboost 297ml",
+    "GiaBan": 28000,
+    "MoTa": "",
+    "ImageUrl": "https://api-website.cinestar.com.vn/media/.thumbswysiwyg/pictures/HinhQuayconnew/NUTRI.png?rand=1719572506",
+    "ThuTu": 1,
+    "Loai": "product"
+  },
+  {
+    "SourceId": "1102249",
+    "SourceGroupId": "79",
+    "NhomNguon": "SNACKS - KẸO",
+    "Ten": "Snack Thái",
+    "GiaBan": 25000,
+    "MoTa": "",
+    "ImageUrl": "https://api-website.cinestar.com.vn/media/.thumbswysiwyg/pictures/HinhQuayconnew/snack-que-thai.png?rand=1718957425",
+    "ThuTu": 1,
+    "Loai": "product"
+  },
+  {
+    "SourceId": "401",
+    "SourceGroupId": "94",
+    "NhomNguon": "POCA",
+    "Ten": "Khoai Tây Lay's Stax 100g",
+    "GiaBan": 59000,
+    "MoTa": "",
+    "ImageUrl": "https://api-website.cinestar.com.vn/media/.thumbswysiwyg/pictures/HinhQuayconnew/laystax.png?rand=1719632844",
+    "ThuTu": 16,
+    "Loai": "product"
+  },
+  {
+    "SourceId": "385",
+    "SourceGroupId": "94",
+    "NhomNguon": "POCA",
+    "Ten": "Poca Khoai Tây 54gr",
+    "GiaBan": 28000,
+    "MoTa": "",
+    "ImageUrl": "https://api-website.cinestar.com.vn/media/.thumbswysiwyg/pictures/HinhQuayconnew/lays-khoai-tay.png?rand=1719572623",
+    "ThuTu": 1,
+    "Loai": "product"
+  },
+  {
+    "SourceId": "2222379",
+    "SourceGroupId": "94",
+    "NhomNguon": "POCA",
+    "Ten": "SNACK PARTYZ 30-33GR",
+    "GiaBan": 20000,
+    "MoTa": "",
+    "ImageUrl": "https://api-website.cinestar.com.vn/media/.thumbswysiwyg/pictures/HinhQuayconnew/poca-partyz.png?rand=1719633509",
+    "ThuTu": 1,
+    "Loai": "product"
+  },
+  {
+    "SourceId": "388",
+    "SourceGroupId": "94",
+    "NhomNguon": "POCA",
+    "Ten": "Poca Wavy 54gr",
+    "GiaBan": 28000,
+    "MoTa": "",
+    "ImageUrl": "https://api-website.cinestar.com.vn/media/.thumbswysiwyg/pictures/HinhQuayconnew/lays-vi-bo_1_.png?rand=1719632844",
+    "ThuTu": 1,
+    "Loai": "product"
+  },
+  {
+    "SourceId": "local-coke-22oz",
+    "SourceGroupId": "614",
+    "NhomNguon": "CineMax bổ sung",
+    "Ten": "Coke 22oz",
+    "GiaBan": 30000,
+    "MoTa": "Giá mẫu ước lượng cho dữ liệu thử nghiệm.",
+    "Loai": "product",
+    "ObjectName": "coke_22oz"
+  },
+  {
+    "SourceId": "local-popcorn-64oz",
+    "SourceGroupId": "popcorn",
+    "NhomNguon": "CineMax bổ sung",
+    "Ten": "Bắp 2 ngăn 64oz phô mai + caramel",
+    "GiaBan": 79000,
+    "MoTa": "Giá mẫu ước lượng cho dữ liệu thử nghiệm.",
+    "Loai": "product",
+    "ObjectName": "64oz_bap_hai_ngan"
+  }
+]

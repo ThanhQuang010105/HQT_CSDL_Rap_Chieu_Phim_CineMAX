@@ -1,0 +1,121 @@
+.standalone-concessions-main {
+  max-width: none;
+  min-height: 0;
+  padding: 0 max(24px, calc((100% - 1192px) / 2)) 110px;
+  background: radial-gradient(ellipse at 50% 100%, #51469a 0, #25264655 35%, transparent 65%), #0f172a;
+}
+.standalone-cinema-hero { max-width: 800px; margin: auto; padding: 112px 0 0; }
+.standalone-cinema-hero h1 {
+  margin: 0 0 28px;
+  text-align: center;
+  font: 400 clamp(30px, 3vw, 40px)/1.35 var(--font-heading);
+  text-transform: uppercase;
+}
+.standalone-cinema-picker { position: relative; z-index: 2; }
+.standalone-cinema-trigger {
+  display: flex; align-items: center; justify-content: space-between; gap: 16px;
+  width: 100%; min-height: 52px; padding: 10px 14px; border: 1px solid #d9e0ed;
+  border-radius: 4px; background: #fff; color: #202020; text-align: left;
+  font: 400 22px/1.4 var(--font-heading); letter-spacing: .1em; text-transform: uppercase;
+}
+.standalone-cinema-trigger svg { flex: none; }
+.standalone-cinema-trigger:disabled { opacity: 1; color: #767676; }
+.standalone-cinema-trigger[aria-expanded=true] { outline: 2px solid #263c62; }
+.standalone-cinema-options {
+  position: absolute; top: calc(100% + 4px); left: 0; right: 0;
+  max-height: 330px; overflow-y: auto; padding: 5px; border-radius: 4px;
+  background: #fff; color: #222; box-shadow: 0 12px 30px #0002;
+  scrollbar-color: #858585 #fff; scrollbar-width: thin; color-scheme: light;
+}
+.standalone-cinema-options button {
+  display: block; width: 100%; min-height: 42px; padding: 9px 12px;
+  border: 0; border-radius: 3px; background: transparent; color: inherit;
+  text-align: left; font: 400 16px/1.5 var(--font-body);
+}
+.standalone-cinema-options button:hover,
+.standalone-cinema-options button:focus-visible,
+.standalone-cinema-options button[aria-selected=true] { background: #f1f1f1; outline-offset: -3px; }
+.standalone-concessions .mon-rieng { margin-top: 120px; }
+.standalone-concessions .mon-rieng:empty { display: none; }
+.standalone-concessions .booking-concession-group { margin-bottom: 64px; }
+.standalone-concessions .booking-concession-group > h3 {
+  margin-bottom: 60px; color: #fafaff; text-align: center; text-transform: uppercase;
+  font: 400 clamp(30px, 3vw, 40px)/1.4 var(--font-heading);
+}
+.standalone-concessions .booking-concession-grid {
+  display: flex; flex-wrap: wrap; justify-content: center; gap: 40px 24px;
+}
+.standalone-concessions .booking-product { flex: 0 0 calc((100% - 48px) / 3); gap: 12px; }
+.standalone-concessions .booking-product-image { flex-basis: 39%; align-self: flex-start; min-height: 0; aspect-ratio: 4/5; }
+.standalone-concessions .booking-product-body { gap: 8px; }
+.standalone-concessions .booking-product h4 { font-size: 17px; }
+.standalone-concessions .booking-product-description { font-size: 16px; }
+.standalone-concessions .booking-product-price { font-size: 17px; }
+.standalone-concessions-main:has(.standalone-selection) { padding-bottom: 200px; }
+.standalone-selection {
+  position: fixed; inset: auto 0 0; z-index: 15; padding: 12px 24px;
+  border-top: 1px solid #ffffff70; background: #0f172a; color: #fafaff;
+  max-height: 35dvh; overflow-y: auto;
+}
+.standalone-selection-inner { display: grid; grid-template-columns: minmax(0, 2fr) minmax(300px, 1fr); max-width: 1500px; margin: auto; }
+.standalone-selected-items { min-width: 0; padding: 0 32px 0 0; }
+.standalone-selected-items h2 { margin: 0 0 8px; font: 400 clamp(22px, 2vw, 28px)/1.35 var(--font-heading); text-transform: uppercase; overflow-wrap: anywhere; }
+.standalone-selected-items ul { margin: 0; padding: 0; list-style: none; font-size: 18px; line-height: 1.55; max-height: 3.1em; overflow-y: auto; overflow-wrap: anywhere; scrollbar-width: thin; }
+.standalone-selected-items li { display: inline; }
+.standalone-selected-items li + li::before { content: ' | '; white-space: pre; }
+.standalone-checkout { padding: 0 0 0 40px; border-left: 1px solid #ffffff70; }
+.standalone-subtotal { display: flex; align-items: center; justify-content: space-between; gap: 20px; margin-bottom: 12px; font-size: 18px; }
+.standalone-subtotal strong { font: 400 28px/1.4 var(--font-body); white-space: nowrap; }
+.standalone-checkout-button { width: 100%; min-height: 52px; border: 1px solid #fff; border-radius: 4px; background: transparent; color: #fff; font: 400 20px/1.4 var(--font-heading); text-transform: uppercase; }
+.standalone-checkout-button:disabled { opacity: 1; }
+.standalone-checkout-button:hover:not(:disabled) { background: #64349a; }
+.standalone-checkout p { margin-top: 8px; color: var(--text-muted); font-size: 12px; }
+.standalone-resume { max-width: 1000px; margin: 32px auto 0; }
+.standalone-order-status { margin-block: 16px; color: var(--primary-light); }
+.standalone-order-lines { padding: 0; margin: 16px 0; list-style: none; }
+.standalone-order-lines li { display: flex; justify-content: space-between; gap: 16px; padding: 12px 0; border-bottom: 1px solid var(--line); }
+.standalone-order-lines strong { flex: none; }
+.standalone-checkout-page .standalone-order-lines li > strong:first-child { min-width: 0; flex: 1; }
+.standalone-checkout-page .standalone-order-lines li > strong:last-child { white-space: nowrap; font-size: 17px; }
+.standalone-gateway-note { margin-top: 18px; font-size: 13px; }
+.standalone-receipt p + p { margin-top: 20px; }
+@media(max-width:480px) { .standalone-checkout-page .standalone-order-lines li { flex-wrap: wrap; } }
+@media (min-width: 1600px) {
+  .standalone-concessions-main { padding-inline: max(24px, calc((100% - 1500px) / 2)); padding-bottom: 140px; }
+  .standalone-cinema-hero { max-width: 1000px; padding-top: 142px; }
+  .standalone-cinema-hero h1 { font-size: 48px; margin-bottom: 30px; }
+  .standalone-cinema-trigger { min-height: 64px; font-size: 26px; }
+  .standalone-concessions .mon-rieng { margin-top: 150px; }
+  .standalone-concessions .booking-concession-group > h3 { font-size: 48px; margin-bottom: 70px; }
+  .standalone-concessions .booking-product { gap: 16px; }
+  .standalone-concessions .booking-product h4,
+  .standalone-concessions .booking-product-description,
+  .standalone-concessions .booking-product-price { font-size: 20px; }
+  .standalone-concessions .concession-quantity { width: 150px; }
+}
+@media (max-width: 980px) {
+  .standalone-concessions .booking-product { flex-basis: calc((100% - 24px) / 2); }
+}
+@media (max-width: 640px) {
+  .standalone-concessions-main:has(.standalone-selection) { padding-bottom: 220px; }
+  .standalone-selection { padding: 12px 18px max(12px, env(safe-area-inset-bottom)); }
+  .standalone-selection-inner { grid-template-columns: minmax(0, 1fr); }
+  .standalone-selected-items { padding: 0 0 8px; }
+  .standalone-selected-items h2 { margin-bottom: 4px; font-size: 18px; }
+  .standalone-selected-items ul { font-size: 14px; }
+  .standalone-checkout { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 10px 16px; padding: 10px 0 0; border-left: 0; border-top: 1px solid #ffffff40; }
+  .standalone-checkout > [role=alert] { grid-column: 1 / -1; }
+  .standalone-subtotal { display: grid; gap: 0; margin: 0; font-size: 14px; }
+  .standalone-subtotal strong { font-size: 22px; }
+  .standalone-checkout-button { width: 140px; min-height: 44px; font-size: 18px; }
+  .standalone-concessions-main { padding: 0 18px 72px; }
+  .standalone-cinema-hero { padding-top: 56px; }
+  .standalone-cinema-hero h1 { margin-bottom: 24px; }
+  .standalone-cinema-trigger { font-size: 18px; min-height: 56px; letter-spacing: .05em; }
+  .standalone-concessions .mon-rieng { margin-top: 72px; }
+  .standalone-concessions .booking-concession-grid { gap: 32px; }
+  .standalone-concessions .booking-concession-group > h3 { margin-bottom: 32px; }
+  .standalone-concessions .booking-product-image { flex-basis: 36%; }
+  .standalone-concessions .booking-product { flex-basis: 100%; gap: 16px; }
+  .standalone-cinema-options { max-height: 280px; }
+}

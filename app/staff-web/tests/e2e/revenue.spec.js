@@ -1,0 +1,85 @@
+import { readFile } from 'node:fs/promises';
+import { expect, test } from '@playwright/test';
+
+test('QL9 · biểu đồ, bảng, tổng và file xuất dùng kỳ đã áp dụng', async ({ page }) => {
+  await page.goto('/');
+  await page.getByLabel('Tên đăng nhập').fill('ci.ql.ql9a');
+  await page.getByLabel('Mật khẩu', { exact: true }).fill('CineMax@123');
+  await page.getByRole('button', { name: 'Đăng nhập', exact: true }).click();
+  await page.getByRole('link', { name: 'Doanh thu', exact: true }).click();
+  const xem = page.getByRole('button', { name: 'Xem báo cáo', exact: true });
+  const tuNgay = page.getByLabel('Từ ngày', { exact: true });
+  const denNgay = page.getByLabel('Đến ngày', { exact: true });
+  const xuat = page.getByRole('button', { name: 'Xuất báo cáo', exact: true });
+  const tuyChinh = page.getByRole('button', { name: 'Tùy chỉnh', exact: true });
+  await tuyChinh.click();
+  await expect(xem).toBeEnabled();
+  await tuNgay.fill('2026-11-17');
+  await denNgay.fill('2026-11-19');
+  await xem.click();
+
+  const tong = page.getByRole('row', { name: /Tổng cộng/ });
+  await expect(tong).toContainText('1.250.000.000');
+  await expect(page.locator('[data-chiso="tongDoanhThu"]')).toContainText('1.250.000.000');
+  await expect(page.getByText('17/11/2026 – 19/11/2026', { exact: true })).toBeVisible();
+  const hangNgay = page.getByRole('region', { name: 'Doanh thu theo ngày', exact: true });
+  await expect(hangNgay.getByText('Đơn vị: triệu đồng', { exact: true })).toBeVisible();
+  const cot17 = hangNgay.getByRole('button', { name: /^17\/11\/2026, vé/ });
+  const cot18 = hangNgay.getByRole('button', { name: /^18\/11\/2026, vé/ });
+  await cot17.focus();
+  await page.keyboard.press('ArrowRight');
+  await expect(cot18).toBeFocused();
+  const chiTietCot = hangNgay.locator('.ql9-chi-tiet');
+  await expect(chiTietCot).toContainText('310.000.000');
+  await expect(chiTietCot).toContainText('70.000.000');
+  await expect(chiTietCot).toContainText('380.000.000');
+
+  const topPhim = page.getByRole('region', { name: 'Top phim theo doanh thu' });
+  const topDichVu = page.getByRole('region', { name: 'Top dịch vụ theo doanh thu' });
+  await expect(topPhim.getByRole('listitem').first()).toContainText('855.000.000');
+  await expect(topDichVu.getByRole('listitem').first()).toContainText('90.000.000');
+  await expect(topDichVu.getByText(/110\.000\.000.*chưa xếp hạng/)).toBeVisible();
+  await expect(page.getByText('14/11/2026 – 16/11/2026', { exact: true })).toBeVisible();
+  const kpi = page.getByRole('region', { name: 'Chỉ số doanh thu' });
+  await expect(kpi.locator('[data-huong="1"]')).toHaveCount(2);
+  await expect(kpi.getByText('Kỳ trước: 0 đ')).toBeVisible();
+
+  const luyKe = page.getByRole('region', { name: 'Doanh thu tích lũy' });
+  const diemCuoi = luyKe.getByRole('button', { name: /^19\/11\/2026, tích lũy/ });
+  await diemCuoi.focus();
+  await expect(luyKe.locator('.ql9-chi-tiet')).toContainText('1.250.000.000');
+  const coCau = page.getByRole('region', { name: 'Cơ cấu doanh thu' });
+  await expect(coCau.getByRole('button', { name: /Doanh thu dịch vụ.*240\.000\.000.*19,2/ })).toBeVisible();
+  await hangNgay.getByRole('button', { name: 'Doanh thu vé', exact: true }).click();
+  await expect(hangNgay.getByRole('button', { name: 'Doanh thu vé', exact: true })).toHaveAttribute('aria-pressed', 'false');
+  await page.getByRole('button', { name: 'Tổng doanh thu', exact: true }).click();
+  await expect(page.locator('tbody tr').first()).toContainText('19/11/2026');
+
+  await tuyChinh.click();
+  await denNgay.fill('2026-11-18');
+  const downloadPromise = page.waitForEvent('download');
+  await xuat.click();
+  const download = await downloadPromise;
+  expect(download.suggestedFilename()).toMatch(/2026-11-17-2026-11-19\.csv$/);
+  const csv = await readFile(await download.path(), 'utf8');
+  expect(csv).toContain('"Cụm rạp","CineMax CI QL9 A"');
+  expect(csv).toContain('"19/11/2026",450000000,110000000,560000000');
+  expect(csv).toContain('"Tổng cộng",1010000000,240000000,1250000000');
+  await tuyChinh.click();
+  await denNgay.fill('2026-11-18');
+  await xem.click();
+  await expect(tong).toContainText('690.000.000');
+  await expect(page.getByRole('rowheader', { name: '19/11/2026' })).toHaveCount(0);
+
+  await tuyChinh.click();
+  await denNgay.fill('2026-11-16');
+  await xem.click();
+  await expect(denNgay).toHaveAttribute('aria-invalid', 'true');
+  await expect(tong).toContainText('690.000.000');
+  await tuNgay.fill('2026-11-21');
+  await denNgay.fill('2026-11-21');
+  await xem.click();
+  await expect(page.getByText('Chưa có doanh thu trong kỳ này', { exact: true })).toBeVisible();
+  await expect(xuat).toBeDisabled();
+  await expect(kpi.locator('[data-huong="-1"]').filter({ hasText: '100%' })).toHaveCount(2);
+});
