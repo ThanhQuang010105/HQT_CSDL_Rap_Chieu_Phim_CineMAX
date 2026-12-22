@@ -8,10 +8,12 @@ using System.Text.Json;
 
 namespace CineMax.Api.Modules.DatVe.Services;
 
-internal sealed record ResendTicketOptions(string ApiKey, string FromEmail, bool Enabled)
+internal sealed record ResendTicketOptions(string ApiKey, string FromEmail, bool Enabled, bool DemoMailpit = false)
 {
     internal static ResendTicketOptions Load(IConfiguration config, string contentRoot)
     {
+        if (config.GetValue<bool>("Resend:DemoMailpit"))
+            return new("", "CineMax <no-reply@cinemax.test>", true, DemoMailpit: true);
         var values = new Dictionary<string, string>(StringComparer.Ordinal);
         // Local dotnet và Docker dùng cùng tên cấu hình. Chỉ đọc ba khóa liên quan từ .env gốc.
         var directory = new DirectoryInfo(contentRoot);
@@ -86,6 +88,19 @@ internal sealed class ResendTicketEmail(HttpClient http, ResendTicketOptions opt
 
     internal async Task<(string? Id, bool Retry, string? Error)> SendAsync(Guid key, string body, CancellationToken ct)
     {
+        if (options.DemoMailpit)
+        {
+            using var doc = JsonDocument.Parse(body);
+            var mail = doc.RootElement;
+            using var smtp = new SmtpClient("mailpit", 1025);
+            using var preview = new MailMessage(options.FromEmail, mail.GetProperty("to")[0].GetString()!,
+                mail.GetProperty("subject").GetString(), mail.GetProperty("html").GetString())
+                { IsBodyHtml = true, BodyEncoding = Encoding.UTF8 };
+            try { await smtp.SendMailAsync(preview, ct); }
+            catch (SmtpException) { return (null, true, "MAILPIT_SMTP"); }
+            return ("demo-" + key.ToString("N"), false, null);
+        }
+
         using var message = new HttpRequestMessage(HttpMethod.Post, "https://api.resend.com/emails");
         message.Headers.Authorization = new AuthenticationHeaderValue("Bearer", options.ApiKey);
         message.Headers.Add("Idempotency-Key", "cinemax-ticket/" + key.ToString("N"));

@@ -65,7 +65,7 @@ internal sealed partial class TicketEmailBackgroundService(
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
         if (!options.Enabled) return;
-        if (string.IsNullOrWhiteSpace(options.ApiKey) || string.IsNullOrWhiteSpace(options.FromEmail))
+        if (!options.DemoMailpit && (string.IsNullOrWhiteSpace(options.ApiKey) || string.IsNullOrWhiteSpace(options.FromEmail)))
         {
             LogMissingConfiguration(logger);
             return;

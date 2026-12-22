@@ -1,0 +1,5 @@
+**
+!sql/
+!docker/*.sql
+!docker/catalog.py
+!scripts/seed/data/

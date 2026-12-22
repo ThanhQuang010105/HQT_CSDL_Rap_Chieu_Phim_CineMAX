@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="136" height="40" viewBox="0 0 136 40">
+  <title>Chạy demo</title>
+  <rect width="136" height="40" rx="9" fill="#ffbc40"/>
+  <path fill="#10172a" d="M19 13.5a1 1 0 0 1 1.5-.86l10.8 6.5a1 1 0 0 1 0 1.72l-10.8 6.5a1 1 0 0 1-1.5-.86z"/>
+  <text x="41" y="25" fill="#10172a" font-family="Arial,sans-serif" font-size="14" font-weight="700">Chạy demo</text>
+</svg>
