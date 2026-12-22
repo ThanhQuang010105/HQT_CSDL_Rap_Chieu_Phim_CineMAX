@@ -1,0 +1,11 @@
+**
+!docker/web.conf
+!scripts/seed/data/
+!app/customer-web/
+!app/staff-web/
+**/node_modules
+**/dist
+**/test-results
+**/playwright-report
+**/.env*
+!**/.env.example

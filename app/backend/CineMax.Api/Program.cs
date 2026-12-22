@@ -37,7 +37,10 @@ builder.Services.AddScoped<CineMax.Api.Modules.CumRap.CumRapRepository>();
 builder.Services.AddSignalR();
 if (builder.Environment.IsDevelopment())
 {
-    builder.Services.AddSwaggerGen();
+    // Đặt vé online và quầy có hai DTO HuyVeRequest với nội dung khác nhau.
+    builder.Services.AddSwaggerGen(options =>
+        options.CustomSchemaIds(type => type == typeof(CineMax.Api.Modules.Quay.DTOs.HuyVeRequest)
+            ? "QuayHuyVeRequest" : type.Name));
 }
 
 builder.Services.AddScoped<RapRepository>();
@@ -184,6 +187,16 @@ var app = builder.Build();
 var connectionString = app.Configuration.GetConnectionString("CineMaxDB")
     ?? "Server=.;Database=CineMaxDB;Integrated Security=True;TrustServerCertificate=True;";
 DbHelper.Initialize(connectionString);
+
+if (app.Configuration["R2:LocalDirectory"] is { Length: > 0 } uploads)
+{
+    Directory.CreateDirectory(uploads);
+    app.UseStaticFiles(new StaticFileOptions
+    {
+        RequestPath = "/media",
+        FileProvider = new Microsoft.Extensions.FileProviders.PhysicalFileProvider(uploads)
+    });
+}
 
 if (app.Environment.IsDevelopment())
 {

@@ -2,9 +2,10 @@ FROM mcr.microsoft.com/dotnet/sdk:8.0 AS build
 WORKDIR /src
 COPY Directory.Build.props ./
 COPY CineMax.Api/CineMax.Api.csproj CineMax.Api/
-RUN dotnet restore CineMax.Api/CineMax.Api.csproj
+ARG TARGETARCH
+RUN dotnet restore CineMax.Api/CineMax.Api.csproj -a "$TARGETARCH"
 COPY CineMax.Api/ CineMax.Api/
-RUN dotnet publish CineMax.Api/CineMax.Api.csproj -c Release --no-restore -o /out
+RUN dotnet publish CineMax.Api/CineMax.Api.csproj -a "$TARGETARCH" --no-self-contained -c Release --no-restore -o /out
 
 FROM mcr.microsoft.com/dotnet/aspnet:8.0
 WORKDIR /app

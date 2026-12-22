@@ -1,0 +1,103 @@
+name: cinemax-demo
+services:
+  # Generate once per demo. SQL Server is reachable only on the Compose network.
+  credentials:
+    image: nginx:alpine
+    entrypoint: ["/bin/sh", "-ec"]
+    command:
+      - |
+        if [ ! -s /secret/password ]; then
+          printf 'Cx!8%s' "$$(head -c 32 /dev/urandom | base64)" > /secret/new
+          mv /secret/new /secret/password
+        fi
+    volumes: [credentials:/secret]
+
+  db:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    depends_on:
+      credentials: { condition: service_completed_successfully }
+    environment:
+      ACCEPT_EULA: "Y"
+      MSSQL_PID: Developer
+      TZ: Asia/Ho_Chi_Minh
+    entrypoint: ["/bin/bash", "-ec"]
+    command: ['export MSSQL_SA_PASSWORD="$$(cat /secret/password)" && exec /opt/mssql/bin/sqlservr']
+    volumes:
+      - credentials:/secret:ro
+      - sql-data:/var/opt/mssql
+    healthcheck:
+      test: ["CMD-SHELL", 'SQLCMDPASSWORD="$$(cat /secret/password)" /opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -C -b -Q "SELECT 1" >/dev/null']
+      interval: 5s
+      timeout: 5s
+      retries: 40
+
+  db-init:
+    build:
+      context: .
+      dockerfile: docker/seed.Dockerfile
+    depends_on:
+      db: { condition: service_healthy }
+    volumes: [credentials:/secret:ro]
+    entrypoint: ["/bin/bash", "-ec"]
+    command:
+      - |
+        export SQLCMDPASSWORD="$$(cat /secret/password)"
+        sqlcmd() { /opt/mssql-tools18/bin/sqlcmd -S db -U sa -C -b -I -f 65001 "$$@"; }
+        sqlcmd -d master -i /sql/00_contracts/00_create_database.sql
+        state=$$(sqlcmd -d CineMaxDB -h -1 -W -Q "SET NOCOUNT ON; SELECT CASE WHEN OBJECT_ID('dbo.DEMO_CINEMAX') IS NOT NULL THEN 'demo' WHEN EXISTS(SELECT 1 FROM sys.tables WHERE is_ms_shipped=0) THEN 'other' ELSE 'new' END;")
+        case "$$state" in
+          new) sqlcmd -d CineMaxDB -i /demo/init.sql ;;
+          demo) sqlcmd -d CineMaxDB -i /sql/docker-upgrade.sql ;;
+          *) echo "Refusing to seed a non-demo database." >&2; exit 1 ;;
+        esac
+        sqlcmd -d CineMaxDB -i /demo/schedule.sql
+
+  mailpit:
+    image: axllent/mailpit:v1.27
+    ports: ["127.0.0.1:${CINEMAX_MAIL_PORT:-8025}:8025"]
+
+  api:
+    build: ./app/backend
+    depends_on:
+      db-init: { condition: service_completed_successfully }
+      mailpit: { condition: service_started }
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+      DataProtection__KeyPath: /app/App_Data/customer-keys
+      CongThanhToanGiaLap__ThuMucDuLieu: /app/App_Data/gateway
+      KhachHang__SmtpHost: mailpit
+      KhachHang__SmtpPort: "1025"
+      KhachHang__SmtpTls: "false"
+      KhachHang__SmtpFrom: no-reply@cinemax.test
+      Resend__DemoMailpit: "true"
+      R2__LocalDirectory: /app/App_Data/uploads
+      R2__BucketName: cinemax-demo
+      R2__PublicUrl: /media
+    entrypoint: ["/bin/sh", "-ec"]
+    command:
+      - |
+        export ConnectionStrings__CineMaxDB="Server=db,1433;Database=CineMaxDB;User ID=sa;Password=$$(cat /secret/password);Encrypt=True;TrustServerCertificate=True;"
+        exec dotnet CineMax.Api.dll
+    volumes:
+      - credentials:/secret:ro
+      - app-data:/app/App_Data
+
+  web:
+    build:
+      context: .
+      dockerfile: docker/web.Dockerfile
+    depends_on:
+      api: { condition: service_started }
+    ports:
+      - "127.0.0.1:${CINEMAX_CUSTOMER_PORT:-8180}:8080"
+      - "127.0.0.1:${CINEMAX_STAFF_PORT:-8181}:8081"
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:8080/api/datve/mon-rieng/rap >/dev/null && wget -q --spider http://127.0.0.1:8080/media/seed/cinemas/lobby.jpg && wget -q --spider http://127.0.0.1:8080/media/seed/banners/special-offer.webp && wget -qO- http://127.0.0.1:8081/ >/dev/null"]
+      interval: 5s
+      timeout: 5s
+      retries: 24
+
+volumes:
+  credentials:
+  sql-data:
+  app-data:

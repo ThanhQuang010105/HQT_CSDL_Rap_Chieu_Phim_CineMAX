@@ -1,7 +1,8 @@
 export function assetUrl(key, baseUrl = import.meta.env.R2__PublicUrl) {
   if (!key || !baseUrl || key.split('/').some(part => part === '.' || part === '..')) return null;
   try {
-    const base = new URL(baseUrl.trim().replace(/\/+$/, '') + '/');
+    const base = baseUrl === '/media' ? new URL('/media/', location.origin)
+      : new URL(baseUrl.trim().replace(/\/+$/, '') + '/');
     if (!['http:', 'https:'].includes(base.protocol)) return null;
     return new URL(key.split('/').map(encodeURIComponent).join('/'), base).href;
   } catch { return null; }
