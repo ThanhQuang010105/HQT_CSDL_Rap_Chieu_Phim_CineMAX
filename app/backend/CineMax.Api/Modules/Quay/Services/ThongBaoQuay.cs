@@ -28,6 +28,7 @@ namespace CineMax.Api.Modules.Quay.Services
             ["KHONG_TIM_THAY_DON"] = (404, "Không tìm thấy đơn nghỉ phép của bạn."),
 
             ["SUAT_DA_HUY"] = (409, "Suất chiếu đã bị hủy."),
+            ["RAP_KHONG_HOAT_DONG"] = (409, "Cụm rạp đang tạm ngừng, không nhận vé và món mới."),
             ["PHONG_BAO_TRI"] = (409, "Phòng chiếu đang bảo trì, tạm ngừng bán vé."),
             ["SUAT_DA_DONG_BAN"] = (409, "Suất chiếu đã đóng bán (trước giờ chiếu 15 phút)."),
             ["THE_UU_DAI_KHONG_HOP_LE"] = (409, "Thẻ ưu đãi không thuộc thành viên của lượt mua, sai loại hoặc chưa/hết hiệu lực."),

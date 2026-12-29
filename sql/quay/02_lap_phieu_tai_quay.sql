@@ -4,6 +4,27 @@ GO
 SET ANSI_NULLS ON;
 SET QUOTED_IDENTIFIER ON;
 GO
+-- Noi bo: doc ty le giam cua the con hieu luc; khoa S (HOLDLOCK) giu den het giao tac cua ben goi.
+-- Chi doc MOT lan nen tien hoa don va tien ve luon cung ty le. The khong hop le: OUTPUT giu nguyen (NULL).
+CREATE OR ALTER PROCEDURE quay.sp_DocTyLeGiamThe
+    @MaThe INT,
+    @MaKhachHang INT,
+    @HomNay DATE,
+    @TyLeHoaDon DECIMAL(4,2) OUTPUT,
+    @TyLeVe DECIMAL(4,2) OUTPUT,
+    @TenLoaiThe NVARCHAR(30) OUTPUT
+AS
+BEGIN
+    SET NOCOUNT ON;
+    SELECT @TyLeHoaDon = l.TyLeGiam, @TenLoaiThe = l.TenLoaiThe
+    FROM dbo.THE_UU_DAI t WITH (HOLDLOCK)
+    JOIN dbo.LOAI_THE l WITH (HOLDLOCK) ON l.MaLoaiThe = t.MaLoaiThe
+    WHERE t.MaThe = @MaThe AND t.MaKhachHang = @MaKhachHang
+      AND t.TrangThai = N'Còn hiệu lực' AND @HomNay BETWEEN t.NgayBatDau AND t.NgayKetThuc;
+    SET @TyLeVe = @TyLeHoaDon;
+END;
+GO
+
 CREATE OR ALTER PROCEDURE quay.sp_LapPhieuTaiQuay
     @MaNhanVien INT,
     @MaCumRap INT,
@@ -23,7 +44,8 @@ BEGIN
     DECLARE @SoGhe INT = (SELECT COUNT(*) FROM @DanhSachGhe);
     DECLARE @MaKetQua VARCHAR(32) = 'OK', @ChiTiet NVARCHAR(500) = NULL;
     DECLARE @MaHoaDon INT = NULL, @MaDatVe INT = NULL, @HanThanhToan DATETIME2(0) = NULL;
-    DECLARE @LoaiUuDaiDoi NVARCHAR(30) = NULL, @TyLeMoi DECIMAL(4,2) = NULL;
+    DECLARE @LoaiUuDaiDoi NVARCHAR(30) = NULL, @TyLeMoi DECIMAL(4,2) = NULL,
+            @TyLeVe DECIMAL(4,2) = NULL;
 
     IF @MaSuatChieu IS NULL OR @SoGhe = 0
        OR (@MaThe IS NOT NULL AND @MaKhachHang IS NULL)
@@ -68,11 +90,8 @@ BEGIN
 
         IF @MaKetQua = 'OK' AND @MaThe IS NOT NULL
         BEGIN
-            SELECT @TyLeMoi = l.TyLeGiam, @LoaiUuDaiDoi = l.TenLoaiThe
-            FROM dbo.THE_UU_DAI t WITH (HOLDLOCK)
-            JOIN dbo.LOAI_THE l WITH (HOLDLOCK) ON l.MaLoaiThe = t.MaLoaiThe
-            WHERE t.MaThe = @MaThe AND t.MaKhachHang = @MaKhachHang
-              AND t.TrangThai = N'Còn hiệu lực' AND @HomNay BETWEEN t.NgayBatDau AND t.NgayKetThuc;
+            EXEC quay.sp_DocTyLeGiamThe @MaThe = @MaThe, @MaKhachHang = @MaKhachHang, @HomNay = @HomNay,
+                 @TyLeHoaDon = @TyLeMoi OUTPUT, @TyLeVe = @TyLeVe OUTPUT, @TenLoaiThe = @LoaiUuDaiDoi OUTPUT;
             IF @TyLeMoi IS NULL SET @MaKetQua = 'THE_UU_DAI_KHONG_HOP_LE';
             ELSE IF @TyLeGiamDaBao <> @TyLeMoi SET @MaKetQua = 'TY_LE_GIAM_DA_DOI';
         END;
@@ -112,7 +131,7 @@ BEGIN
             SET @MaDatVe = CONVERT(INT, SCOPE_IDENTITY());
 
             INSERT dbo.VE (MaDatVe, MaSuatChieu, MaGhe, GiaVeApDung, TienThucTra, TrangThai, ThoiGianXuat)
-            SELECT @MaDatVe, @MaSuatChieu, MaGhe, GiaGoc, GiaGoc - TienGiam, N'Chưa xuất', NULL
+            SELECT @MaDatVe, @MaSuatChieu, MaGhe, GiaGoc, GiaGoc - ROUND(GiaGoc * COALESCE(@TyLeVe, 0), 0), N'Chưa xuất', NULL
             FROM @Ve ORDER BY MaGhe;
         END;
 
@@ -135,7 +154,7 @@ END;
 GO
 
 /* GT2: them mon mua kem vao phieu dang giu 
-   Thu tu khoa giong thanh toan va huy: HOA_DON -> DAT_VE -> (TV4: SAN_PHAM/COMBO -> TON_KHO).
+   Thu tu khoa giong thanh toan va huy: SUAT_CHIEU -> HOA_DON -> DAT_VE -> (TV4: SAN_PHAM/COMBO -> TON_KHO).
    Mon kem dung chung hoa don cua phieu (DON_HANG_DICH_VU.MaHoaDon), khong giam gia the.
    Ma ket qua: OK, DU_LIEU_KHONG_HOP_LE, KHONG_CO_QUYEN, KHONG_TIM_THAY_PHIEU, PHIEU_HET_HAN,
      PHIEU_KHONG_CHO_THANH_TOAN, DA_CO_MON_KEM, KHONG_DU_TON.
@@ -170,6 +189,15 @@ BEGIN
 
         DECLARE @TrangThaiHD NVARCHAR(20), @TrangThaiDV NVARCHAR(30), @HetHan DATETIME2(0),
                 @KenhDat NVARCHAR(10), @MaKhachHang INT, @MaCumRapPhieu INT;
+
+        -- Thu tu khoa chung: SUAT_CHIEU -> HOA_DON -> DAT_VE (cung thu tu voi rap.sp_HuySuat).
+        DECLARE @SuatKhoa INT;
+        SELECT @SuatKhoa = MIN(v.MaSuatChieu)
+        FROM dbo.DAT_VE d JOIN dbo.VE v ON v.MaDatVe = d.MaDatVe
+        WHERE d.MaHoaDon = @MaHoaDon;
+        IF @SuatKhoa IS NOT NULL
+            SELECT @SuatKhoa = MaSuatChieu FROM dbo.SUAT_CHIEU WITH (HOLDLOCK)
+            WHERE MaSuatChieu = @SuatKhoa;
 
         SELECT @TrangThaiHD = TrangThai FROM dbo.HOA_DON WITH (UPDLOCK, HOLDLOCK) WHERE MaHoaDon = @MaHoaDon;
         SELECT @TrangThaiDV = dv.TrangThai, @HetHan = dv.ThoiGianHetHan, @KenhDat = dv.KenhDat,

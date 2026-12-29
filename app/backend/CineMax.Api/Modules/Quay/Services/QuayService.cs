@@ -446,6 +446,11 @@ namespace CineMax.Api.Modules.Quay.Services
                 {
                     ketQua = KetQuaThuTuc.Loi("THU_LAI");
                 }
+                // 51207: trigger dbo.tr_CumRap_* chặn bán mới khi cụm rạp không hoạt động.
+                catch (SqlException ex) when (ex.Number == 51207)
+                {
+                    ketQua = KetQuaThuTuc.Loi("RAP_KHONG_HOAT_DONG");
+                }
 
                 if (ketQua.MaKetQua != "THU_LAI" || lan >= SoLanThu) return ketQua;
                 await Task.Delay(ChoGiuaLanThu * lan, ct);

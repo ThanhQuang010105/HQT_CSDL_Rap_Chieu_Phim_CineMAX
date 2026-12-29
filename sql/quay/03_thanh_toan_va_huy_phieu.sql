@@ -86,6 +86,47 @@ BEGIN
 END;
 GO
 
+/* ---------- Noi bo: khoa HOA_DON -> DAT_VE cua mot phieu ----------
+   Goi TRONG giao tac cua ben goi, SAU khi ben goi da khoa SUAT_CHIEU. Khoa giu den het giao tac do.
+   Khong tim thay phieu: tham so OUTPUT giu nguyen gia tri ben goi truyen vao (NULL). */
+-- Dung khi thu tien (quay.sp_XacNhanThanhToanQuay).
+CREATE OR ALTER PROCEDURE quay.sp_KhoaPhieuThuTien
+    @MaHoaDon INT,
+    @TrangThaiHD NVARCHAR(20) OUTPUT,
+    @TongHoaDon DECIMAL(18,2) OUTPUT,
+    @MaDatVe INT OUTPUT,
+    @TrangThaiDV NVARCHAR(30) OUTPUT,
+    @HetHan DATETIME2(0) OUTPUT,
+    @Kenh NVARCHAR(10) OUTPUT,
+    @MaKhachHang INT OUTPUT
+AS
+BEGIN
+    SET NOCOUNT ON;
+    SELECT @TrangThaiHD = TrangThai, @TongHoaDon = TongThanhToan
+    FROM dbo.HOA_DON WITH (UPDLOCK, HOLDLOCK) WHERE MaHoaDon = @MaHoaDon;
+    SELECT @MaDatVe = MaDatVe, @TrangThaiDV = TrangThai, @HetHan = ThoiGianHetHan, @Kenh = KenhDat,
+           @MaKhachHang = MaKhachHang
+    FROM dbo.DAT_VE WITH (UPDLOCK, HOLDLOCK) WHERE MaHoaDon = @MaHoaDon;
+END;
+GO
+
+-- Dung khi huy phieu hoac phieu het han (quay.sp_XuLyHuyPhieu).
+CREATE OR ALTER PROCEDURE quay.sp_KhoaPhieuHuy
+    @MaHoaDon INT,
+    @TrangThaiHD NVARCHAR(20) OUTPUT,
+    @MaDatVe INT OUTPUT,
+    @TrangThaiDV NVARCHAR(30) OUTPUT,
+    @HetHan DATETIME2(0) OUTPUT,
+    @Kenh NVARCHAR(10) OUTPUT
+AS
+BEGIN
+    SET NOCOUNT ON;
+    SELECT @TrangThaiHD = TrangThai FROM dbo.HOA_DON WITH (UPDLOCK, HOLDLOCK) WHERE MaHoaDon = @MaHoaDon;
+    SELECT @MaDatVe = MaDatVe, @TrangThaiDV = TrangThai, @HetHan = ThoiGianHetHan, @Kenh = KenhDat
+    FROM dbo.DAT_VE WITH (UPDLOCK, HOLDLOCK) WHERE MaHoaDon = @MaHoaDon;
+END;
+GO
+
 /* ---------- Noi bo: huy mot phieu quay chua thanh toan (nhan vien huy hoac het han) ----------
    Mot giao tac: HOA_DON + DAT_VE -> @LyDo, VE -> "Đã hủy", tra ghe 1 -> 0, huy mon kem + hoan kho.
    Khong tra result set (de goi long trong thu tuc khac). @MaKetQua:
@@ -120,10 +161,17 @@ BEGIN
     BEGIN TRY
         IF @TuMoGiaoTac = 1 BEGIN TRANSACTION; ELSE SAVE TRANSACTION quay_XuLyHuy_Save;
 
-        -- Thu tu khoa chung: HOA_DON truoc, DAT_VE sau.
-        SELECT @TrangThaiHD = TrangThai FROM dbo.HOA_DON WITH (UPDLOCK, HOLDLOCK) WHERE MaHoaDon = @MaHoaDon;
-        SELECT @MaDatVe = MaDatVe, @TrangThaiDV = TrangThai, @HetHan = ThoiGianHetHan, @Kenh = KenhDat
-        FROM dbo.DAT_VE WITH (UPDLOCK, HOLDLOCK) WHERE MaHoaDon = @MaHoaDon;
+        -- Thu tu khoa chung: SUAT_CHIEU -> HOA_DON -> DAT_VE (C-02: cung thu tu voi rap.sp_HuySuat).
+        DECLARE @SuatKhoa INT;
+        SELECT @SuatKhoa = MIN(v.MaSuatChieu)
+        FROM dbo.DAT_VE d JOIN dbo.VE v ON v.MaDatVe = d.MaDatVe
+        WHERE d.MaHoaDon = @MaHoaDon;
+        IF @SuatKhoa IS NOT NULL
+            SELECT @SuatKhoa = MaSuatChieu FROM dbo.SUAT_CHIEU WITH (HOLDLOCK)
+            WHERE MaSuatChieu = @SuatKhoa;
+        EXEC quay.sp_KhoaPhieuHuy @MaHoaDon = @MaHoaDon, @TrangThaiHD = @TrangThaiHD OUTPUT,
+             @MaDatVe = @MaDatVe OUTPUT, @TrangThaiDV = @TrangThaiDV OUTPUT, @HetHan = @HetHan OUTPUT,
+             @Kenh = @Kenh OUTPUT;
 
         -- Lay gio SAU khi da giu du khoa: thoi gian cho khoa khong lam sai ket qua xet han.
         SET @LucNay = quay.fn_BayGio();
@@ -217,7 +265,7 @@ END;
 GO
 
 /* ---------- Noi bo (BV5 va kiem tra truoc khi thu QR): don phieu da toi han ----------
-   Goi TRONG giao tac cua ben goi, sau khi ben goi da khoa HOA_DON -> DAT_VE.
+   Goi TRONG giao tac cua ben goi, sau khi ben goi da khoa SUAT_CHIEU -> HOA_DON -> DAT_VE.
      Phieu Quay:   quay.sp_XuLyHuyPhieu (nhu BV7).
      Phieu Online: datve.sp_DonDepGiuChoHetHan theo @MaDatVe (luong cua TV2).
    Ca hai tu hoan tac phan da lam bang diem luu neu tra ghe / hoan kho that bai.
@@ -267,7 +315,7 @@ GO
    tat ca (trang thai, han, so tien) sau khi khoa.
    Muc dich: khong tao khoan thu moi cho phieu khong con thu duoc (da thanh toan, da huy, het han,
    sai cum rap, nhan vien ngoai ca, ho so phieu loi).
-   Phieu da toi han ma con giu cho: don ngay (cung thu tu khoa HOA_DON -> DAT_VE) roi tra PHIEU_HET_HAN.
+   Phieu da toi han ma con giu cho: don ngay (cung thu tu khoa SUAT_CHIEU -> HOA_DON -> DAT_VE) roi tra PHIEU_HET_HAN.
    Tra 1 dong: MaKetQua, MaHoaDon, TongThanhToan (so tien backend se yeu cau cong thu), ThoiGianHetHan.
    Ma ket qua: OK, KHONG_CO_QUYEN, KHONG_TIM_THAY_PHIEU, PHIEU_DA_THANH_TOAN, PHIEU_DA_HUY, PHIEU_HET_HAN,
      PHIEU_ONLINE_CHUA_CO_KHACH, PHIEU_KHONG_CO_VE_HOP_LE, DON_MON_KHONG_HOP_LE, TONG_TIEN_KHONG_KHOP,
@@ -339,6 +387,14 @@ BEGIN
         IF @MaKetQua = 'PHIEU_HET_HAN' AND @TrangThaiDV = N'Đang giữ chỗ'
         BEGIN TRY
             BEGIN TRANSACTION;
+            -- C-02: khoa SUAT_CHIEU truoc HOA_DON, vi sp_XuLyHuyPhieu goi ben duoi cung khoa suat.
+            DECLARE @SuatKhoa INT;
+            SELECT @SuatKhoa = MIN(v.MaSuatChieu)
+            FROM dbo.DAT_VE d JOIN dbo.VE v ON v.MaDatVe = d.MaDatVe
+            WHERE d.MaHoaDon = @MaHoaDon;
+            IF @SuatKhoa IS NOT NULL
+                SELECT @SuatKhoa = MaSuatChieu FROM dbo.SUAT_CHIEU WITH (HOLDLOCK)
+                WHERE MaSuatChieu = @SuatKhoa;
             SELECT @TrangThaiHD = TrangThai FROM dbo.HOA_DON WITH (UPDLOCK, HOLDLOCK) WHERE MaHoaDon = @MaHoaDon;
             SELECT @TrangThaiDV = TrangThai FROM dbo.DAT_VE WITH (UPDLOCK, HOLDLOCK) WHERE MaDatVe = @MaDatVe;
 
@@ -372,7 +428,7 @@ GO
    ghe 1 -> 2 (rap.sp_BanGhe); don mon kem "Đã thanh toán" (khong tru kho lan hai). Loi o bat ky buoc nao -> ROLLBACK ca.
    Thu duoc ca phieu lap Online (tai dung cum rap): giu KenhDat va han goc, THANH_TOAN.MaNhanVien = nguoi thu.
 
-   Thu tu khoa: (QR) ma giao dich -> HOA_DON -> DAT_VE -> VE / TRANG_THAI_GHE -> DON_HANG_DICH_VU.
+   Thu tu khoa: (QR) ma giao dich -> SUAT_CHIEU -> HOA_DON -> DAT_VE -> VE / TRANG_THAI_GHE -> DON_HANG_DICH_VU.
    Kiem tra cum rap NGAY SAU khi khoa, TRUOC moi ket qua khac (ke ca gui lai cung ma):
      nhan vien cum rap khac chi nhan KHONG_TIM_THAY_PHIEU, khong thay so tien, ma thanh toan, trang thai hoan.
    QR dung CHUNG chong trung voi luong cong: goi quay.sp_GhiNhanThanhToan (tra ket qua cu theo ma truoc
@@ -433,12 +489,18 @@ BEGIN
         IF @PhuongThuc = N'QR'
             EXEC quay.sp_KhoaMaGiaoDich @MaGiaoDich = @MaGiaoDich;
 
-        /* 2. Khoa theo thu tu chung HOA_DON -> DAT_VE (sua Deadlock voi job het han). */
-        SELECT @TrangThaiHD = TrangThai, @TongHoaDon = TongThanhToan
-        FROM dbo.HOA_DON WITH (UPDLOCK, HOLDLOCK) WHERE MaHoaDon = @MaHoaDon;
-        SELECT @MaDatVe = MaDatVe, @TrangThaiDV = TrangThai, @HetHan = ThoiGianHetHan, @Kenh = KenhDat,
-               @MaKhachHang = MaKhachHang
-        FROM dbo.DAT_VE WITH (UPDLOCK, HOLDLOCK) WHERE MaHoaDon = @MaHoaDon;
+        /* 2. Khoa theo thu tu chung SUAT_CHIEU -> HOA_DON -> DAT_VE
+              (C-02: khong deadlock voi rap.sp_HuySuat; HOA_DON truoc DAT_VE: khong deadlock voi job het han). */
+        DECLARE @SuatKhoa INT;
+        SELECT @SuatKhoa = MIN(v.MaSuatChieu)
+        FROM dbo.DAT_VE d JOIN dbo.VE v ON v.MaDatVe = d.MaDatVe
+        WHERE d.MaHoaDon = @MaHoaDon;
+        IF @SuatKhoa IS NOT NULL
+            SELECT @SuatKhoa = MaSuatChieu FROM dbo.SUAT_CHIEU WITH (HOLDLOCK)
+            WHERE MaSuatChieu = @SuatKhoa;
+        EXEC quay.sp_KhoaPhieuThuTien @MaHoaDon = @MaHoaDon, @TrangThaiHD = @TrangThaiHD OUTPUT,
+             @TongHoaDon = @TongHoaDon OUTPUT, @MaDatVe = @MaDatVe OUTPUT, @TrangThaiDV = @TrangThaiDV OUTPUT,
+             @HetHan = @HetHan OUTPUT, @Kenh = @Kenh OUTPUT, @MaKhachHang = @MaKhachHang OUTPUT;
         SELECT TOP (1) @MaCumRapPhieu = pc.MaCumRap
         FROM dbo.VE v JOIN dbo.SUAT_CHIEU sc ON sc.MaSuatChieu = v.MaSuatChieu
         JOIN dbo.PHONG_CHIEU pc ON pc.MaPhong = sc.MaPhong
