@@ -38,7 +38,15 @@ BEGIN
     BEGIN
         BEGIN TRANSACTION;
 
-        -- Thu tu khoa chung: HOA_DON -> DAT_VE -> VE.
+        -- Thu tu khoa chung: SUAT_CHIEU -> HOA_DON -> DAT_VE -> VE (cung thu tu voi rap.sp_HuySuat).
+        DECLARE @SuatKhoa INT;
+        SELECT @SuatKhoa = MIN(v.MaSuatChieu)
+        FROM dbo.DAT_VE d JOIN dbo.VE v ON v.MaDatVe = d.MaDatVe
+        WHERE d.MaHoaDon = @MaHoaDon;
+        IF @SuatKhoa IS NOT NULL
+            SELECT @SuatKhoa = MaSuatChieu FROM dbo.SUAT_CHIEU WITH (HOLDLOCK)
+            WHERE MaSuatChieu = @SuatKhoa;
+
         DECLARE @TrangThaiHD NVARCHAR(20), @MaDatVe INT, @TrangThaiDV NVARCHAR(30), @MaThanhToan INT;
         SELECT @TrangThaiHD = TrangThai FROM dbo.HOA_DON WITH (UPDLOCK, HOLDLOCK) WHERE MaHoaDon = @MaHoaDon;
         SELECT @MaDatVe = MaDatVe, @TrangThaiDV = TrangThai FROM dbo.DAT_VE WITH (UPDLOCK, HOLDLOCK) WHERE MaHoaDon = @MaHoaDon;
